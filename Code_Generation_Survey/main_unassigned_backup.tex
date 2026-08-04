@@ -1,0 +1,429 @@
+\documentclass[10pt]{article} % For LaTeX2e
+\usepackage{tmlr}
+% If accepted, instead use the following line for the camera-ready submission:
+%\usepackage[accepted]{tmlr}
+% To de-anonymize and remove mentions to TMLR (for example for posting to preprint servers), instead use the following:
+%\usepackage[preprint]{tmlr}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+\title{Discrete Diffusion Models for Code Generation:\\
+A Survey of Foundations, Capabilities, Verification, and Evaluation}
+
+% Authors must not appear in the submitted version. They should be hidden
+% as long as the tmlr package is used without the [accepted] or [preprint] options.
+% Non-anonymous submissions will be rejected without review.
+\author{Anonymous Authors}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\def\month{MM}  % Insert correct month for camera-ready version
+\def\year{YYYY} % Insert correct year for camera-ready version
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}} % Insert correct link to OpenReview for camera-ready version
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Discrete diffusion language models have emerged as a promising alternative to strictly left-to-right autoregressive generation, offering iterative refinement, flexible generation order, and opportunities for parallel decoding. These properties are especially relevant to source code, where correctness depends on non-local syntax, type consistency, identifier usage, program structure, and executable semantics. This survey provides a code-specific synthesis of discrete diffusion methods for program generation. We organize the literature along six connected themes: foundational formulations, code-specialized models, infilling and variable-length generation, planning and autoregressive--diffusion hybrids, constrained and verified generation, and evaluation against autoregressive code models. Beyond cataloguing existing work, we develop a unified taxonomy of corruption processes, denoising parameterizations, generation order, length control, structural guidance, and verification mechanisms. We further examine the comparability of reported results, identify recurring empirical trade-offs, and propose a standardized evaluation protocol for correctness, efficiency, robustness, and controllability. The survey concludes with open problems in repository-level generation, structure-preserving diffusion, verifier integration, secure code synthesis, and fair scaling comparisons.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Motivation}
+\begin{itemize}[leftmargin=*]
+    \item Explain why code generation is a distinctive sequence-generation problem: formal syntax, executable semantics, long-range dependencies, global consistency, and multiple valid solutions.
+    \item Summarize the dominance and limitations of left-to-right autoregressive code language models.
+    \item Motivate discrete diffusion as a family of iterative, non-monotonic, and potentially parallel generation methods.
+    \item Clarify that the survey evaluates both the promise and the limitations of diffusion-based code generation.
+\end{itemize}
+
+\subsection{Scope and Definitions}
+\begin{itemize}[leftmargin=*]
+    \item Define what is included under \emph{discrete diffusion models}.
+    \item Distinguish diffusion models from generic masked language models, non-autoregressive transformers, edit models, and continuous latent diffusion.
+    \item Define the code-generation tasks covered: synthesis, completion, infilling, editing, repair, translation, and repository-level generation.
+    \item State the publication cutoff date and the treatment of preprints, proprietary models, and unpublished technical reports.
+\end{itemize}
+
+\subsection{Survey Contributions}
+This survey makes the following contributions:
+\begin{enumerate}[leftmargin=*]
+    \item A code-specific taxonomy of discrete diffusion models based on corruption, denoising, generation order, length handling, structural guidance, and verification.
+    \item A structured synthesis of six major research clusters spanning foundations, modeling, capabilities, reasoning, verification, and evaluation.
+    \item A normalized framework for comparing diffusion and autoregressive code models, including explicit comparability criteria for accuracy and speed claims.
+    \item A cross-paper analysis of where diffusion provides genuine benefits, where evidence remains inconclusive, and which design choices appear most consequential.
+    \item A research agenda for scalable, reliable, secure, and repository-aware diffusion-based code generation.
+\end{enumerate}
+
+\subsection{Organization of the Survey}
+Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
+
+\section{Survey Methodology}
+\label{sec:methodology}
+
+\subsection{Research Questions}
+The review is guided by the following questions:
+\begin{enumerate}[leftmargin=*]
+    \item How are discrete diffusion processes adapted to source code?
+    \item Which model and training choices distinguish code-specialized diffusion systems?
+    \item Do diffusion models offer practical advantages for infilling, editing, planning, or verification?
+    \item Under what conditions are diffusion models competitive with autoregressive code language models?
+    \item Which claims are supported by comparable evidence, and which remain uncertain?
+\end{enumerate}
+
+\subsection{Search Strategy}
+Describe:
+\begin{itemize}[leftmargin=*]
+    \item bibliographic databases and search engines;
+    \item keyword families and Boolean combinations;
+    \item backward and forward citation tracing;
+    \item manual searches from core papers, benchmarks, and relevant workshops;
+    \item deduplication and version control.
+\end{itemize}
+
+\subsection{Inclusion and Exclusion Criteria}
+Specify criteria for:
+\begin{itemize}[leftmargin=*]
+    \item core diffusion-for-code papers;
+    \item general discrete-diffusion papers with direct technical relevance;
+    \item autoregressive comparators and enabling methods;
+    \item benchmark and evaluation references;
+    \item excluded works and reasons for exclusion.
+\end{itemize}
+
+\subsection{Evidence Extraction and Verification}
+Explain the shared extraction schema, including model family, corruption process, generation order, code tasks, training data, parameter count, constraints, benchmarks, efficiency settings, resources, main contributions, limitations, and evidence confidence. State that core papers are independently verified by a second reviewer.
+
+\subsection{Limitations of the Review}
+Discuss fast-moving preprint literature, incomplete reporting, proprietary systems, benchmark contamination, and inconsistent efficiency measurements.
+
+\section{Background and Unified Problem Formulation}
+\label{sec:background}
+
+\subsection{Autoregressive Code Generation}
+Present the standard left-to-right factorization
+\begin{equation}
+    p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+\end{equation}
+and summarize its strengths and limitations for code generation.
+
+\subsection{Discrete Diffusion over Token Sequences}
+Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
+
+\subsection{Denoising and Sampling}
+Cover:
+\begin{itemize}[leftmargin=*]
+    \item full-sequence denoising;
+    \item token-confidence scheduling;
+    \item blockwise denoising;
+    \item self-conditioning;
+    \item iterative remasking;
+    \item deterministic and stochastic sampling;
+    \item stopping rules.
+\end{itemize}
+
+\subsection{Why Code Is Different from Natural Language}
+Discuss syntax, AST structure, identifiers, types, scope, control flow, data flow, compilation, execution, tests, security, and repository context.
+
+\subsection{Terminology and Notation}
+Provide a concise notation table and disambiguate terms such as masked diffusion, discrete diffusion, block diffusion, non-autoregressive generation, any-order generation, and hybrid decoding.
+
+\section{A Unified Taxonomy of Diffusion Models for Code}
+\label{sec:taxonomy}
+
+\subsection{Taxonomy Axes}
+Organize models along the following orthogonal axes:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Representation:} tokens, spans, blocks, syntax trees, or latent structures.
+    \item \textbf{Corruption process:} masking, replacement, deletion--insertion, block corruption, or structure-aware corruption.
+    \item \textbf{Denoising target:} clean tokens, transition probabilities, scores, or edits.
+    \item \textbf{Generation order:} parallel, confidence-based, arbitrary-order, block-autoregressive, or hybrid.
+    \item \textbf{Length mechanism:} fixed canvas, predicted length, dynamic expansion, or insertion--deletion.
+    \item \textbf{Conditioning:} prompts, natural-language specifications, tests, repository context, plans, or partial code.
+    \item \textbf{Structural guidance:} grammar, AST, types, compiler, static analysis, or formal constraints.
+    \item \textbf{Verification:} unit tests, execution, model-based critics, symbolic tools, or formal verifiers.
+\end{enumerate}
+
+\subsection{Historical Development}
+Present a timeline from general discrete diffusion language models to code-specialized and verifier-guided systems.
+
+\subsection{Recommended Overview Figure}
+\todo{Create a taxonomy figure showing the forward corruption process, reverse generation process, and the eight taxonomy axes.}
+
+\subsection{Recommended Master Table}
+\todo{Create a table with one row per core model and columns for representation, corruption, initialization, generation order, length handling, structural guidance, verification, tasks, and released resources.}
+
+\section{Foundational Discrete Diffusion Language Models}
+\label{sec:foundations}
+
+\subsection{Masked and Absorbing-State Diffusion}
+Explain foundational formulations and their relationship to masked language modeling.
+
+\subsection{Full-Sequence and Blockwise Diffusion}
+Compare full-sequence denoising with block diffusion and discuss the latency--dependency trade-off.
+
+\subsection{Training Objectives and Parameterizations}
+Discuss variational objectives, denoising cross-entropy, score-based formulations, continuous-time limits, and practical simplifications.
+
+\subsection{Initialization and Conversion from Autoregressive Models}
+Compare training from scratch, warm-starting from masked models, and conversion from pretrained autoregressive checkpoints.
+
+\subsection{Sampling Schedules and Test-Time Compute}
+Analyze denoising-step schedules, confidence-based token selection, adaptive computation, and quality--latency trade-offs.
+
+\subsection{Implications for Code}
+Synthesize which foundational design choices are particularly relevant to syntax, semantics, and long-range code dependencies.
+
+\section{Code-Specialized Diffusion Models and Training Recipes}
+\label{sec:code_models}
+
+\subsection{Early Code Diffusion Systems}
+Review the earliest applications of diffusion or denoising generation to code and their task formulations.
+
+\subsection{Modern Code-Specialized Models}
+Organize major systems by model family rather than presenting isolated paper summaries.
+
+\subsection{Code Data and Tokenization}
+Compare pretraining corpora, language coverage, deduplication, tokenizer design, whitespace handling, and repository context.
+
+\subsection{Architectural Choices}
+Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
+
+\subsection{Post-Training and Alignment}
+Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
+
+\subsection{Scaling, Compute, and Resource Availability}
+Compare parameter counts, training compute, openness of weights and code, and reproducibility.
+
+\subsection{Synthesis: What Makes a Diffusion Model Code-Specific?}
+Identify design choices that are genuinely code-specific rather than inherited from general language diffusion.
+
+\section{Infilling, Editing, and Variable-Length Generation}
+\label{sec:infilling}
+
+\subsection{Code Infilling Tasks}
+Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
+
+\subsection{Iterative Editing and Code Repair}
+Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
+
+\subsection{The Fixed-Canvas Limitation}
+Explain why fixed sequence length is problematic for realistic code generation.
+
+\subsection{Length Prediction and Dynamic Length Control}
+Compare length prediction, padding-based canvases, dynamic expansion and contraction, insertion--deletion mechanisms, and learned stopping.
+
+\subsection{Evaluation of Infilling and Editing}
+Discuss exact match, edit distance, functional correctness, compilation, test pass rate, localization accuracy, and human usefulness.
+
+\subsection{Synthesis: Are Diffusion Models Naturally Better at Infilling?}
+Separate conceptual advantages from empirical evidence and identify conditions under which bidirectional generation helps.
+
+\section{Planning, Reasoning, and Hybrid Autoregressive--Diffusion Generation}
+\label{sec:planning}
+
+\subsection{Generation Order as an Algorithmic Choice}
+Contrast left-to-right, confidence-based, arbitrary-order, sketch-first, and interleaved generation.
+
+\subsection{Plan-Then-Denoise Methods}
+Review systems that first generate plans, sketches, signatures, tests, or structural outlines before denoising code.
+
+\subsection{Reasoning and Test-Time Computation}
+Discuss chain-of-thought-like reasoning, latent planning, self-refinement, search, and adaptive denoising steps.
+
+\subsection{Block-Autoregressive and Hybrid Models}
+Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
+
+\subsection{Reinforcement Learning for Diffusion Code Models}
+Cover reward design, execution feedback, static analysis, credit assignment, and stability.
+
+\subsection{Synthesis: Does Diffusion Enable Global Planning?}
+Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
+
+\section{Constrained, Structurally Guided, and Verified Code Generation}
+\label{sec:verification}
+
+\subsection{Levels of Constraint}
+Introduce a hierarchy:
+\begin{enumerate}[leftmargin=*]
+    \item lexical and formatting constraints;
+    \item grammar and syntax constraints;
+    \item AST and structural constraints;
+    \item type and scope constraints;
+    \item static-analysis constraints;
+    \item compiler and execution feedback;
+    \item tests, specifications, and formal verification.
+\end{enumerate}
+
+\subsection{Grammar- and AST-Guided Diffusion}
+Review structure-aware corruption, tree-based generation, and constrained token selection.
+
+\subsection{Type, Scope, and Static-Analysis Guidance}
+Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
+
+\subsection{Compiler-, Execution-, and Test-Guided Generation}
+Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
+
+\subsection{Formal and Neuro-Symbolic Verification}
+Discuss constrained generation from specifications, proof obligations, symbolic execution, and formal guarantees.
+
+\subsection{Reliability and Security}
+Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
+
+\subsection{Synthesis: Revisability versus Validity}
+Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
+
+\section{Evaluation and Comparison with Autoregressive Code Models}
+\label{sec:evaluation}
+
+\subsection{Evaluation Tasks}
+Organize benchmarks by:
+\begin{itemize}[leftmargin=*]
+    \item function-level synthesis;
+    \item code completion and infilling;
+    \item program repair;
+    \item translation and transformation;
+    \item repository-level generation;
+    \item reasoning-intensive and competitive programming;
+    \item reliability and security.
+\end{itemize}
+
+\subsection{Correctness Metrics}
+Discuss pass@$k$, compilation rate, exact match, execution accuracy, test coverage, repair success, and semantic equivalence.
+
+\subsection{Efficiency Metrics}
+Require reporting of:
+\begin{itemize}[leftmargin=*]
+    \item hardware and numerical precision;
+    \item batch size and sequence length;
+    \item number of denoising steps;
+    \item latency, throughput, and time to first token or first valid program;
+    \item memory and energy where available;
+    \item stopping criteria and sampling configuration.
+\end{itemize}
+
+\subsection{Fairness of Diffusion--Autoregressive Comparisons}
+Analyze matching of model scale, training data, context length, decoding budget, sampling temperature, benchmark versions, and post-training.
+
+\subsection{Benchmark Contamination and Reproducibility}
+Discuss benchmark leakage, evolving test sets, hidden tests, proprietary systems, unavailable checkpoints, and incomplete reporting.
+
+\subsection{Quantitative Meta-Analysis}
+\todo{Construct a normalized model--benchmark matrix and mark results as directly comparable, partially comparable, or non-comparable.}
+
+\subsection{Recommended Evaluation Protocol}
+Propose a minimum reporting standard for future diffusion code-generation papers.
+
+\section{Cross-Cutting Analysis and Emerging Lessons}
+\label{sec:synthesis}
+
+\subsection{Where Diffusion Appears to Help}
+Synthesize evidence related to:
+\begin{itemize}[leftmargin=*]
+    \item flexible generation order;
+    \item infilling and iterative editing;
+    \item parallel token updates;
+    \item integration of bidirectional context;
+    \item verifier-guided refinement;
+    \item controllable test-time computation.
+\end{itemize}
+
+\subsection{Where Evidence Is Inconclusive}
+Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
+
+\subsection{Core Trade-Offs}
+Analyze:
+\begin{itemize}[leftmargin=*]
+    \item parallelism versus denoising iterations;
+    \item global revision versus local instability;
+    \item fixed canvases versus dynamic length;
+    \item constraints versus diversity;
+    \item verification strength versus computational cost;
+    \item model openness versus reported performance.
+\end{itemize}
+
+\subsection{A Decision Framework for Practitioners}
+Provide guidance on when to choose autoregressive, diffusion, or hybrid generation based on task, latency, editability, verification needs, and deployment constraints.
+
+\section{Open Problems and Research Agenda}
+\label{sec:open_problems}
+
+\subsection{Structure-Preserving Corruption and Denoising}
+How can forward processes preserve program syntax, scope, types, and semantics while remaining learnable?
+
+\subsection{Dynamic and Unbounded Program Length}
+How can diffusion models generate long, variable-length programs without wasteful fixed canvases?
+
+\subsection{Repository-Level and Long-Context Generation}
+How should diffusion models represent cross-file dependencies, build systems, APIs, and evolving repositories?
+
+\subsection{Planning, Search, and Test-Time Scaling}
+How should denoising computation be allocated adaptively, and how does it interact with search and verification?
+
+\subsection{Verifier-Integrated Training}
+How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
+
+\subsection{Secure and Trustworthy Code Generation}
+What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
+
+\subsection{Fair Scaling Laws and Systems Evaluation}
+What scaling laws govern diffusion code models, and how should hardware-aware speed comparisons be standardized?
+
+\subsection{Interpretability of Generation Order}
+Can generation trajectories reveal planning, uncertainty, or causal structure, and can these signals improve debugging?
+
+\subsection{Standardized Benchmarks and Reporting}
+Call for versioned benchmarks, contamination audits, full decoding configurations, and reproducible latency measurements.
+
+\section{Broader Impact and Ethical Considerations}
+\label{sec:broader_impact}
+Discuss dual-use code generation, vulnerability creation, automation bias, environmental cost, licensing and attribution, dataset governance, and unequal access to compute. Explain how iterative and verifier-guided generation may both mitigate and introduce risks.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Summarize the central thesis: discrete diffusion is not a single uniform replacement for autoregression; its value for code generation depends on the joint design of representation, generation order, length control, structural guidance, verification, and evaluation. Reiterate the strongest supported findings and the most urgent open questions.
+
+\subsubsection*{Author Contributions}
+% Add only after acceptance and de-anonymization.
+
+\subsubsection*{Acknowledgments}
+% Add only after acceptance and de-anonymization.
+
+\bibliography{main}
+\bibliographystyle{tmlr}
+
+\appendix
+
+\section{Detailed Literature Search Protocol}
+Provide complete search strings, databases, dates, screening decisions, and a flow diagram.
+
+\section{Paper Extraction Schema}
+Include the full data dictionary used for the literature spreadsheet.
+
+\section{Extended Model Comparison Tables}
+Provide complete model, training, benchmark, and efficiency tables that are too large for the main text.
+
+\section{Benchmark Catalogue}
+Document benchmark task, language, version, metric, test visibility, contamination concerns, and known limitations.
+
+\section{Claim Ledger}
+List major survey claims, supporting and contradicting evidence, and confidence levels.
+
+\section{Reproducibility Checklist}
+Provide links or anonymized supplementary materials for the literature database, plotting scripts, and analysis code.
+
+\end{document}
