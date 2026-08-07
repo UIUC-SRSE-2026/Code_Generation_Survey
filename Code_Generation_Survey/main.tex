@@ -11,6 +11,7 @@
 \usepackage{hyperref}
 \usepackage{url}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{enumitem}
@@ -280,68 +281,60 @@ Discuss non-monotonic editing, localized repair, test-driven repair, and iterati
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
 
 In the notation of Section~\ref{subsec:discrete-diffusion}, a conventional
-masked-diffusion trajectory $\vx_T,\ldots,\vx_0$ contains the same $L$ positions
-at every step.  Initializing $\vx_T$ with $L$ masks therefore asks the reverse
-process to choose token values within a preallocated canvas, rather than to
-choose canvas length jointly with content.  LLaDA exemplifies this contract:
-its answer length is set before denoising and remains fixed through the reverse
-process \citep{nie2025large}.  This \emph{canvas length} differs from both the
-context window and the visible output after end-of-sequence (EOS) or padding is
-removed.  Without another length mechanism, the model can replace tokens but
-cannot insert or delete positions, a limitation identified by DDOT and FlexMDM
-\citep{zhang2025flexible,kim2026flexmdm}.
+trajectory $\vx_T,\ldots,\vx_0$ changes token values while preserving $L$
+positions.  Initializing $\vx_T$ with $L$ masks therefore commits space before
+content and, without another mechanism, permits neither insertion nor deletion
+\citep{nie2025large,zhang2025flexible,kim2026flexmdm}.  Canvas length is distinct
+from the context window and from visible output after end-of-sequence (EOS) or
+padding is removed.
 
-Code makes the mismatch consequential because a hole may require an expression,
-a control-flow block, or a helper definition, while equally correct programs can
-have different token counts.  Too little canvas can leave a delimiter, branch,
-return, or definition incomplete; too much asks the denoiser to resolve
-unnecessary positions.  DreamOn illustrates both directions: its qualitative
-examples show incomplete code under an undersized canvas and an unnecessary,
-behavior-changing branch under an oversized one \citep{wu2026dreamon}.  In
-prefix--suffix infilling, either error can prevent a syntactic or semantic
-connection to the suffix.  Repository-scale completion adds a separate
-difficulty: relevant imports, helpers, and call sites may reside in other files,
-as the retrieval gains of RepoCoder demonstrate \citep{zhang2023repocoder}.
-Such context can change what must be generated, although RepoCoder does not
-directly study canvas sizing.  Fixed $L$ therefore couples semantic synthesis
-with advance space allocation.
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fixed_canvas_figure.png}
+    \caption{The fixed-canvas limitation in masked-diffusion code infilling.
+    (a) Reverse denoising changes token identities within a canvas fixed at
+    $\vx_T$: an undersized canvas truncates required code, whereas an oversized
+    canvas can induce unnecessary, behavior-changing content.  (b) DreamOn's
+    Dream-Coder-7B sweep on HumanEval-Infilling shows single-line pass@1 peaking
+    at $L=16$ and declining thereafter; multi-line pass@1 continues to rise but
+    remains below its reference-length oracle.  Enlarging the canvas is
+    therefore not a sufficient remedy \citep{wu2026dreamon}.}
+    \label{fig:fixed-canvas}
+\end{figure}
 
-DreamOn provides the most directly comparable code evidence through a
-within-model sweep.  With Dream-Coder-7B fixed and canvas lengths
-$L=(4,8,16,32,64)$, HumanEval-Infilling single-line pass@1 was
-$(24.9,61.2,72.6,62.4,55.5)$ and multi-line pass@1 was
-$(5.5,14.7,27.1,39.4,43.2)$; using each reference completion's token length as
-an oracle produced $93.3$ and $69.0$, respectively \citep{wu2026dreamon}.
+The advance choice matters because a code hole may require an expression, a
+control-flow block, or a helper definition, and valid solutions need not share a
+token count.  Figure~\ref{fig:fixed-canvas}(a) shows the two failure directions;
+in prefix--suffix infilling, either can break the connection to the suffix.
+Repository context can also change the required completion: RepoCoder establishes
+the importance of cross-file context, although it does not study canvas sizing
+\citep{zhang2023repocoder}.  Fixed $L$ thus couples semantic synthesis with
+advance space allocation.
+
+Figure~\ref{fig:fixed-canvas}(b) supplies the most direct controlled code
+evidence: DreamOn holds Dream-Coder-7B fixed and varies only the initial canvas.
 Evaluation used the official Python scripts, temperature $0.2$, and top-$p$
-$0.9$.  The single-line trajectory peaks at $L=16$ and declines at $32$ and
-$64$, directly showing that merely enlarging the canvas is insufficient; the
-multi-line score rises throughout the tested range but remains well below its
-oracle.  Although this design avoids cross-model confounds, the paper does not
-report the benchmark revision, contamination analysis, repeated-run
-uncertainty, or an isolated denoising budget.  Moreover, its oracle is a
-reference length, not the unique length of every functionally correct solution.
+$0.9$ \citep{wu2026dreamon}.  This design avoids cross-model confounds, but the
+paper does not report the benchmark revision, contamination analysis,
+repeated-run uncertainty, or an isolated denoising budget.  Its oracle also uses
+the reference completion's length, not the length of every functionally correct
+solution.
 
-EOS-trimmed decoding supplies a boundary condition.  LLaDA pads training
-responses with EOS and removes post-EOS tokens at inference; its LLaDA-8B Base
-ablation over canvas lengths $256$, $512$, and $1024$ reports relatively stable
-scores on a mixed suite including HumanEval and MBPP \citep{nie2025large}.
-This evidence is only \emph{partially comparable}: it studies prefix-conditioned
-responses, not holes constrained by both prefix and suffix, and does not isolate
-code.  It shows that a safely oversized canvas with well-learned EOS need not
-reduce visible quality.  Yet EOS cannot exceed $L$, and denoising still processes
-allocated positions before trimming.  Oversizing thus exchanges truncation risk
-for memory and computation whose cost depends on attention, step count, and
-batching.
+EOS trimming supplies a boundary condition: LLaDA-8B Base reports relatively
+stable mixed-suite scores across canvases of $256$, $512$, and $1024$
+\citep{nie2025large}.  This evidence is only \emph{partially comparable} because
+it studies prefix-conditioned responses and does not isolate code.  A safely
+oversized canvas with well-learned EOS need not reduce visible quality, but EOS
+cannot exceed $L$, and denoising still processes allocated positions before
+trimming.  Oversizing therefore exchanges truncation risk for memory and compute.
 
-Canvas choice is therefore a structural source of brittleness when code length
-must be discovered during generation: undersizing caps completion, whereas
-oversizing can perturb correctness and wastes inference work.  Controlled
-evidence is strongest for short-span Python infilling; effects on multilingual
-and repository-scale code remain unresolved, and do not establish that diffusion
-is intrinsically worse than autoregression.  The next subsection compares
-prediction, padding, expansion, contraction, insertion, deletion, and learned
-stopping by the constraint or cost each moves elsewhere.
+Canvas choice is therefore brittle when code length must be discovered during
+generation.  Evidence is strongest for short-span Python infilling;
+multilingual and repository-scale effects remain unresolved and do not establish
+that diffusion is intrinsically worse than autoregression.  The next subsection
+compares mechanisms that relocate or relax this commitment.
 
+\FloatBarrier
 \subsection{Length Prediction and Dynamic Length Control}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
 Compare length prediction, padding-based canvases, dynamic expansion and contraction, insertion--deletion mechanisms, and learned stopping.
