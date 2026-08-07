@@ -278,7 +278,6 @@ Discuss non-monotonic editing, localized repair, test-driven repair, and iterati
 \label{subsec:fixed-canvas}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
 
-\paragraph{Fixed positions and code-specific failure modes.}
 Let $c$ be the visible context and $L$ the positions allocated to a generated
 span.  A conventional fixed-dimensional masked diffusion model changes token
 values while preserving these positions, so it samples from
@@ -302,7 +301,6 @@ helpers, and coordinated call-site edits make the required length depend on
 non-local design choices \citep{zhang2023repocoder}.  Fixed $L$ therefore couples
 semantic synthesis with advance space allocation.
 
-\paragraph{Evidence and boundary conditions.}
 DreamOn provides the most directly comparable code evidence through a
 within-model sweep.  With Dream-Coder-7B fixed and initial mask length varied
 over $4,8,16,32,$ and $64$, HumanEval-Infilling pass@1 ranged from $24.9$ to
@@ -328,7 +326,6 @@ allocated positions before trimming.  Oversizing thus exchanges truncation risk
 for memory and computation whose cost depends on attention, step count, and
 batching.
 
-\paragraph{Implications.}
 Canvas choice is therefore a structural source of brittleness when code length
 must be discovered during generation: undersizing caps completion, whereas
 oversizing can perturb correctness and wastes inference work.  Controlled
