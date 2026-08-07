@@ -350,9 +350,9 @@ bidirectionality.
 Fixed blocks are only one possible frontier.  D2F begins denoising a future
 block before its predecessor is fully settled, creating a pipeline across
 partially resolved blocks; on Dream-Base-7B it raised HumanEval throughput from
-20.2 to 73.2 tokens/s ($3.6\times$) at the same reported score of 54.3, while
-MBPP throughput rose from 10.4 to 105 tokens/s ($10.1\times$) as the score
-changed from 56.2 to 55.2 \citep{wang2025d2f}.  This is direct code evidence for inter-block overlap, but
+20.2 to 73.2 tokens/s ($3.6\times$) while score improved slightly from 54.3 to
+55.5, and MBPP throughput rose from 10.4 to 105 tokens/s ($10.1\times$) with
+score improving from 56.2 to 56.4 \citep{wang2025d2f}.  This is direct code evidence for inter-block overlap, but
 the method adds distillation and confidence thresholds, and later blocks are
 conditioned on an incomplete premise.  AdaBlock instead changes block size at
 inference from confidence dynamics, reducing premature commitment and delayed
@@ -489,8 +489,8 @@ hybrids need calibrated acceptance, rollback, or executable feedback.
 
         Overlapping frontier: D2F \citep{wang2025d2f}
         & A future block starts before its predecessor is settled
-        & Dream-Base-7B, HumanEval: 20.2$\rightarrow$73.2 TPS and 54.3$\rightarrow$54.3 score; MBPP: 10.4$\rightarrow$105 TPS and 56.2$\rightarrow$55.2 score
-        & Strong within-model systems gain, not a quality gain; adds distillation, thresholds, and incomplete-prefix risk \\
+        & Dream-Base-7B, HumanEval: 20.2$\rightarrow$73.2 tokens/s and 54.3$\rightarrow$55.5 score; MBPP: 10.4$\rightarrow$105 tokens/s and 56.2$\rightarrow$56.4 score
+        & Strong within-model systems gain with slight quality improvement; adds distillation, thresholds, and incomplete-prefix risk \\
 
         Global diffusion, local AR: ReFusion and CoDiLA \citep{li2025refusion,hersche2026codila}
         & Diffusion selects slots/regions; AR models joint dependencies locally
