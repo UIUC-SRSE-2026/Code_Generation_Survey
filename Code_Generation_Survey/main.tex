@@ -152,6 +152,7 @@ Present the standard left-to-right factorization
 and summarize its strengths and limitations for code generation.
 
 \subsection{Discrete Diffusion over Token Sequences}
+\label{subsec:discrete-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
@@ -278,41 +279,47 @@ Discuss non-monotonic editing, localized repair, test-driven repair, and iterati
 \label{subsec:fixed-canvas}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
 
-Let $c$ be the visible context and $L$ the positions allocated to a generated
-span.  A conventional fixed-dimensional masked diffusion model changes token
-values while preserving these positions, so it samples from
-$p_\theta(\vy\mid c,L)$ after initializing $L$ masks rather than jointly choosing
-length and content.  LLaDA exemplifies this contract: its answer length is set
-before denoising and remains fixed through the reverse process
-\citep{nie2025large}.  This \emph{canvas length} differs from both the context
-window and the visible output after end-of-sequence (EOS) or padding is removed.
-Without another length mechanism, the model can replace tokens but cannot insert
-or delete positions, a limitation independently identified by DDOT and FlexMDM
+In the notation of Section~\ref{subsec:discrete-diffusion}, a conventional
+masked-diffusion trajectory $\vx_T,\ldots,\vx_0$ contains the same $L$ positions
+at every step.  Initializing $\vx_T$ with $L$ masks therefore asks the reverse
+process to choose token values within a preallocated canvas, rather than to
+choose canvas length jointly with content.  LLaDA exemplifies this contract:
+its answer length is set before denoising and remains fixed through the reverse
+process \citep{nie2025large}.  This \emph{canvas length} differs from both the
+context window and the visible output after end-of-sequence (EOS) or padding is
+removed.  Without another length mechanism, the model can replace tokens but
+cannot insert or delete positions, a limitation identified by DDOT and FlexMDM
 \citep{zhang2025flexible,kim2026flexmdm}.
 
 Code makes the mismatch consequential because a hole may require an expression,
 a control-flow block, or a helper definition, while equally correct programs can
-have different token counts.  Too little canvas can truncate a delimiter,
-branch, return, or definition; too much asks the denoiser to resolve unnecessary
-positions and can induce padding, repetition, or behavior-changing statements
-\citep{wu2026dreamon}.  In prefix--suffix infilling, either error can prevent a
-syntactic or semantic connection to the suffix.  At repository scale, imports,
-helpers, and coordinated call-site edits make the required length depend on
-non-local design choices \citep{zhang2023repocoder}.  Fixed $L$ therefore couples
-semantic synthesis with advance space allocation.
+have different token counts.  Too little canvas can leave a delimiter, branch,
+return, or definition incomplete; too much asks the denoiser to resolve
+unnecessary positions.  DreamOn illustrates both directions: its qualitative
+examples show incomplete code under an undersized canvas and an unnecessary,
+behavior-changing branch under an oversized one \citep{wu2026dreamon}.  In
+prefix--suffix infilling, either error can prevent a syntactic or semantic
+connection to the suffix.  Repository-scale completion adds a separate
+difficulty: relevant imports, helpers, and call sites may reside in other files,
+as the retrieval gains of RepoCoder demonstrate \citep{zhang2023repocoder}.
+Such context can change what must be generated, although RepoCoder does not
+directly study canvas sizing.  Fixed $L$ therefore couples semantic synthesis
+with advance space allocation.
 
 DreamOn provides the most directly comparable code evidence through a
-within-model sweep.  With Dream-Coder-7B fixed and initial mask length varied
-over $4,8,16,32,$ and $64$, HumanEval-Infilling pass@1 ranged from $24.9$ to
-$72.6$ for single-line holes and from $5.5$ to $43.2$ for multi-line holes;
-using each reference completion's token length as an oracle produced $93.3$ and
-$69.0$, respectively \citep{wu2026dreamon}.  Evaluation used the official Python
-scripts, temperature $0.2$, and top-$p$ $0.9$.  The non-monotone single-line
-curve shows that merely enlarging the canvas is insufficient.  Although this
-design avoids cross-model confounds, the paper does not report the benchmark
-revision, contamination analysis, repeated-run uncertainty, or an isolated
-denoising budget.  Moreover, its oracle is a reference length, not the unique
-length of every functionally correct solution.
+within-model sweep.  With Dream-Coder-7B fixed and canvas lengths
+$L=(4,8,16,32,64)$, HumanEval-Infilling single-line pass@1 was
+$(24.9,61.2,72.6,62.4,55.5)$ and multi-line pass@1 was
+$(5.5,14.7,27.1,39.4,43.2)$; using each reference completion's token length as
+an oracle produced $93.3$ and $69.0$, respectively \citep{wu2026dreamon}.
+Evaluation used the official Python scripts, temperature $0.2$, and top-$p$
+$0.9$.  The single-line trajectory peaks at $L=16$ and declines at $32$ and
+$64$, directly showing that merely enlarging the canvas is insufficient; the
+multi-line score rises throughout the tested range but remains well below its
+oracle.  Although this design avoids cross-model confounds, the paper does not
+report the benchmark revision, contamination analysis, repeated-run
+uncertainty, or an isolated denoising budget.  Moreover, its oracle is a
+reference length, not the unique length of every functionally correct solution.
 
 EOS-trimmed decoding supplies a boundary condition.  LLaDA pads training
 responses with EOS and removes post-EOS tokens at inference; its LLaDA-8B Base
