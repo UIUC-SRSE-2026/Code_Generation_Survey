@@ -13,6 +13,7 @@
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{multirow}
@@ -548,7 +549,8 @@ design space, including axes for which matched quantitative evidence is absent.
     panel uses its own benchmark, model, units, and axis range, so neither points
     nor arrow magnitudes are cross-panel comparable.  Length control and openness
     are omitted because the cited evidence does not provide a matched benefit--cost
-    pair suitable for plotting.}
+    pair suitable for plotting
+    \citep{wang2025d2f,gupta2026speculative,zhang2026lave,ouyang2026beyond}.}
     \label{fig:core-tradeoffs}
 \end{figure}
 
@@ -603,22 +605,26 @@ whether dynamic resizing remains stable when edits alter declarations, scopes,
 call sites, or multiple files is unresolved.  Dynamic length therefore moves
 risk from choosing a canvas to learning or searching for a reliable topology.
 
-Constraints narrow the feasible set, but reduced diversity is neither automatic
-nor the only relevant failure.  Naive grammar masking can distort relative
-probabilities among valid outputs, yielding grammatical samples that do not
-follow the base model's distribution; Grammar-Aligned Decoding formalizes this
-problem for autoregressive models \citep{park2024grammaraligned}.  DINGO shows
-that regular constraints can instead be enforced in diffusion decoding while
-preserving the modeled distribution under its assumptions
-\citep{suresh2025dingo}, and CFG-constrained diffusion extends syntactic control
-to arbitrary-order and multi-region infilling \citep{muendler2025constrained}.
-Yet syntactic membership leaves types, behavior, security, and user intent
-unverified.  LAVE's controlled $32$-step Dream-7B experiment illustrates both
-benefit and cost: on JSON-Bench it raised syntactic@1 from $21.0$ to $91.7$ and
-functional@1 from $7.4$ to $32.2$, while average inference time increased from
-$2.92$ to $3.76$ seconds \citep{zhang2026lave}.  Constraint evaluation should
-therefore measure coverage and distributional fidelity among valid programs,
-not only the fraction of unconstrained outputs that has been removed.
+Constraints narrow the feasible set, but three distinct outcomes should not be
+collapsed into ``diversity'': validity rate measures how often outputs satisfy a
+constraint, support coverage measures how many materially different valid
+solutions remain reachable, and distributional fidelity measures whether their
+relative probabilities follow the base model conditioned on validity.  Naive
+grammar masking can distort the latter even when every output is grammatical;
+Grammar-Aligned Decoding formalizes this problem for autoregressive models
+\citep{park2024grammaraligned}.  DINGO shows that regular constraints can be
+enforced in diffusion decoding while preserving the modeled distribution under
+its assumptions \citep{suresh2025dingo}, and CFG-constrained diffusion extends
+syntactic control to arbitrary-order and multi-region infilling
+\citep{muendler2025constrained}.  Yet syntactic membership leaves types,
+behavior, security, and user intent unverified.  LAVE's controlled $32$-step
+Dream-7B experiment illustrates both benefit and cost: on JSON-Bench it raised
+syntactic@1 from $21.0$ to $91.7$ and functional@1 from $7.4$ to $32.2$, while
+average inference time increased from $2.92$ to $3.76$ seconds
+\citep{zhang2026lave}.  Existing studies thus provide strong validity evidence
+and partial evidence about distributional fidelity, but rarely report support
+coverage or semantic solution diversity.  A constraint--diversity frontier
+cannot be located without all three.
 
 Verification cost and coverage depend on oracle strength.  Parsers establish
 syntax; type checkers and static analyzers cover richer properties; tests and
@@ -635,7 +641,8 @@ cheaper signals can be incomplete, whereas sparse test rewards may under-guide
 difficult tasks.  A conditional cascade can escalate uncertain candidates from
 syntax to static analysis, execution, and stronger tools only when needed.
 
-\begin{table*}[t]
+\FloatBarrier
+\begin{table}[!htbp]
     \centering
     \footnotesize
     \setlength{\tabcolsep}{3pt}
@@ -675,7 +682,7 @@ syntax to static analysis, execution, and stronger tools only when needed.
         & Eliminate invalid regions of the output space
         & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{suresh2025dingo,muendler2025constrained,zhang2026lave}
         & Distribution distortion, false rejection, incomplete semantics
-        & Strong syntax evidence; weaker evidence for behavior and diversity \\
+        & Strong validity evidence; limited support-coverage or semantic-diversity measurement \\
 
         Verification--cost
         & Stronger functional, security, or formal assurance
@@ -690,7 +697,8 @@ syntax to static analysis, execution, and stronger tools only when needed.
         & Evidence-quality modifier, not an architectural Pareto axis \\
         \bottomrule
     \end{tabular}
-\end{table*}
+\end{table}
+\FloatBarrier
 
 Model openness finally changes the confidence assigned to every preceding
 trade-off.  Weights permit independent decoding studies and adaptation, but do
@@ -701,7 +709,10 @@ execution-based measure of practical code generation across model release
 strategies \citep{zhuo2025bigcodebench}, whereas the Foundation Model
 Transparency Index separately measures upstream, model, and downstream
 disclosures \citep{bommasani2025fmti}.  Neither establishes that release
-strategy causes benchmark performance.  Openness versus reported
+strategy causes benchmark performance: no cited study holds architecture,
+parameter scale, training data, and inference budget fixed while varying model
+openness.  Reported rankings therefore cannot identify an
+openness--performance frontier.  Openness versus reported
 performance is therefore not a causal architectural frontier and should not be
 read as one: it is an epistemic constraint on whether a claimed frontier can be
 audited and whether its position will remain stable as a service changes.
