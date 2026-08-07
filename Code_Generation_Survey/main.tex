@@ -11,7 +11,10 @@
 \usepackage{hyperref}
 \usepackage{url}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 \usepackage{enumitem}
 \usepackage{xcolor}
@@ -425,16 +428,296 @@ Synthesize evidence related to:
 Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
 
 \subsection{Core Trade-Offs}
+\label{subsec:core-tradeoffs}
 \assignment{Jisan Ahmed}{Rahul Bharti, Pierre Francis, Sachi Rao}
-Analyze:
-\begin{itemize}[leftmargin=*]
-    \item parallelism versus denoising iterations;
-    \item global revision versus local instability;
-    \item fixed canvases versus dynamic length;
-    \item constraints versus diversity;
-    \item verification strength versus computational cost;
-    \item model openness versus reported performance.
-\end{itemize}
+
+The preceding subsections separate benefits with positive evidence from claims
+that remain inconclusive; the remaining question is why these benefits do not
+produce a uniformly dominant generation paradigm.  Across the mechanisms
+reviewed in Sections~\ref{sec:foundations}--\ref{sec:evaluation}, a recurring
+but not universal pattern is \emph{cost relocation}: relaxing one commitment
+moves difficulty to another component.  Parallel updates require a policy for
+resolving joint dependencies, revision requires stability and rollback, flexible
+length requires a resizing policy, constraints require feasible-set search, and
+stronger verification usually requires additional computation.  D2F and Beyond
+Execution nevertheless report within-study improvements on both of their plotted
+quality and cost metrics, so cost relocation is not a conservation law.
+Figure~\ref{fig:core-tradeoffs} makes this heterogeneity explicit through four
+reported before--after shifts; Table~\ref{tab:core-tradeoffs} covers the broader
+design space, including axes for which matched quantitative evidence is absent.
+
+\begin{figure}[!t]
+    \centering
+    \begin{tikzpicture}[
+        font=\scriptsize,
+        axis/.style={->,semithick},
+        tick/.style={font=\tiny},
+        panel/.style={font=\footnotesize\bfseries,align=center}
+    ]
+    % Panel (a): D2F---throughput versus pass@1.
+    \begin{scope}[shift={(0,0)}]
+        \node[panel] at (2.7,4.1) {(a) D2F: overlapped decoding\\Dream-Base-7B};
+        \draw[axis] (0,0) -- (5.65,0);
+        \draw[axis] (0,0) -- (0,3.65);
+        \node at (2.7,-0.55) {throughput (tokens/s)};
+        \node[rotate=90] at (-0.75,1.75) {pass@1 (\%)};
+        \foreach \x/\lbl in {0/0,20/20,40/40,60/60,80/80,100/100}
+            \draw (\x*5.4/105,0.06) -- (\x*5.4/105,-0.06)
+                node[tick,below] {\lbl};
+        \foreach \y/\lbl in {0/0,25/25,50/50,75/75,100/100}
+            \draw (0.06,\y*3.5/100) -- (-0.06,\y*3.5/100)
+                node[tick,left] {\lbl};
+        \coordinate (h0) at (20.2*5.4/105,54.3*3.5/100);
+        \coordinate (h1) at (73.2*5.4/105,55.5*3.5/100);
+        \draw[-{Latex[length=2mm]},very thick,blue!65!black] (h0) -- (h1);
+        \fill[blue!65!black] (h0) circle (1.5pt) (h1) circle (1.5pt);
+        \node[above=2pt,blue!65!black] at (h1) {HumanEval};
+        \coordinate (m0) at (10.4*5.4/105,56.2*3.5/100);
+        \coordinate (m1) at (105*5.4/105,56.4*3.5/100);
+        \draw[-{Latex[length=2mm]},very thick,teal!80!black] (m0) -- (m1);
+        \fill[teal!80!black] (m0) circle (1.5pt) (m1) circle (1.5pt);
+        \node[below=2pt,teal!80!black] at (m1) {MBPP};
+    \end{scope}
+
+    % Panel (b): Speculative Refinement---configuration versus pass@1.
+    \begin{scope}[shift={(8.2,0)}]
+        \node[panel] at (2.7,4.1) {(b) Speculative Refinement\\revision degrades quality};
+        \draw[axis] (0,0) -- (5.65,0);
+        \draw[axis] (0,0) -- (0,3.65);
+        \node at (2.7,-0.55) {configuration / refinement budget};
+        \node[rotate=90] at (-0.75,1.75) {HumanEval pass@1 (\%)};
+        \foreach \y/\lbl in {0/0,20/20,40/40,60/60}
+            \draw (0.06,\y*3.5/70) -- (-0.06,\y*3.5/70)
+                node[tick,left] {\lbl};
+        \coordinate (s0) at (1.1,44.51*3.5/70);
+        \coordinate (s1) at (4.3,25.61*3.5/70);
+        \draw[-{Latex[length=2mm]},very thick,red!70!black] (s0) -- (s1);
+        \fill[red!70!black] (s0) circle (1.5pt) (s1) circle (1.5pt);
+        \node[above=2pt,align=center] at (s0) {AR draft\\44.51};
+        \node[above=2pt,align=center] at (s1) {64 steps\\25.61};
+    \end{scope}
+
+    % Panel (c): LAVE---inference time versus functional@1.
+    \begin{scope}[shift={(0,-6.2)}]
+        \node[panel] at (2.7,4.1) {(c) LAVE: constrained decoding\\JSON-Bench, 32 steps};
+        \draw[axis] (0,0) -- (5.65,0);
+        \draw[axis] (0,0) -- (0,3.65);
+        \node at (2.7,-0.55) {inference time (s)};
+        \node[rotate=90] at (-0.75,1.75) {functional@1 (\%)};
+        \foreach \x/\lbl in {2.8/2.8,2.9/2.9,3.4/3.4,3.8/3.8}
+            \draw ({(\x-2.8)*5.4/1.1},0.06) -- ({(\x-2.8)*5.4/1.1},-0.06)
+                node[tick,below] {\lbl};
+        \foreach \y/\lbl in {0/0,10/10,20/20,30/30,40/40}
+            \draw (0.06,\y*3.5/40) -- (-0.06,\y*3.5/40)
+                node[tick,left] {\lbl};
+        \coordinate (l0) at ({(2.92-2.8)*5.4/1.1},{7.4*3.5/40});
+        \coordinate (l1) at ({(3.76-2.8)*5.4/1.1},{32.2*3.5/40});
+        \draw[-{Latex[length=2mm]},very thick,violet] (l0) -- (l1);
+        \fill[violet] (l0) circle (1.5pt) (l1) circle (1.5pt);
+        \node[above=2pt,align=center] at (l0) {unconstrained\\7.4};
+        \node[above=2pt,align=center] at (l1) {CFG-constrained\\32.2};
+    \end{scope}
+
+    % Panel (d): Beyond Execution---relative rollout time versus pass@1.
+    \begin{scope}[shift={(8.2,-6.2)}]
+        \node[panel] at (2.7,4.1) {(d) Beyond Execution\\both reported axes improve};
+        \draw[axis] (0,0) -- (5.65,0);
+        \draw[axis] (0,0) -- (0,3.65);
+        \node at (2.7,-0.55) {rollout time (relative \%)};
+        \node[rotate=90] at (-0.75,1.75) {HumanEval pass@1 (\%)};
+        \foreach \x/\lbl in {85/85,90/90,95/95,100/100,105/105}
+            \draw ({(\x-85)*5.4/20},0.06) -- ({(\x-85)*5.4/20},-0.06)
+                node[tick,below] {\lbl};
+        \foreach \y/\lbl in {0/0,20/20,40/40,60/60}
+            \draw (0.06,\y*3.5/70) -- (-0.06,\y*3.5/70)
+                node[tick,left] {\lbl};
+        \coordinate (b0) at ({(100-85)*5.4/20},{53.9*3.5/70});
+        \coordinate (b1) at ({(90.6-85)*5.4/20},{67.1*3.5/70});
+        \draw[-{Latex[length=2mm]},very thick,orange!80!black] (b0) -- (b1);
+        \fill[orange!80!black] (b0) circle (1.5pt) (b1) circle (1.5pt);
+        \node[below=2pt,align=center] at (b0) {execution reward\\53.9};
+        \node[left=4pt,align=right] at (b1) {static reward\\67.1};
+    \end{scope}
+    \end{tikzpicture}
+    \caption{Reported within-paper benefit--cost shifts for four mechanisms.
+    Arrows connect each paper's baseline and modified configuration.  D2F (a)
+    raises throughput with a small score increase, although its distillation and
+    scheduling costs are not plotted; Speculative Refinement (b) shows quality
+    degradation after revision; LAVE (c) exchanges inference time for functional
+    correctness; and Beyond Execution (d) improves both reported axes.  Each
+    panel uses its own benchmark, model, units, and axis range, so neither points
+    nor arrow magnitudes are cross-panel comparable.  Length control and openness
+    are omitted because the cited evidence does not provide a matched benefit--cost
+    pair suitable for plotting.}
+    \label{fig:core-tradeoffs}
+\end{figure}
+
+Parallelism reduces sequential dependency depth, but not necessarily the number
+or cost of model evaluations.  Committing several positions from token-wise
+marginals can combine individually plausible predictions into an invalid
+multi-token structure, a failure isolated for code by CoDiLA and ME-DLM
+\citep{hersche2026codila,ren2026medlm}.  CoDiLA restores local joint dependence
+with a small autoregressive decoder; ME-DLM instead applies learned sequence-level
+edits after producing a parallel draft and reports HumanEval and GSM8K gains of
+$11.6$ and $33.6$ points, respectively, with one eighth of the baseline diffusion
+steps.  These results are complementary rather than directly comparable: one
+adds causal computation inside each update, whereas the other reserves compute
+for post-generation correction.  D2F exposes a third option by overlapping
+partially resolved blocks.  On its reported Dream-Base-7B setup, HumanEval
+throughput rose from $20.2$ to $73.2$ tokens/s and MBPP throughput from $10.4$
+to $105$ tokens/s, while pass@1 moved from $54.3$ to $55.5$ and from $56.2$ to
+$56.4$, respectively \citep{wang2025d2f}.  This within-paper comparison adds
+distillation, confidence thresholds, and dependence on an unsettled prefix.
+The relevant efficiency object is therefore a
+quality--latency frontier measured with model calls, accepted tokens, hardware,
+and stopping policy held visible, not the nominal number of tokens predicted in
+parallel.
+
+Global access likewise should not be conflated with reliable global revision.
+In conventional absorbing-mask diffusion, a revealed token is fixed; ReMDM
+changes the sampling process to permit remasking and shows on mostly non-code
+generation and control tasks that additional inference steps can improve quality
+\citep{wang2025remdm}.  A larger revision radius, however, increases the chance
+of disturbing correct code.  Speculative Refinement provides direct negative
+evidence: after $64$ refinement steps, its HumanEval pass@1 was $25.61$, below
+the autoregressive draft's $44.51$, even though refinement improved over the
+standalone diffusion baseline \citep{gupta2026speculative}.  Localized methods
+such as CDC and ME-DLM reduce this risk by editing constraint-relevant regions
+or minimal edit sets \citep{shao2026cdc,ren2026medlm}, but their localization
+signals, edit training, and external analyzers become new failure points.
+Revisability is consequently useful only when paired with detection, acceptance,
+and rollback policies that protect already-correct syntax and semantics.
+
+Length control is the topological form of the same commitment problem.  A fixed
+canvas provides a stable state space for training and batching, but commits to
+space before the implementation is known; Section~\ref{sec:infilling} shows how
+both under- and over-allocation can damage code infilling.  DreamOn learns local
+expansion and deletion states, LR-DLLM performs training-free search over span
+length, and FlexMDM makes insertion part of the reverse process
+\citep{wu2026dreamon,cheng2026lengthregularization,kim2026flexmdm}.  These
+methods remove different restrictions, not the same restriction at increasing
+levels of completeness: learned editing pays retraining cost, search pays extra
+forward calls and depends on confidence calibration, and native insertion still
+does not supply deletion.  Evidence is strongest for short Python infills;
+whether dynamic resizing remains stable when edits alter declarations, scopes,
+call sites, or multiple files is unresolved.  Dynamic length therefore moves
+risk from choosing a canvas to learning or searching for a reliable topology.
+
+Constraints narrow the feasible set, but reduced diversity is neither automatic
+nor the only relevant failure.  Naive grammar masking can distort relative
+probabilities among valid outputs, yielding grammatical samples that do not
+follow the base model's distribution; Grammar-Aligned Decoding formalizes this
+problem for autoregressive models \citep{park2024grammaraligned}.  DINGO shows
+that regular constraints can instead be enforced in diffusion decoding while
+preserving the modeled distribution under its assumptions
+\citep{suresh2025dingo}, and CFG-constrained diffusion extends syntactic control
+to arbitrary-order and multi-region infilling \citep{muendler2025constrained}.
+Yet syntactic membership leaves types, behavior, security, and user intent
+unverified.  LAVE's controlled $32$-step Dream-7B experiment illustrates both
+benefit and cost: on JSON-Bench it raised syntactic@1 from $21.0$ to $91.7$ and
+functional@1 from $7.4$ to $32.2$, while average inference time increased from
+$2.92$ to $3.76$ seconds \citep{zhang2026lave}.  Constraint evaluation should
+therefore measure coverage and distributional fidelity among valid programs,
+not only the fraction of unconstrained outputs that has been removed.
+
+Verification cost and coverage depend on oracle strength.  Parsers establish
+syntax; type checkers and static analyzers cover richer properties; tests and
+sandboxes observe behavior but add setup and security costs; formal verification
+requires specifications and proof machinery.  S* shows that execution-grounded
+comparison and iterative debugging can improve code generation through test-time
+scaling, while spending compute on candidates, tests, and selection
+\citep{li2025sstar}.  CDC instead injects localized surrogate or static-analysis
+signals during denoising \citep{shao2026cdc}.  The Beyond Execution study reports
+that a static-analysis reward reduced rollout time by $9.4\%$ while improving
+DiffuCoder's HumanEval pass@1 from $53.9$ to $67.1$
+\citep{ouyang2026beyond}.  Static analysis is not a substitute for execution:
+cheaper signals can be incomplete, whereas sparse test rewards may under-guide
+difficult tasks.  A conditional cascade can escalate uncertain candidates from
+syntax to static analysis, execution, and stronger tools only when needed.
+
+\begin{table*}[t]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.15}
+    \caption{Analytical ledger for the core trade-offs.  Representative papers
+    identify mechanisms rather than establish a cross-paper ranking.  Results
+    remain non-comparable when model, data, decoding budget, or system settings
+    differ.  $\dagger$ denotes an arXiv preprint at the survey cutoff.}
+    \label{tab:core-tradeoffs}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{0.14\textwidth}
+                    >{\raggedright\arraybackslash}p{0.20\textwidth}
+                    >{\raggedright\arraybackslash}p{0.25\textwidth}
+                    >{\raggedright\arraybackslash}p{0.20\textwidth}
+                    >{\raggedright\arraybackslash}p{0.14\textwidth}}
+        \toprule
+        Tension & Mechanism-level benefit & Representative evidence & Displaced cost or failure & Evidence boundary \\
+        \midrule
+        Parallelism--iterations
+        & Fewer serial commitments; adaptive compute
+        & D2F$^\dagger$, CoDiLA, ME-DLM \citep{wang2025d2f,hersche2026codila,ren2026medlm}
+        & Joint inconsistency, repeated full-model calls, auxiliary decoding
+        & Strong within papers; systems results not cross-paper comparable \\
+
+        Revision--stability
+        & Correct earlier or non-local decisions
+        & ReMDM, Speculative Refinement, CDC$^\dagger$ \citep{wang2025remdm,gupta2026speculative,shao2026cdc}
+        & Correct-token overwrite, oscillation, localization errors
+        & Direct negative code evidence exists; positive remasking evidence is mostly non-code \\
+
+        Fixed--dynamic length
+        & Fit unknown spans; support insertion or contraction
+        & DreamOn, LR-DLLM$^\dagger$, FlexMDM \citep{wu2026dreamon,cheng2026lengthregularization,kim2026flexmdm}
+        & Retraining, search calls, calibration, unstable topology
+        & Controlled short-infill evidence; little multi-file evidence \\
+
+        Constraints--diversity
+        & Eliminate invalid regions of the output space
+        & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{suresh2025dingo,muendler2025constrained,zhang2026lave}
+        & Distribution distortion, false rejection, incomplete semantics
+        & Strong syntax evidence; weaker evidence for behavior and diversity \\
+
+        Verification--cost
+        & Stronger functional, security, or formal assurance
+        & S*, CDC$^\dagger$, Beyond Execution$^\dagger$ \citep{li2025sstar,shao2026cdc,ouyang2026beyond}
+        & Tool latency, sandboxing, sparse or unsound feedback
+        & Mostly function-level code and paper-specific budgets \\
+
+        Openness--performance
+        & Access enables audit, adaptation, and reproduction
+        & BigCodeBench; Transparency Index$^\dagger$ \citep{zhuo2025bigcodebench,bommasani2025fmti}
+        & Benchmark scores do not expose provenance; access does not ensure documentation
+        & Evidence-quality modifier, not an architectural Pareto axis \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+Model openness finally changes the confidence assigned to every preceding
+trade-off.  Weights permit independent decoding studies and adaptation, but do
+not by themselves disclose training data, contamination, compute, prompts, or
+evaluation code; conversely, an API can expose strong performance while
+preventing inspection or stable reproduction.  BigCodeBench provides an
+execution-based measure of practical code generation across model release
+strategies \citep{zhuo2025bigcodebench}, whereas the Foundation Model
+Transparency Index separately measures upstream, model, and downstream
+disclosures \citep{bommasani2025fmti}.  Neither establishes that release
+strategy causes benchmark performance.  Openness versus reported
+performance is therefore not a causal architectural frontier and should not be
+read as one: it is an epistemic constraint on whether a claimed frontier can be
+audited and whether its position will remain stable as a service changes.
+
+The axes also interact.  Aggressive parallel commitment increases the value of
+joint decoding or revision; dynamic insertion enlarges the state that grammar
+and type constraints must track; and stronger verification can stabilize
+revision while consuming the latency saved by parallel generation.  Current
+evidence supports no single optimum across these coupled choices.  The durable
+lesson is to report a system's commitment rate, revision radius, length
+operations, constraint semantics, verifier budget, and artifact availability
+together.  The next subsection turns these quantities into a practitioner
+decision framework: autoregression is appropriate when causal stability and
+streaming dominate, diffusion when bidirectional or revisable state is valuable
+under a controlled denoising budget, and hybrids when the application can place
+the commitment boundary around meaningful program units.
 
 \subsection{A Decision Framework for Practitioners}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Amirkia Rafiei Oskooei, Anika Islam}
