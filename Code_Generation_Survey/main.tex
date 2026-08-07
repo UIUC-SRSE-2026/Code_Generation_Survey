@@ -275,8 +275,68 @@ Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
 \subsection{The Fixed-Canvas Limitation}
+\label{subsec:fixed-canvas}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
-Explain why fixed sequence length is problematic for realistic code generation.
+
+\paragraph{Fixed positions and code-specific failure modes.}
+Let $c$ be the visible context and $L$ the positions allocated to a generated
+span.  A conventional fixed-dimensional masked diffusion model changes token
+values while preserving these positions, so it samples from
+$p_\theta(\vy\mid c,L)$ after initializing $L$ masks rather than jointly choosing
+length and content.  LLaDA exemplifies this contract: its answer length is set
+before denoising and remains fixed through the reverse process
+\citep{nie2025large}.  This \emph{canvas length} differs from both the context
+window and the visible output after end-of-sequence (EOS) or padding is removed.
+Without another length mechanism, the model can replace tokens but cannot insert
+or delete positions, a limitation independently identified by DDOT and FlexMDM
+\citep{zhang2025flexible,kim2026flexmdm}.
+
+Code makes the mismatch consequential because a hole may require an expression,
+a control-flow block, or a helper definition, while equally correct programs can
+have different token counts.  Too little canvas can truncate a delimiter,
+branch, return, or definition; too much asks the denoiser to resolve unnecessary
+positions and can induce padding, repetition, or behavior-changing statements
+\citep{wu2026dreamon}.  In prefix--suffix infilling, either error can prevent a
+syntactic or semantic connection to the suffix.  At repository scale, imports,
+helpers, and coordinated call-site edits make the required length depend on
+non-local design choices \citep{zhang2023repocoder}.  Fixed $L$ therefore couples
+semantic synthesis with advance space allocation.
+
+\paragraph{Evidence and boundary conditions.}
+DreamOn provides the most directly comparable code evidence through a
+within-model sweep.  With Dream-Coder-7B fixed and initial mask length varied
+over $4,8,16,32,$ and $64$, HumanEval-Infilling pass@1 ranged from $24.9$ to
+$72.6$ for single-line holes and from $5.5$ to $43.2$ for multi-line holes;
+using each reference completion's token length as an oracle produced $93.3$ and
+$69.0$, respectively \citep{wu2026dreamon}.  Evaluation used the official Python
+scripts, temperature $0.2$, and top-$p$ $0.9$.  The non-monotone single-line
+curve shows that merely enlarging the canvas is insufficient.  Although this
+design avoids cross-model confounds, the paper does not report the benchmark
+revision, contamination analysis, repeated-run uncertainty, or an isolated
+denoising budget.  Moreover, its oracle is a reference length, not the unique
+length of every functionally correct solution.
+
+EOS-trimmed decoding supplies a boundary condition.  LLaDA pads training
+responses with EOS and removes post-EOS tokens at inference; its LLaDA-8B Base
+ablation over canvas lengths $256$, $512$, and $1024$ reports relatively stable
+scores on a mixed suite including HumanEval and MBPP \citep{nie2025large}.
+This evidence is only \emph{partially comparable}: it studies prefix-conditioned
+responses, not holes constrained by both prefix and suffix, and does not isolate
+code.  It shows that a safely oversized canvas with well-learned EOS need not
+reduce visible quality.  Yet EOS cannot exceed $L$, and denoising still processes
+allocated positions before trimming.  Oversizing thus exchanges truncation risk
+for memory and computation whose cost depends on attention, step count, and
+batching.
+
+\paragraph{Implications.}
+Canvas choice is therefore a structural source of brittleness when code length
+must be discovered during generation: undersizing caps completion, whereas
+oversizing can perturb correctness and wastes inference work.  Controlled
+evidence is strongest for short-span Python infilling; effects on multilingual
+and repository-scale code remain unresolved, and do not establish that diffusion
+is intrinsically worse than autoregression.  The next subsection compares
+prediction, padding, expansion, contraction, insertion, deletion, and learned
+stopping by the constraint or cost each moves elsewhere.
 
 \subsection{Length Prediction and Dynamic Length Control}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
