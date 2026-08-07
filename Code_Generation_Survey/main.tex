@@ -293,90 +293,87 @@ possible, and whether it requires retraining.
 \begin{table}[b!]
   \centering
   \caption{Comparison of length-control mechanisms.  Rows differ in when and
-  where length changes; they are neither chronological nor a quantitative ranking.}
+  where length changes; they are neither chronological nor a quantitative
+  ranking.  $\dagger$ denotes work cited as an arXiv preprint in the bibliography.}
   \label{tab:length-control}
   \resizebox{\linewidth}{!}{%
   \begin{tabular}{lllll}
     \toprule
     Mechanism & Examples & Decision time & Length operation & Remaining limit \\
     \midrule
-    Length prediction & SmartCrop, DIA & before & choose $\hat L$ or end anchor & no revision \\
+    Length prediction & SmartCrop$^\dagger$, DIA & before & choose $\hat L$ or end anchor & no revision \\
     Padding-based & DDOT & during & content/\texttt{[PAD]} allocation & fixed maximum $L$ \\
-    Learned stopping & dLLM-Var & between blocks & append masks until EOS & tail only \\
+    Learned stopping & dLLM-Var$^\dagger$ & between blocks & append masks until EOS & tail only \\
     Dynamic expansion & DAEDAL & before/during & insert masks & no contraction \\
-    Expansion--contraction & LR-DLLM, DreamOn & during & add and remove positions & search or retraining \\
+    Expansion--contraction & LR-DLLM$^\dagger$, DreamOn & during & add and remove positions & search or retraining \\
     Native variable & FlexMDM & during & learned insertion transition & no deletion; retraining \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
-Prediction commits before content generation.  The SmartCrop preprint extracts
-a prompt-dependent length signal from a pretrained diffusion model and crops the
-masked suffix \citep{rossi2026lengthaware}; DIA, published at ACL 2026, predicts
-a movable end anchor before format-constrained infilling \citep{han2026dia}.
-Both avoid uniform over-allocation, but neither can revise an underestimated
-boundary after denoising begins.  Padding instead reserves a maximum $L$ and
-lets positions resolve to content or \texttt{[PAD]}, accommodating shorter visible
-outputs but neither reducing per-pass dimensionality nor exceeding $L$.  DDOT
-extends this design by jointly denoising values and continuous positions; its
-optimal-transport coupling preserves order as content and \texttt{[PAD]} slots
-move around arbitrary prompts \citep{zhang2025flexible}.  Learned stopping makes
-the tail boundary sequentially revisable: the dLLM-Var preprint appends masked
-blocks until EOS is predicted.  This restores autoregressive-like termination
-across blocks while retaining bidirectional denoising within each block, but it
-does not support arbitrary internal insertion \citep{yang2025dllmvar}.
+The central trade-off is early commitment versus the cost and scope of later
+correction.  SmartCrop extracts a prompt-dependent length signal from a
+pretrained diffusion model and crops the masked suffix
+\citep{rossi2026lengthaware}; DIA predicts a movable end anchor for
+format-constrained infilling \citep{han2026dia}.  These one-shot decisions avoid
+uniform over-allocation, but an underestimated boundary is irreversible once
+denoising starts.  Padding makes the opposite choice: DDOT reserves a maximum
+$L$ and jointly denoises token values and continuous positions, allowing content
+and \texttt{[PAD]} slots to move around arbitrary prompts while preserving order
+\citep{zhang2025flexible}.  It absorbs overestimation but still computes over the
+master canvas and cannot exceed it.  Learned stopping shifts revision to the
+tail: dLLM-Var appends masked blocks until EOS is predicted, trading a hard
+one-shot boundary for autoregressive dependence between blocks while preserving
+bidirectional denoising within each block \citep{yang2025dllmvar}.  It can extend
+an output without deciding its final length upfront, but cannot insert inside a
+committed block.
 
-Dynamic expansion can recover from an underestimated boundary.  DAEDAL (ICLR
-2026) uses EOS confidence to enlarge a short suffix and inserts masks at
-low-confidence positions without retraining, but it cannot contract
-\citep{li2026beyond}.  Bidirectional resizing adds the reverse operation.  The
-LR-DLLM preprint probes candidate lengths, corrects a reported length-dependent confidence bias
-with a $\log L$ term, and greedily expands or contracts without retraining
-\citep{cheng2026lengthregularization}.  Its flexibility costs extra forward
-passes and depends on confidence calibration.  DreamOn instead learns
-\texttt{[EXPAND]} and \texttt{[DELETE]} states; expansion creates two masks,
-deletion removes a position, and a maximum length bounds growth
-\citep{wu2026dreamon}.  Under the mask-sweep settings reported in the preceding
-subsection, DreamCoder-7B with DreamOn averaged $90.8$ single-line and $57.1$
-multi-line HumanEval-Infilling pass@1.  Removing deletion reduced the averages to $67.4$
-and $45.5$, while removing expansion yielded $73.4$ and $32.4$
-\citep{wu2026dreamon}.  This controlled ablation supports complementary expansion
-and contraction rather than another one-sided heuristic.
+Expansion methods turn under-allocation from an immediate failure into an
+inference-time decision, but differ in how they pay for correction.  DAEDAL uses
+EOS confidence to enlarge a short suffix and inserts masks at low-confidence
+positions without retraining, but cannot contract \citep{li2026beyond}.
+LR-DLLM also avoids retraining and can expand or contract, yet must probe
+candidate lengths with extra forward passes and correct a length-dependent
+confidence bias using a $\log L$ term
+\citep{cheng2026lengthregularization}.  DreamOn moves this cost into learning:
+position-level \texttt{[EXPAND]} states create two masks and
+\texttt{[DELETE]} states remove a position, subject to a maximum length
+\citep{wu2026dreamon}.  Its controlled HumanEval-Infilling ablation reports
+single-/multi-line pass@1 of $90.8/57.1$ with both operations, $67.4/45.5$
+without deletion, and $73.4/32.4$ without expansion.  The asymmetric losses show
+that insertion and deletion are complementary, while not establishing whether
+learned editing is preferable to LR-DLLM's search because their models,
+inference budgets, and evaluations differ.
 
-Scalar expansion or contraction changes how much space is active; insertion and
-deletion additionally choose \emph{where} dimensionality changes.  DreamOn's
-position-level \texttt{[EXPAND]} and \texttt{[DELETE]} predictions therefore
-support local revision, whereas LR-DLLM searches the remaining span length.
-DDOT offers internal placement within a padded canvas, but its CodeParrot
-evaluation uses CodeBLEU and prompt-preservation success rather than executable
-correctness, so it is only partially comparable to HumanEval infilling
-\citep{zhang2025flexible}.
-
-FlexMDM removes the padded master canvas from the probabilistic construction.  It
-starts from an empty sequence and learns both an unmasking posterior and an
-insertion expectation, making mask insertion a reverse-process transition while
+Where a mechanism can revise is as important as whether it changes length.
+Tail prediction, padding, and blockwise EOS primarily move an outer boundary;
+LR-DLLM searches a scalar span length.  DreamOn can edit positions internally,
+whereas DDOT can reposition content only inside its fixed padded canvas.  DDOT's
+CodeParrot results use CodeBLEU and prompt-preservation success rather than
+executable correctness, so they cannot be quantitatively aligned with DreamOn's
+HumanEval ablation \citep{zhang2025flexible}.  FlexMDM removes the master canvas
+altogether: starting from an empty sequence, it learns an unmasking posterior and
+an insertion expectation, making insertion part of the reverse process while
 retaining an any-order guarantee under exact-model assumptions
-\citep{kim2026flexmdm}.  On zero-shot, single-line HumanEval-Infilling at $4096$
-adaptive sampling steps and temperature $0.0$, its instruction-tuned LLaDA-8B
-comparison reports pass@1 increasing from approximately $52\%$ to $65\%$.
-Obtaining the variable-length model used roughly $400$M trainable adaptation
-parameters, three days on 16 H100 GPUs, and subsequent task-specific instruction
-tuning \citep{kim2026flexmdm}.  This evidence is therefore not numerically
-comparable with DreamOn's ablation.
-Moreover, native variable-length support here means that the model represents a
-distribution over lengths; FlexMDM inserts but does not learn a corresponding
-deletion transition, so it is not a strict superset of editable canvases.
+\citep{kim2026flexmdm}.  For zero-shot single-line HumanEval-Infilling, the paper
+reports the $4096$-step, temperature-$0.0$ result at integer precision as a
+pass@1 increase from $52\%$ for its LLaDA-8B comparison to $65\%$ for FlexMDM.
+Retrofitting the model used roughly $400$M trainable adaptation parameters,
+three days on 16 H100 GPUs, and subsequent task-specific instruction tuning
+\citep{kim2026flexmdm}.  Native variable-dimensional modeling therefore removes
+the fixed maximum, but incurs training cost and, because FlexMDM has no learned
+deletion transition, does not subsume editable canvases.
 
-The required design space is thus covered by distinct trade-offs: prediction is
-cheap but commits early; padding and EOS stopping retain a boundary; expansion
-repairs under-allocation; contraction and insertion--deletion permit revision;
-and native variable-dimensional diffusion removes the master canvas at added
-training cost.  Functional evidence remains concentrated
-on short Python infills, with no established results for multi-hole or
-repository edits where length changes must preserve indentation, scope, types,
-and cross-file consistency.  Dynamic length should therefore be compared by
-correction power, training burden, and adaptive inference cost rather than
-treated as a binary feature.
+No mechanism dominates across commitment time, correction locality, and cost.
+Prediction minimizes adaptive inference but cannot recover from underestimation;
+padding tolerates overestimation at fixed-canvas compute; stopping and search
+adapt length through sequential or repeated evaluation; learned editing supports
+local expansion and contraction after retraining; and native insertion eliminates
+the master canvas without providing deletion.  Evidence remains concentrated on
+short Python infills, with no established results for multi-hole or repository
+edits where resizing must preserve indentation, scope, types, and cross-file
+consistency.  Comparisons should therefore report correction power, training
+burden, and adaptive inference cost alongside functional accuracy.
 
 \subsection{Evaluation of Infilling and Editing}
 \assignment{Arushi Waddepalli}{Grace Theresa, Sumaiya Sinha, Naol Taye Dibaba}
