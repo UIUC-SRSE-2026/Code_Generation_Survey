@@ -157,16 +157,19 @@ Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse pr
 
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
-Cover:
-\begin{itemize}[leftmargin=*]
-    \item full-sequence denoising;
-    \item token-confidence scheduling;
-    \item blockwise denoising;
-    \item self-conditioning;
-    \item iterative remasking;
-    \item deterministic and stochastic sampling;
-    \item stopping rules.
-\end{itemize}
+
+During inference, diffusion language models generate sequences by iteratively applying the learned reverse process 
+to transform a noisy sequence into a clean output. 
+Denoising may be performed over the entire sequence, where the model jointly predicts all masked or corrupted tokens at each reverse 
+step \citep{chen2024diffusion}, or at the block level, where the sequence is partitioned into 
+fixed-length blocks that are denoised independently \citep{arriola2025block, han2023ssd}. 
+To improve consistency across denoising iterations, some models employ self-conditioning, in which each denoising step is conditioned on the model's prediction from the previous iteration \citep{chen2022analog}.
+
+During each denoising iteration, the model predicts a categorical distribution over the vocabulary for every masked position.
+ Token-confidence scheduling retains high-confidence predictions while continuing to refine uncertain positions, 
+ whereas iterative remasking reintroduces masks at low-confidence positions for subsequent refinement \citep{chang2022maskgit}.
+  The next sequence is obtained using either deterministic decoding, which selects the most probable token \citep{song2020denoising, chen2023fast}, 
+  or stochastic sampling, which samples from the predicted distribution at each masked position \citep{austin2021structured}. The reverse process continues until a predefined stopping criterion is satisfied, typically after a fixed number of denoising iterations or once the generated sequence has converged.
 
 \subsection{Why Code Is Different from Natural Language}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Anika Islam}
