@@ -280,10 +280,14 @@ Discuss non-monotonic editing, localized repair, test-driven repair, and iterati
 \label{subsec:fixed-canvas}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
 
-In the notation of Section~\ref{subsec:discrete-diffusion}, a conventional
-trajectory $\vx_T,\ldots,\vx_0$ changes token values while preserving $L$
-positions.  Initializing $\vx_T$ with $L$ masks therefore commits space before
-content and, without another mechanism, permits neither insertion nor deletion
+Fixed sequence length is problematic for realistic code generation because the
+required amount of code is rarely known in advance.  An undersized canvas can
+truncate necessary code, whereas an oversized canvas can generate unnecessary
+content and waste computation.  Moreover, the model cannot insert or delete
+positions when its initial length is wrong.  In the notation of
+Section~\ref{subsec:discrete-diffusion}, a conventional trajectory
+$\vx_T,\ldots,\vx_0$ changes token values while preserving $L$ positions.
+Initializing $\vx_T$ with $L$ masks therefore commits space before content
 \citep{nie2025large,zhang2025flexible,kim2026flexmdm}.  Canvas length is distinct
 from the context window and from visible output after end-of-sequence (EOS) or
 padding is removed.
@@ -302,11 +306,12 @@ padding is removed.
     \label{fig:fixed-canvas}
 \end{figure}
 
-The advance choice matters because a code hole may require an expression, a
-control-flow block, or a helper definition, and valid solutions need not share a
-token count.  Figure~\ref{fig:fixed-canvas}(a) shows the two failure directions;
-in prefix--suffix infilling, either can break the connection to the suffix.
-Fixed $L$ thus couples semantic synthesis with advance space allocation.
+The advance choice is especially brittle because a code hole may require an
+expression, a control-flow block, or a helper definition, and valid solutions
+need not share a token count.  Figure~\ref{fig:fixed-canvas}(a) shows the two
+failure directions; in prefix--suffix infilling, either can break the connection
+to the suffix.  Fixed $L$ thus couples semantic synthesis with advance space
+allocation.
 
 Figure~\ref{fig:fixed-canvas}(b) supplies the most direct controlled code
 evidence: DreamOn holds Dream-Coder-7B fixed and varies only the initial canvas.
