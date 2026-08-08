@@ -300,8 +300,8 @@ mechanisms compared below; they do not imply a chronology or dominance ordering.
     \midrule
     Length prediction & SmartCrop$^\dagger$, DIA & before & choose $\hat L$ or end anchor & no revision \\
     Padding-based & DDOT & during & content/\texttt{[PAD]} allocation & fixed maximum $L$ \\
-    Dynamic expansion/contraction & DAEDAL, LR-DLLM$^\dagger$ & during & add/remove positions & extra inference \\
-    Insertion--deletion & DreamOn, FlexMDM & during & learned edit transitions & retraining; deletion varies \\
+    Dynamic resize/search & DAEDAL, LR-DLLM$^\dagger$ & during & insert masks or probe $\hat L$ & one-way or extra inference \\
+    Insertion/deletion transitions & DreamOn (both), FlexMDM (insert only) & during & learned topology edits & retraining; deletion varies \\
     Learned stopping & dLLM-Var$^\dagger$ & between blocks & append masks until EOS & tail only \\
     \bottomrule
   \end{tabular}}
@@ -340,16 +340,18 @@ dependence between blocks and restricting revision to the tail
 
 Dynamic resizing defers the decision further.  DAEDAL expands the suffix or
 inserts masks at low-confidence positions using EOS confidence, without
-retraining, but cannot contract \citep{li2026beyond}.  LR-DLLM supports both
-expansion and contraction without retraining, at the cost of extra forward
-passes to search candidate lengths \citep{cheng2026lengthregularization}.
-Insertion--deletion models move the cost into training and can edit the sequence
-internally: DreamOn learns \texttt{[EXPAND]} and \texttt{[DELETE]} states, and
-its ablation in Figure~\ref{fig:length-control}(b) shows that removing either
-operation reduces infilling pass@1 \citep{wu2026dreamon}.  FlexMDM learns native
-insertion from an empty sequence and therefore removes a preset maximum, but it
-requires substantial adaptation and provides no deletion transition
-\citep{kim2026flexmdm}.  Its matched within-paper result is shown in
+retraining, but cannot contract \citep{li2026beyond}.  LR-DLLM instead obtains
+bidirectional length correction by probing larger and smaller candidate canvases
+during inference, rather than through learned internal edit transitions; this
+avoids retraining but costs additional forward evaluations
+\citep{cheng2026lengthregularization}.  Learned topology transitions move the
+cost into training.  DreamOn implements both operations through
+\texttt{[EXPAND]} and \texttt{[DELETE]} states, and its ablation in
+Figure~\ref{fig:length-control}(b) shows that removing either reduces infilling
+pass@1 \citep{wu2026dreamon}.  FlexMDM, by contrast, grows a sequence from empty
+through native insertion, removing a preset maximum but providing no deletion
+transition; it also requires substantial adaptation \citep{kim2026flexmdm}.
+Its matched within-paper result is shown in
 Figure~\ref{fig:length-control}(c).
 
 The comparison is therefore one of error recoverability versus cost.  Prediction
