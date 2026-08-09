@@ -210,7 +210,20 @@ Present a timeline from general discrete diffusion language models to code-speci
 
 \subsection{Masked and Absorbing-State Diffusion}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Xiangyu Peng}
-Explain foundational formulations and their relationship to masked language modeling.
+
+Autoregressive language models generate tokens left-to-right, conditioning each prediction only on previously generated tokens. 
+In contrast, many language and code generation tasks benefit from reasoning over bidirectional context. 
+Masked Language Modeling (MLM) addresses this limitation by reconstructing masked tokens using both preceding and succeeding context, 
+forming the basis for masked diffusion in discrete diffusion language models \citep{devlin2018bert}.
+
+MLM trains a model to predict randomly masked tokens from their surrounding context. However, reconstruction is performed in a single denoising step and the objective does not define a generative decoding procedure. 
+Discrete diffusion extends this paradigm by treating generation as iterative denoising. Rather than masking tokens once, the forward diffusion process progressively corrupts a sequence, 
+while the reverse process reconstructs it over multiple denoising iterations. Among the various corruption processes proposed for discrete diffusion, absorbing-state corruption has become the predominant formulation for language modeling \citep{austin2021structured}.
+
+In absorbing-state diffusion, the forward process gradually replaces tokens with an absorbing mask state until a highly corrupted sequence is obtained. 
+The reverse model reconstructs masked tokens by conditioning on the remaining visible context. Iterative denoising extends MLM from single-step masked prediction to sequence generation while preserving bidirectional conditioning.
+Consequently, absorbing-state diffusion forms the foundation of many modern discrete diffusion language models \citep{sahoo2024simple}.
+
 
 \subsection{Full-Sequence and Blockwise Diffusion}
 \assignment{Rahul Bharti}{Jisan Ahmed, Shema Boris Benimana}
