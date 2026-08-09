@@ -268,11 +268,19 @@ Identify design choices that are genuinely code-specific rather than inherited f
 
 \subsection{Code Infilling Tasks}
 \assignment{Neevan Redkar}{Sumaiya Sinha, Devansh Upadhyay}
-Code infilling tasks can be broadly categorized into four categories –  prefix–suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion. \\
-In Prefix-suffix infilling, the model context includes the lines of code before and after the infilling task. It was observed, that for autoregressive tasks, providing bidirectional context improves perfomrance for infilling tasks. \\
-Arbitrary-hole infilling involves filling a hole in the middle of a code snippet. This hole spans an  arbitrary length, it can range from a single variable to multiple functiions. \\
-Multi-hole filling is an extended version of arbitrary hole infilling, where there are multiple holes in the code that are to be filled. The main challenge here is that the simultaneous filling of multiple holes should be logically consistent and syntactically correct. For example, a variable defined in one hole should be used in another. \\ 
-For repository-context completion, it is expected that the tool used for completion not only refers to the in-file information, but rather the broader context of the entire repository \citep{Zhang2023RepoCoderRC}. 
+Code infilling involves prediction of missing fragments in code snippets. Infilling tasks can be broadly categorized into four categories based on the type of context available –  prefix–suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion. 
+
+In Prefix-suffix infilling, the model context includes the lines of code suceeding and preceding the infilling task. Formally, we can define prefix suffix infilling as - for an input sequence $X$ = ($x_{1:i}$,$<MASK>$,$x_{j:n}$), the goal is to generate output $Y$=$x_{i+1:j-1}$. As the preceding code (prefix) and succeeding code (suffix) are provided, the model has to generate appropriate code that bridges the gap between them. Code generated has to be consistent with the given prefix and suffix. 
+Diffusion models are well suitted for these tasks as they can leverage bidirectional context of the suffix and prefix. Autoregressive models have historically struggled for this task due to causal masking restrictions, but they can also be used for this task with data level workarounds \citep{fried2023incoder}.  
+
+Arbitrary-hole infilling involves filling a hole in the middle of a code snippet. This hole spans an  arbitrary length, it can range from a single variable to multiple functions. Formally, we can define arbitrary-hole infilling as - for an input sequence $X$ = ($x_{i:1}$,$<MASK>$,$x_{j:N}$), the goal is to generate an output span $Y$=$x_{i+1:j-1}$ having an arbitrary variable length $L=j-i-1$. Thus generation should be well suited for fine grained blocks as well as coarse grained blocks. 
+For large pieces of code, diffusion models suffer from the fixed canvas limitation, where model performance may degrade.
+
+Multi-hole filling is an extended version of arbitrary hole infilling, where there are multiple holes in the code that are to be filled. In formal terms, the input sequence $X$ becomes $X = (<MASK>, <MASK>, ..., <MASK>)$, where the number of <MASK> tokens equals the number of holes to be filled simultaneously. The primary challenge here is that the simultaneous filling of multiple holes in a single pass. Code generated across all holes should be logically consistent and syntactically correct.
+For example, a variable defined in one hole that is required for another should be used in it, instead of declaring a new variable in each hole. 
+
+For repository-context completion, it is expected that the tool used for completion not only refers to the in-file information, but rather the broader context of the entire repository \citep{Zhang2023RepoCoderRC}. Repository infilling brings in new challenges, such as the need to understand file structure, dependencies and modularization. 
+This adds to the context length of the model as well. Variable and method names are also customized for each repository, which the model has to adapt to. To manage context of multiple files, approaches like Retrievl Augmented Generation (RAG) can be followed.
 
 
 \subsection{Iterative Editing and Code Repair}
