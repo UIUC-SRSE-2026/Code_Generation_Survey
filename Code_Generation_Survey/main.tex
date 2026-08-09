@@ -215,29 +215,6 @@ Explain foundational formulations and their relationship to masked language mode
 \subsection{Full-Sequence and Blockwise Diffusion}
 \assignment{Rahul Bharti}{Jisan Ahmed, Shema Boris Benimana}
 
-% Once masked diffusion establishes iterative sequence generation, the next architectural design choice concerns the granularity of denoising. 
-% Existing diffusion language models primarily adopt either \textit{full-sequence denoising}, where all masked tokens are refined simultaneously, or 
-% \textit{blockwise diffusion}, where generation is decomposed into sequential blocks and each block is denoised while conditioning on previously generated blocks\citep{arriola2025block,austin2021structured}. 
-% These paradigms differ in how contextual dependencies are modeled and how computation is distributed during inference.
-
-% \textbf{Full-sequence diffusion}. At each reverse step, the model predicts all masked tokens simultaneously using the partially denoised sequence as context. 
-% Since every masked position is updated jointly, each prediction is conditioned on the same bidirectional context, allowing information to propagate across the 
-% entire sequence over successive denoising iterations. However, each reverse step requires recomputing representations for the complete sequence, preventing effective 
-% reuse of previous computations during inference \citep{sahoo2024simple}.
-
-% \textbf{Blockwise diffusion} addresses this limitation by partitioning a sequence into fixed-length blocks and factorizing generation over blocks,
-% \begin{equation}
-%     p(x)
-%     =
-%     \prod_{b=1}^{B} p(x_b \mid x_{<b}),
-% \end{equation}
-% where each conditional distribution is modeled using discrete diffusion within the current block. Previously generated blocks remain fixed conditioning context, 
-% while the current block undergoes iterative denoising. This decomposition enables computation reuse through key-value caching and supports arbitrary-length generation 
-% while retaining parallel denoising within each block.
-
-% The choice of denoising granularity reflects a trade-off between contextual interaction and inference latency. Full-sequence diffusion allows every denoising iteration 
-% to incorporate sequence-wide context, whereas blockwise diffusion improves inference latency by limiting iterative refinement to the current block and computation reuse.
-
 Once masked diffusion establishes iterative sequence generation, the next architectural design choice concerns the granularity of denoising. Existing diffusion language models 
 primarily adopt either \textit{full-sequence denoising}, where all masked tokens are predicted simultaneously, or \textit{blockwise diffusion}, where generation is decomposed 
 into sequential blocks and each block is denoised while conditioning on previously generated blocks \citep{arriola2025block, austin2021structured}. 
