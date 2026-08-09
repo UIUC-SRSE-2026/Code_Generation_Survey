@@ -268,7 +268,12 @@ Identify design choices that are genuinely code-specific rather than inherited f
 
 \subsection{Code Infilling Tasks}
 \assignment{Neevan Redkar}{Sumaiya Sinha, Devansh Upadhyay}
-Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
+Code infilling tasks can be broadly categorized into four categories –  prefix–suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion. \\
+In Prefix-suffix infilling, the model context includes the lines of code before and after the infilling task. It was observed, that for autoregressive tasks, providing bidirectional context improves perfomrance for infilling tasks. \\
+Arbitrary-hole infilling involves filling a hole in the middle of a code snippet. This hole spans an  arbitrary length, it can range from a single variable to multiple functiions. \\
+Multi-hole filling is an extended version of arbitrary hole infilling, where there are multiple holes in the code that are to be filled. The main challenge here is that the simultaneous filling of multiple holes should be logically consistent and syntactically correct. For example, a variable defined in one hole should be used in another. \\ 
+For repository-context completion, it is expected that the tool used for completion not only refers to the in-file information, but rather the broader context of the entire repository \citep{Zhang2023RepoCoderRC}. 
+
 
 \subsection{Iterative Editing and Code Repair}
 \assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
