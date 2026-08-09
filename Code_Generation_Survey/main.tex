@@ -322,16 +322,26 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 
 \subsection{Levels of Constraint}
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
-Introduce a hierarchy:
-\begin{enumerate}[leftmargin=*]
-    \item lexical and formatting constraints;
-    \item grammar and syntax constraints;
-    \item AST and structural constraints;
-    \item type and scope constraints;
-    \item static-analysis constraints;
-    \item compiler and execution feedback;
-    \item tests, specifications, and formal verification.
-\end{enumerate}
+
+Code generation systems enforce correctness constraints at multiple stages of the generation process and at different levels of abstraction. These constraints differ in the properties they enforce, the guarantees they provide, and the computational cost of applying them. We organize constraint mechanisms into a hierarchy ranging from lexical validity to formal verification.
+
+\textbf{Lexical and formatting constraints}. The lowest level of the hierarchy enforces token-level validity, including whitespace, indentation, delimiters, keywords, and identifier formatting. These constraints eliminate malformed outputs but do not guarantee syntactic or semantic correctness.
+
+\textbf{Grammar and syntax constraints}. Grammar-level constraints restrict generation to programs that satisfy the formal grammar of the target programming language. They eliminate syntactically invalid programs while remaining independent of semantic correctness.
+
+\textbf{AST and structural constraints}. Structural constraints operate on the Abstract Syntax Tree (AST), ensuring that generated programs satisfy hierarchical language constructs beyond linear token sequences. This level enforces hierarchical program structure beyond what can be captured through token-level grammar alone.
+
+\textbf{Type and scope constraints}. Type and scope constraints enforce semantic consistency by validating type compatibility, variable declarations, identifier resolution, and scope visibility. These constraints prevent many classes of semantic errors while remaining independent of program execution.
+
+\textbf{Static-analysis constraints}. Static-analysis constraints incorporate program analysis techniques such as data-flow analysis, abstract interpretation, and linting to identify errors without executing the program. Compared with type and scope checking, static analysis captures a broader range of correctness and security properties.
+
+\textbf{Compiler and execution feedback}. Compiler-guided methods validate generated programs through compilation, whereas execution-based methods evaluate runtime behavior by executing the generated program.
+
+\textbf{Tests, specifications, and formal verification}. The strongest level of the hierarchy validates functional correctness against executable test suites, formal specifications, or mathematical proof obligations. Unlike earlier constraint levels, these methods reason directly about program behavior rather than only its structure or static properties.
+
+The hierarchy progresses from lexical validity to semantic correctness. Lower-level constraints are inexpensive to enforce and effectively eliminate lexical and syntactic errors, whereas higher-level constraints provide progressively stronger semantic guarantees at greater computational cost. Practical diffusion-based code generation systems frequently 
+combine multiple levels of this hierarchy, using inexpensive constraints during generation and stronger verification mechanisms to validate or refine candidate programs.
+%papers to be cited here or not?%
 
 \subsection{Grammar- and AST-Guided Diffusion}
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
