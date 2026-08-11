@@ -140,6 +140,285 @@ Explain the shared extraction schema, including model family, corruption process
 \assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Muhammad Hassan}
 Discuss fast-moving preprint literature, incomplete reporting, proprietary systems, benchmark contamination, and inconsistent efficiency measurements.
 
+% --- 2.5 begin ---
+\todo{Revisit once Sections 2.1--2.4 are written. The search strategy, inclusion
+criteria and extraction schema fix which of these limitations apply and how they
+should be phrased. The counts below are stable and were measured over the papers
+extracted for Sections 8.6, 10.5 and 12.3.}
+
+The earlier subsections of Section~\ref{sec:methodology} state how papers were
+searched for, screened and extracted. This subsection reports what that procedure
+cost, as counts over the pool we actually read rather than as general caution. Two
+kinds of limitation are separated: properties of the literature that bound what any
+survey of this field could conclude, and properties of our own procedure that bound
+what this survey in particular can claim. Table~\ref{tab:pool-composition} carries
+the figures both kinds rest on. The counts were measured over the papers extracted
+for the four subsections led here, so they bound those four most directly: the order
+census in Section~\ref{sec:planning}, the reproducibility and contamination record in
+Section~\ref{sec:evaluation}, and the repository-scale discussion in
+Section~\ref{sec:open_problems}.
+
+We begin with our own procedure, because it is the part a reader cannot check
+from the outside. The pool has three sources, and they are not
+interchangeable. Of the 152 papers read in full, 80 came from the shared
+screening sheet that the whole author team maintains, 51 from the similar-work
+documents that individual contributors wrote for their own assigned papers, and
+21 from searches we ran ourselves to fill gaps we noticed while extracting. The
+shared sheet is therefore not the pool; it supplied about half of it, and the
+other half arrived through routes with no common protocol. The sheet's own
+coverage of the similar-work step is partial: of its 106 rows, 41 recorded no
+similar-work document at all, 11 recorded one whose owner denies access to us,
+and 14 recorded one that was read and named no similar paper. So for 52 of 106
+rows we have no usable record of what a contributor considered adjacent to their
+paper, and the gap-filling searches were aimed at the topics where that felt
+most costly rather than at the 52 rows as a set. This is a coverage limitation
+with a known shape, not an unknown one, and it falls unevenly across the four
+subsections led here.
+
+Three further procedural limits apply to the subsections led here and are worth
+stating precisely. First, extraction was single-reviewer. One person read each
+paper, filled the extraction schema and wrote the report, and
+Section~\ref{sec:methodology} states that core papers are independently verified
+by a second reviewer; that guarantee does not hold for these subsections, and no
+inter-rater agreement statistic exists for them. Second, the search reached
+arXiv and the open web, but Semantic Scholar and Google Scholar refused access
+from our environment for the whole period of the work, so citation-graph
+tracing, forward and backward, was done by hand from reference lists and is
+incomplete by an amount we cannot bound. Third, 19 papers judged relevant across
+the four subsections led here have no report and no citation key, so they are
+cited nowhere in those subsections at all: not in the running text, not inside a
+grouped citation, and not in a table. Five of the 19 fall in the scope of this
+subsection. Each of the 19 is listed with the reason it was left uncited in the
+coverage exclusions rather than passed over silently, and no number anywhere in
+those subsections comes from a paper we did not read. Uncited is a worse coverage
+gap than cited from a title, not a milder one: it means the pool we judged relevant
+is larger than the pool the reader can see us using, and the difference is 19
+papers.
+
+Two surveys in our pool make useful comparators for this procedure, and they
+sit at opposite ends of the reporting range.
+\citet{zhang2023unifying} covers over 900 related works, 70 or more models and
+180 or more datasets, and reports no search string, no database, no date range,
+no screening criteria, no per-step record counts, no second reviewer and no
+threats-to-validity section; its stated numbers are outputs of the process
+rather than measurements of it, and its pool is an unversioned public reading
+list with no snapshot date, so it cannot be reconstructed as of any given day.
+\citet{he2024llmbased} does the opposite: one database (DBLP, matched on titles
+only), a stated query template, a stated search date, three screening phases
+with eight exclusion criteria, backward and forward snowballing to a fixed
+point, and a final count of 71 primary studies of which 41 came from the search
+and 30 from snowballing. Our procedure differs from both in the same direction.
+Against \citet{zhang2023unifying} we report provenance per paper, a fixed
+extraction schema, and a public per-paper report for everything we cite a number
+from. Against \citet{he2024llmbased} we are weaker on retrieval: we have no
+single reproducible query, because the pool was assembled from a shared sheet
+and contributor documents rather than from a database query, and the two
+non-sheet routes together supplied most of what the sheet did not. Both
+comparators also share the two gaps we have: neither used a second reviewer, and
+neither published its extracted data. That a search recovering only part of its
+own final pool is normal in this literature is a reason to report the split, not
+a reason to treat it as solved.
+
+Publication status is the first property of the literature that bounds the
+survey. Of the 152 papers, the classification rule behind
+Table~\ref{tab:pool-composition} places 55 as peer reviewed, 93 as preprint or
+technical report, and four as ambiguous. Within the peer-reviewed group, how the
+venue is asserted can be divided only by looking for it in each document, and the
+division matters: 28 of the 55
+state a venue in the document itself, and 27 assert one only in arXiv metadata
+such as a comments field. A metadata claim is not a publication record.
+\citet{badertdinov2025swerebench} carries a comments field naming NeurIPS 2025
+with no camera-ready header, proceedings page or DOI in the version we read;
+\citet{li2023starcoder} carries an OpenReview forum link, prints no venue and
+calls itself a technical report in its own conclusion; one comparator survey above
+asserts a venue only in its arXiv comments field, which reads "Under review", while
+retaining unedited submission boilerplate in its acknowledgements, and the other
+names a journal special issue it is directed at rather than accepted to, so we
+count both as unreviewed. A venue we cannot find in the document is the reason four
+papers are ambiguous rather than assigned by default. One venue in this
+subsection's own reading set of eleven papers is confirmed in the document,
+\citet{riddell2024quantifying} at ACL 2024; \citet{garg2025savingswebench} is
+accepted at CAIN 2026 on a metadata claim alone. The 93 include model and
+benchmark releases the survey depends on throughout
+\citep{chen2021evaluating,cassano2022multiple,chowdhury2024swebenchverified,li2023starcoder,roziere2023codellama,guo2024deepseekcoder,gunasekar2023textbooks,hui2024qwen25coder,cao2026qwen3coder,elkishky2025competitive,gautam2024supercoder,gong2025diffucoder}.
+We do not treat a strong reported number from an unreviewed release as
+equivalent evidence to a reviewed result, and we mark the venue as unconfirmed
+wherever we could not find it in the document. That roughly half of the
+peer-reviewed group rests on a metadata field is a result of our own reading rather
+than a figure any of these papers reports.
+
+The second is incomplete reporting, which constrains normalisation in every
+cross-paper comparison we attempted. Complete decoding configurations, applied
+identically to every side of a comparison, appear in fewer than one paper in ten
+of those we read. That figure is a threshold rather than a count: it holds under the
+disclosure rule Section~\ref{sec:evaluation} applies to its own table of systems,
+and we did not apply that rule to all 152 papers. For autoregressive systems the common omissions are sample
+the common omissions are sample counts and stopping conditions, and for diffusion
+systems the nominal denoising budget, the schedule and the remasking rule are
+frequently absent as well; Section~\ref{sec:background} defines that sampling
+vocabulary, which this subsection has to use before the reader meets it.
+Run-to-run variance and pinned benchmark versions are similarly scarce. Of the
+eleven papers whose reports were written for this subsection, the nine that report
+code-generation numbers include none that discloses a complete decoding
+configuration for those numbers, and none of the eleven gives a release tag,
+commit hash or pinned snapshot for any benchmark it reports.
+Section~\ref{sec:evaluation} gives the per-paper counts for these patterns, the
+effect they have on published margins, and the reporting protocol we recommend
+in response; we do not repeat that evidence here. Where we compare numbers
+across papers, we mark the comparison as partially comparable and give the
+reason.
+
+Inconsistent efficiency measurement is a separate problem from incomplete
+reporting, because the numbers are reported and still do not mean the same
+thing. The concrete case is the nominal denoising budget, which
+Section~\ref{sec:evaluation} shows can hide a roughly fourfold range of forward
+passes behind a single step count \citep{shah2026care}; we do not repeat those
+per-rule figures here. Speed-up multipliers
+built on nominal steps therefore do not compose across papers even when each
+paper is internally consistent, and open diffusion systems that do tie a reported
+speed-up to a stated step count
+\citep{gong2025diffucoder,sun2026psd,gong2023diffuseqv2,israel2025adaptive}
+cannot be placed on one axis with systems that report throughput alone. That
+non-composability is our inference from the spread rather than a claim the audit
+makes, and it is why published rankings in this literature can reflect unequal
+compute rather than unequal capability. The same gap appears one level up, in what an evaluation
+harness reports about its own cost: the one paper in our pool that publishes a
+full accounting, over 21,730 agent rollouts, is an infrastructure report rather
+than a reviewed study, and it exists partly because the leaderboards it audits
+publish no such accounting \citep{kapoor2025holistic}.
+Section~\ref{sec:evaluation} gives the
+per-rule figures and the compute-matched protocol that follows from them, and it
+is that accounting, not wall-clock speed-up, that makes the speed claims in
+Section~\ref{sec:planning} and Section~\ref{sec:open_problems} readable against each
+other at all.
+
+The third is proprietary systems. The highest decoding throughput figures
+anywhere in our pool belong to models released only as hosted interfaces, with
+no weights, no training data, no denoising step count and no decoding settings
+\citep{khanna2025mercury}. That system does not hold the largest reported speed
+advantage in the pool, and two corrections belong with the claim. First, a larger
+relative multiplier is reported by open work, and it is not reconstructible from that
+paper's own table. A hybrid
+slot-based diffusion decoder reports an average speed-up of over 18 times against
+prior masked diffusion models \citep{li2025refusion}. The conditions attached to
+that figure are decoded tokens per second on a single A100 at batch size 1, seven
+zero-shot benchmarks at generation length 512, slot size and confidence thresholds
+tuned per benchmark, no decoding budget reported for any baseline, no forward-pass
+count anywhere in the paper, and no seeds or variance for any figure. The ratio of
+the average throughputs in that table is 5.85 times against LLaDA-8B-Instruct and
+8.21 times against Dream-7B-Instruct. The headline multiplier is reachable only by
+averaging per-benchmark ratios, and those ratios are dominated by two
+multiple-choice cells in which the baselines are listed at 0.03 and 0.06 tokens
+per second, which the paper does not explain. That recomputation is ours from the
+paper's own throughput table, not a correction the paper makes. Second, higher
+absolute throughput figures than Mercury's also appear in the pool, up to about
+1,600 tokens per second, but only quoted second-hand inside that same comparison
+table, for hosted systems that have no report of their own here
+\citep{li2025refusion}. What survives is the structural point: a result of this
+kind cannot be reproduced, cannot be placed on a common compute axis with open
+models, and cannot be audited for contamination. We report such results and mark
+them unverifiable rather than excluding them, since excluding them would
+misrepresent the state of the field.
+
+Benchmark contamination is a further threat to every cross-family comparison
+here, and it is large enough to change rankings rather than only levels, because
+the share of reported accuracy that corpus overlap accounts for differs by model
+family \citep{riddell2024quantifying}. Section~\ref{sec:evaluation} carries that
+measurement with its conditions, the detection methods, the time-sliced and
+mutation-based alternatives
+\citep{jain2024livecodebench,garg2025savingswebench,badertdinov2025swerebench},
+the per-paper record of which controls were run, and the exposure that diffusion
+code models inherit from the autoregressive checkpoints they are adapted from; we
+do not repeat that evidence here.
+
+The fourth is the size and shape of the evidence base. Of the 152 papers, 32
+were judged relevant to this subsection and 79, 84 and 84 to the three other
+subsections led here, so the pool is thin once it is divided by question, and
+the same small number of papers carries several arguments. It is
+thinnest exactly where the survey's subject sits: of the eleven papers read in
+full for this subsection, only two concern discrete diffusion at all; seven are
+autoregressive systems, benchmarks or contamination measurement papers included
+as reference points, and two are the methodology surveys discussed above. The
+same thinness limits the two strongest negative results in the subsections led
+here, and both are counts over our extraction rather than claims any paper in the
+pool makes. Three papers measure the generation order a diffusion decoder actually
+realises, and none of the three supports the planning account
+(Section~\ref{sec:planning}); none of the 16 diffusion papers in the
+repository-scale relevance set has been evaluated on a unit larger than a single
+function or file (Section~\ref{sec:open_problems}). Neither statement reaches every
+diffusion paper in the pool, because most were never extracted against these
+questions, and the difference between the two scopes is exactly the kind of promotion
+this subsection exists to prevent. Several conclusions in this survey therefore rest
+on one or two papers, and we say so at each such point. A quantitative meta-analysis
+across model families would be underpowered however carefully it was conducted, which
+is why the comparison Section~\ref{sec:evaluation} normalises is reported with
+comparability marked rather than as a ranking. Prior reviews of neighbouring
+literatures reached the same shape of conclusion without a per-paper record of which
+studies support them \citep{jiang2024codellmsurvey,liu2024llmagents}.
+
+Taken together, these limitations mean the survey supports directional
+conclusions about mechanisms, design trade-offs and open problems, and does not
+support a quantitative ranking between diffusion and autoregressive code models.
+What is supported is the reading of the pool itself: publication status,
+reporting completeness and efficiency accounting are measurable properties of
+this literature, and they are poor. What is uncertain is coverage, in a bounded
+way we have stated in counts rather than in words, and the venue status of the 27
+papers whose only claim to review is a metadata field. Where we report that one
+approach is faster, more accurate or more controllable, that statement is
+conditioned on the settings the source paper gives, and we state those settings.
+Three things should travel into the technical sections that follow. The master
+model table in Section~\ref{sec:taxonomy} should carry publication status per row,
+distinguishing a stated venue from a metadata claim, rather than presenting all
+sources alike. Section~\ref{sec:evaluation} carries the reporting protocol that
+would remove most of the measurement limitations described here if the field
+adopted it, and it is the section that must define forward passes per generated
+sequence as the axis on which the two families are compared. And
+Section~\ref{sec:synthesis}, where the cross-family comparison is finally drawn,
+should present it as a normalised comparison with comparability marked per
+comparison, since that is the strongest form these counts support; every section
+between here and there should be read with the single-reviewer extraction and the
+incomplete citation-graph tracing in mind.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Composition of the extracted pool for the four subsections led here.
+Publication status is classified by a conservative rule over the venue field of
+each report; a paper is counted as ambiguous whenever the rule cannot decide,
+and those are resolved by hand before submission rather than assigned by
+default. The comparison this table supports is between what the pool contains
+and what a quantitative ranking between model families would require; it is not
+a comparison between systems.}
+\label{tab:pool-composition}
+\begin{tabular}{lr}
+\toprule
+Property of the pool & Papers \\
+\midrule
+Papers extracted and read in full & 152 \\
+\quad from the shared screening sheet & 80 \\
+\quad from contributor similar-work documents & 51 \\
+\quad from our own gap-filling searches & 21 \\
+\midrule
+Peer reviewed & 55 \\
+Preprint or technical report & 93 \\
+Ambiguous & 4 \\
+\quad of the peer reviewed, venue stated in the paper itself & 28 \\
+\quad of the peer reviewed, venue asserted only in metadata & 27 \\
+\midrule
+Judged relevant to Section 2.5 & 32 \\
+Judged relevant to Section 8.6 & 79 \\
+Judged relevant to Section 10.5 & 84 \\
+Judged relevant to Section 12.3 & 84 \\
+\midrule
+Rows in the screening sheet & 106 \\
+\quad with no similar-work document recorded & 41 \\
+\quad whose similar-work document could not be accessed & 11 \\
+\quad whose document was read but named no similar paper & 14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% --- 2.5 end ---
+
 \section{Background and Unified Problem Formulation}
 \label{sec:background}
 
