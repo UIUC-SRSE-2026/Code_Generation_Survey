@@ -428,6 +428,53 @@ the property shown in column~(a). Redrawn after \citet{ZhangETAL2026LAVE}.}
 \label{fig:prefix-contrast}
 \end{figure}
 
+\paragraph{Post-hoc selection.}
+The weakest coupling between verifier and generator produces a set of complete candidate
+programs and uses the verifier only to choose among them. Because the verifier never sees a
+partial state, this integration point makes no assumption whatever about the decoder, and
+it is the one construction in Table~\ref{tab:verifier-entry} that transfers to iterative
+denoising without modification. Two variants recur. Where a task supplies example tests,
+candidates that fail them are discarded and the survivors are clustered by behavioural
+equivalence \citep{LiETAL2022AlphaCode}. Where no tests are supplied, tests are generated
+alongside the programs and agreement between the two populations serves as the ranking
+signal \citep{ChenETAL2023CodeT}.
+\todo{Requesting Shifa Yousaf to insert: AlphaCode sample budget, filtering rate, benchmark and metric;
+CodeT dual-agreement formulation, benchmarks, pass@1 deltas and comparator. Delegated to Shifa Yousaf because of her Self-Debug and Is Self-Repair a Silver Bullet papers.}
+
+The transfer is conceptual rather than demonstrated. No published work applies either
+construction to a diffusion code model, and the cost profile differs in a way that matters:
+an autoregressive sample costs one forward pass per token, whereas a diffusion sample costs
+the denoising schedule in full, so a selection budget of $n$ candidates scales as $n$ times
+the step count. Whether the parallelism of denoising offsets that remains open
+(Section~\ref{subsec:open-verifier-training}).
+
+\paragraph{Feedback-conditioned regeneration.}
+A tighter coupling returns the verifier's diagnostic to the model and asks for a revised
+program. The verifier still receives only complete artifacts, so this integration point is
+also decoder-agnostic, and it is the one where iterative denoising has a plausible
+structural advantage, since revision by remasking is native to the model rather than
+simulated by regeneration (Section~\ref{subsec:infilling-editing}). The diagnostic may be
+an execution trace \citep{ChenETAL2024SelfDebug}, a compiler error
+\citep{DeligiannisETAL2023RustAssistant}, a failing test
+\citep{XiaZhangETAL2024ChatRepair}, or a generated test suite used to drive an iterative
+flow \citep{RidnikETAL2024AlphaCodium}.
+\todo{Requesting Hardik Iyer(RepairAgent), Shifa Yousaf (Self-Debug) and Sadif Ahmed (InterCode) to insert: mechanism and headline result for each, with benchmark, metric,
+iteration budget and comparator. RustAssistant is the compiler-only case and carries the
+argument that a verdict is obtainable where tests do not exist.}
+
+The literature also contains its own correction. Gains attributed to iterative repair
+shrink substantially once the source of the feedback is controlled, and self-correction
+without an external signal does not reliably improve outputs
+\citep{OlaussonETAL2024SelfRepair, HuangETAL2024SelfCorrect}.
+\todo{Assigned to me. Will finish when integratying CodeT paper: the controlled comparison in OlaussonETAL2024SelfRepair and the
+conditions under which HuangETAL2024SelfCorrect reports degradation.}
+Read alongside the finding that a simple pipeline with test-based filtering matches more
+elaborate agent scaffolds \citep{XiaETAL2024Agentless}, the evidence supports a narrower
+claim than the repair framing suggests: the external verdict does the work, and the loop
+around it is a delivery mechanism rather than an independent source of gain. That matters
+for the diffusion case, because it makes the relevant question not whether denoising makes
+revision cheaper, but whether it makes the verdict richer.
+
 \paragraph{In-sampling correction.}
 Iterative denoising admits an integration point that has no autoregressive analogue.
 Because each reverse step exposes a global view of the sequence, it offers a natural place
