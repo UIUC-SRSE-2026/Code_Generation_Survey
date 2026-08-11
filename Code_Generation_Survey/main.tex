@@ -596,6 +596,704 @@ Cover reward design, execution feedback, static analysis, credit assignment, and
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
 Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
 
+% --- 8.6 begin ---
+The claim that denoising gives a model a view of the whole program, rather than
+a left-to-right commitment to it, is the main argument for preferring diffusion
+on code. The earlier subsections of this section establish the mechanisms said to
+produce that behaviour, and we take their descriptions as given rather than
+restating them: generation order as an algorithmic choice, plan-then-denoise
+designs, test-time computation, block-autoregressive and hybrid decoders, and
+reinforcement learning on diffusion code models. This subsection asks what the
+evidence establishes, and separates three statements that are usually made
+together: that generation order is flexible, that a plan exists, and that the
+plan explains the results. The counts below are counts over the pool described in
+Section~\ref{sec:methodology}, and the coverage limits stated there bound every one
+of them. Where we report that no paper does something, the set searched is the 152
+papers read in full, not the wider literature.
+
+The first is established. Masked diffusion decoders commit tokens in an order
+determined by a per-position score rather than by position, and several systems
+select that order at decoding time \citep{nie2025llada, ye2025dream,
+xie2025dreamcoder, gong2025diffucoder}. We call the rule in common use
+confidence-ordered decoding: at each step the masked positions whose predicted
+token carries the highest confidence are the ones committed. It is a different
+rule from low-confidence remasking, which returns already-committed positions to
+the masked state, and the two are kept apart throughout. The second and third
+statements are where the evidence thins.
+
+Before turning to the evidence, it helps to see where the literature sits on the two
+of this survey's taxonomy axes that bear on this question, generation order and length
+mechanism.
+Tables~\ref{tab:8-6-taxonomy-a} and~\ref{tab:8-6-taxonomy-b}, with their
+continuations Tables~\ref{tab:8-6-taxonomy-a-p2} and~\ref{tab:8-6-taxonomy-b-p2},
+place 49 systems on those axes. Three facts follow from the distribution. First, order flexibility is
+narrower in practice than the framing suggests: 11 of the 49 are block models and
+5 are hybrids, so 16 fix the order at block or slot granularity rather than
+leaving it free, in most cases left to right. A further 6 rows are autoregressive
+decoders, two of which recover bidirectional infilling without leaving
+left-to-right decoding at all, and one of which argues that any-order generation
+is a factorisation choice available to autoregressive models. Any-order decoding over a whole program is the property of
+the full-sequence masked family only, which is 18 rows, and even inside that
+family the rule that fixes the order is often not stated for the tables that
+carry the headline numbers \citep{ye2025dream, xie2025dreamcoder,
+gong2025diffullama}, while the continuous-diffusion rows denoise all positions
+jointly or select them at random rather than by any score
+\citep{singh2023codefusion, gong2023diffuseqv2, zhang2025ddot}. Second, the length axis is
+barely explored: 21 rows fix the canvas before decoding, 17 are blockwise, 9 make
+length variable, and only 4 give the model an insert or delete operation over
+canvas slots \citep{wu2026dreamon, shao2026constrained, yang2025generate,
+ren2026medlm}; these counts overlap, since a row can fix the canvas and still
+allow edits inside it. Length is otherwise handled by a search at each
+commitment \citep{cheng2026lengthreg}, by a continuous position vector
+\citep{zhang2025ddot}, or by a predicted horizon \citep{ma2026fluid}. Third, the
+axes are unevenly evaluated on code: 17 of the 49 run no code benchmark at all,
+and the 32 that do include cases where the code task is not executed, so the
+column is generous rather than strict. Two settings are proposed but not
+exercised on code in this pool: fully any-order decoding with a variable-length
+canvas, and any imposed dependency-respecting order on a real code benchmark. The
+autoregressive rows are the reference point that keeps this honest: bidirectional
+infilling is obtainable by reordering training documents \citep{fried2023incoder,
+bavarian2022efficient} or by adding a masked side channel to a causal decoder
+\citep{israel2025maria}, so neither infilling nor any-order conditioning is by
+itself a property of diffusion.
+
+Against that map, the census of order measurements is thin, and the census is ours
+rather than any paper's. Of the 49 systems, six report any statistic about
+generation order, and they do not report the same quantity. Three measure the
+order the decoder realises.
+
+DiffuCoder measures local and global autoregressiveness and reports both closer
+to one than to zero, meaning decoding is largely left-to-right in practice. Three
+further readings in the same paper qualify that: the measure falls as sampling
+temperature rises; it falls again after reinforcement learning while task
+performance improves, so the model becomes less left-to-right without becoming
+more plan-like in any way the paper demonstrates; and the values exist only in a
+figure \citep{gong2025diffucoder}. A second paper, a preprint, measures the same
+family of statistics across model types and reports block diffusion models to be
+more left-to-right aligned than full-sequence masked models, with average
+on-diagonal mass 0.39 for SDAR-8B against 0.27 for LLaDA-8B-Instruct, both at
+block size 32 under greedy decoding at temperature 0. It then reports that
+replacing entropy-ordered decoding with strict left-to-right decoding gains 1.9
+accuracy points on the block model and costs 4.2 points on the full-sequence
+masked one, so the finding is about model class rather than about decoding in
+general \citep{hou2026rethinking}. Both numbers are read off figures rather than
+tables, the paper reports no seeds or variance for any of its main results, and
+our extraction records no benchmark or sample count for that pair, so the
+direction is better evidenced than the magnitude. The third, also a preprint,
+measures where in the trajectory
+commitments fall, and finds them falling in the wrong place. On a controlled
+addition task, where all three training schemes exceed 99.9 percent on the
+standard test set, 99.8 percent of the 406 observed failures occur at the most
+significant cell of the carry chain and are wrong by exactly one, with the model
+assigning that wrong token a top-1 probability of 0.997; the median masked
+fraction of the carry-chain interior at the moment of commitment is 0.68 under
+random masking and 1.00 under confidence-aligned training, which accounts for 367
+of the 406 failures on its own \citep{kim2026confidence}. That paper qualifies
+its own result: on Sudoku, dependency-respecting oracle orders are strictly worse
+than confidence-ordered decoding at every difficulty tier, so committing in dependency
+order is not uniformly better. Its models are small transformers trained from
+scratch on synthetic tasks, so it is a mechanism study rather than a finding
+about code.
+
+The other three of the six report order-related quantities that are not
+measurements of realised order, and the distinction matters because these numbers
+are sometimes read as if they were. One reports a flip-flop rate, the share of
+remasked positions that return the same token \citep{frkovic2026remasking}; one
+reports forward passes per nominal denoising step, which prices order changes
+rather than describing them \citep{shah2026care}; and one reports Precision@$K$
+of confidence-ranking stability across steps, as curves with no numeric values
+\citep{sun2026psd}. A seventh paper, a preprint, makes order the independent
+variable under a matched budget without reporting what order a deployed sampler
+realises \citep{asano2026unmask}. So the accurate statement is: three papers
+measure realised commitment order and none of the three supports the planning
+account; three more report order-related statistics that do not measure realised
+order; every other row in Tables~\ref{tab:8-6-taxonomy-a},
+\ref{tab:8-6-taxonomy-a-p2}, \ref{tab:8-6-taxonomy-b}
+and~\ref{tab:8-6-taxonomy-b-p2} either does not report the value or has an order
+fixed by architecture. That census follows from our own extraction over the 49
+systems rather than from any paper we read, and our pool holds no survey of
+discrete diffusion for code that could state it;
+the three papers the negative conclusion rests on are all preprints, which is a
+second reason to read that conclusion as directional.
+
+The paper that varies order directly does not measure realised order but shows
+how much the choice of order is worth. Comparing imposed orders under a matched
+budget, on a fixed canvas with one position unmasked per step and greedy token
+selection, an oracle ordering reaches 0.845 exact match on GSM8K against 0.605
+for the margin rule and 0.600 for confidence-ordered decoding, on the same
+model \citep{asano2026unmask}. Ordering therefore matters a great deal and the
+heuristics in use are far from the best available order. Two limits belong with
+that gap: the oracle consults the ground-truth completion, so it is diagnostic
+rather than reachable, and the deployable planner the same paper trains to
+imitate it recovers only part of the difference. The paper evaluates no code
+benchmark, so the size of the gap on code is unknown. An information-theoretic
+analysis reaches the same conclusion from the other side, separating model error,
+which is what makes order matter at all, from the sampling error introduced by
+factorising a block into per-position marginals, and reporting on 10-digit
+addition with LLaDA-8B-Instruct that confidence-ordered decoding beats
+left-to-right in every column of its table \citep{zhang2026order}. That table is not comparable
+with anything else here: the number of problems, the generation length, the step
+count, the block length and the temperature are all unreported, and the paper
+never states what its four columns vary.
+
+Every other sketch-first or coarse-to-fine claim in the pool rests on a schematic
+diagram, a hand-selected trajectory, or a convergence curve. Dream-Coder
+identifies three emergent generation patterns from colour-coded examples without
+reporting how often each occurs \citep{xie2025dreamcoder}; CodeFusion supports
+its reconsideration claim with a convergence curve and three trajectories
+\citep{singh2023codefusion}; a commercial report describes its decoder only as
+coarse-to-fine and reports neither a measurement nor a picture
+\citep{khanna2025mercury}. The two systems that build structure awareness into
+training are the sharpest case, because in both the nominal order is a
+consequence of the loss and nothing in the sampler enforces it. AnCoder weights
+anchor supervision by abstract-syntax-tree depth and never measures whether
+anchors decode first; its own ablation shows that the variant with no anchor loss
+at all already recovers most of the gain over the MDLM baseline, 72.24 against
+65.58 syntax and 4.80 against 3.29 pass@1 on HumanEval, at 809M parameters, 20
+samples per prompt, temperature 0.8 and 2,048 denoising steps, with the AnCoder
+arm run at remask rate 0.1 against the baseline's 0.0 and no variance reported.
+The comparison is therefore not matched on the remask rate, which is what points
+at the remask rate rather than at structural anchoring as the source of the gain
+\citep{xue2026ancoder}.
+TreeDiff changes only the training-time masking distribution and reports pass@1
+at 256 steps of 42.1 on HumanEval against 39.6 for the backbone and 39.6 for
+plain random masking, with MBPP tied at 52.9, single runs at temperature 0 with
+no seeds; its own ablation has span-level abstract-syntax-tree masking below
+plain random masking on MBPP, 39.7 against 41.5 at 512 steps
+\citep{zeng2025treediff}. Both are partially comparable at best with the
+full-sequence masked systems above, since both decode in left-to-right blocks.
+Revision counts do appear in this literature, but never conditioned on the token
+having first been correct, which is what would show that denoising repairs its
+own mistakes rather than churning; and outside the one synthetic addition task
+discussed above \citep{kim2026confidence}, no paper in the pool reports an
+order-violation rate.
+
+Explicit plans appear in this literature, and
+Tables~\ref{tab:8-6-plans-a} and~\ref{tab:8-6-plans-a-p2} show where they come
+from: of their 22 rows, 14 have a plan produced by an autoregressive model, 2 by a
+search external to the model, and 6 have no plan object at all. The plan is a numbered natural-language outline
+\citep{ning2024skeleton, jiang2023selfplanning}, a search over natural-language
+plans \citep{wang2024plansearch}, a decomposed requirement set passed between
+agents \citep{islam2024mapcoder, lyu2025planner}, a typed sketch inside a fixed
+flow \citep{ridnik2024alphacodium}, or a prompt prefix containing a partial
+program \citep{zheng2025multiturn}. Skeleton-of-Thought is worth noting against
+its own proposal: its explicit plan harms coding and mathematics in its own
+evaluation, it runs no execution-based code benchmark, and a later system reports
+its outline-first strategy yielding no speedup at all on that system's own
+supervised baseline, reaching 1.61 times only on a different and stronger model
+\citep{jin2025pasta}. Where the plan is a search object rather than text it is
+still consumed left to right, and in one case the plan is nothing but the search
+frontier itself, with an explicit written plan appearing in only one of that
+paper's three tasks \citep{yao2023tree}. Two further search-based cases show the
+same pattern. A Monte-Carlo tree over token prefixes scored by
+executing public tests never leaves prefix space, and backtracking discards the
+suffix instead of editing it \citep{zhang2023planning}. A repository-level plan
+graph of edit obligations updates one block at a time and lists simultaneous
+multi-block editing, the capability non-autoregressive decoding is said to
+provide, as future work \citep{bairi2023codeplan}. The strongest negative
+datapoint on plan necessity is a system that reaches competition-level
+performance with no outline, sketch or scratchpad anywhere
+\citep{li2022alphacode}, and the same holds for reasoning models and pipeline
+ablations that spend their budget on samples and selection rather than on
+structure \citep{elkishky2025competitive, xia2024agentless, chen2022codet}.
+
+Tables~\ref{tab:8-6-plans-b} and~\ref{tab:8-6-plans-b-p2} are the diffusion half
+of the same census, and they support a sharper claim than the diffusion literature's
+own framing. Where a
+diffusion system has an intermediate object, that object is normally a schedule, a
+distribution over positions or a scalar rather than content, as the third column of
+those two floats can be read down to confirm: an anchor distribution projected
+into the denoiser embedding space and deliberately never decoded
+\citep{rout2025anchored}, a pairwise dependency matrix over masked positions
+a learned estimate re-formed at every step and discarded after it has chosen which
+positions may be unmasked together \citep{ringel2026demask}, or a scalar decoding horizon predicted
+by a two-layer head \citep{ma2026fluid}. The dependency matrix is the case worth
+holding on to, because it estimates the quantity a plan would need, which
+positions constrain which, and then spends it on one canvas and throws it away;
+Section~\ref{sec:open_problems} returns to it as the closest existing mechanism to
+cross-file coordination. Three diffusion systems are exceptions and
+should be recorded as such: one emits an inspectable tokenised plan into the
+sequence \citep{israel2026planned}, though it runs no code-generation experiment;
+one produces a complete coarse draft in the output vocabulary and then edits it
+in place, without ever scoring or verifying that draft \citep{ren2026medlm}; and
+one places a natural-language reasoning region inside the same canvas as the
+code, though that region is never ablated, so its contribution to the reported
+gain is unmeasured \citep{zeng2025treediff}. Four further rows plan the container
+rather than the content, by writing a schema, a grammar or an automaton into or
+around the canvas \citep{xiong2025schema, suresh2025dingo, shao2026constrained,
+zhang2026lave}, which is a real capability but not a plan
+the model produced. A fifth paper constrains the container from outside the model,
+by filtering an existing sampler's logits with a grammar rather than writing an
+object into the canvas, so it carries no row in this census; it also supplies a
+useful control on how much
+of the parallel-decoding pathology is self-inflicted: at the sequential limit of
+256 steps over 256 tokens, an unconstrained diffusion model already reaches 98.2
+percent syntactic validity on C++ and the constraint adds nothing, over four seeds
+at temperature 0.2 \citep{mundler2025constrained}.
+
+The strongest positive result for planning comes from a single preprint, which
+reports large gains from prepending an externally generated plan to a diffusion
+decoder \citep{stsauver2026plan}. Its limits should travel with it: the planner
+is a frontier autoregressive model that is never evaluated alone, the paper
+reports that shuffled and random-token prompts recover part of the gain, and its
+step count is stated inconsistently. Read carefully, it locates the benefit in
+an added autoregressive component rather than in denoising.
+
+Test-time computation is where the planning claim is most often cashed out, and
+the results split by what the extra compute buys. Spending it on denoising steps
+buys accuracy but does not buy a plan, and it is priced badly in the reported
+comparisons: a nominal denoising budget can correspond to a fourfold range of
+actual forward passes, from 128 to 513 at 256 nominal steps
+\citep{shah2026care}, and once whole-sequence correctness rather than per-token
+accuracy is the metric, the number of steps must scale with sequence length
+\citep{feng2025theoretical}. The practical consequence is visible where step
+budgets are swept: a coupled output layer raises MBPP from 5.40 to 7.20 at 64
+steps with LLaDA-8B-Instruct at maximum length 512 and block size 32, but the
+plain baseline at 256 steps scores 34.80 on the same setting, so extra steps
+dominate the mechanism by a wide margin, and at 256 steps the method is 0.80
+points below its own baseline \citep{li2026codd}. Spending the compute on
+exploration rather than steps exposes a second trade: on LLaDA-8B with 32 samples
+per problem, confidence-ordered decoding gives HumanEval pass@1 0.410 and pass@16
+0.573 while random order gives 0.196 and 0.549, and a lookahead-corrected sampler
+gives 0.385 and 0.695, with the caveat that it uses $T{+}1$ forward passes per
+step against 1 for the baselines, which the paper calls network evaluations, so
+the comparison is not compute matched and the authors' own analytic margin on
+HumanEval for the LLaDA rows quoted here is plus or minus 5.0 percent
+\citep{fang2026locally}. Spending it at the agent level is the setting where
+test-time scaling is reported to work best, and it is entirely autoregressive:
+recursive tournament voting over parallel rollouts raises SWE-Bench Verified
+pass@1 from 70.94 to 77.60 for one frontier model at $N{=}16$, $T{=}2$ and
+$K{=}4$, while pass@16 falls from 85.40 to 81.20 on that benchmark and from 70.45
+to 65.91 on Terminal-Bench v2.0, so the pipeline raises the mean and destroys
+coverage. Its comparison is not comparable: the baseline is a single rollout
+against 32 rollouts plus 32 summarisation calls, no equal-compute alternative is
+run, and no seeds, variance or cost are reported
+\citep{kim2026scaling}. Nothing in the diffusion pool matches that setting, and
+no paper in the pool reports a forward-pass budget shared across a planner and a
+denoiser.
+
+Reinforcement learning is the one place where a training signal is deliberately
+aimed at the structure of the generated program, and it moves generation order
+without making it more plan-like. Coupled-GRPO on a diffusion code model raises
+EvalPlus from 63.6 to 67.9 and MBPP from 75.1 to 78.6 at sequence length 512, 512
+diffusion timesteps and low-confidence remasking, single run with no seeds, while
+BigCodeBench Hard falls from 12.2 to 10.8; the paper's own order statistic falls
+after this training while accuracy rises, and the evaluation temperature changes
+from 0.2 to between 0.3 and 0.4 alongside the estimator, so the two are not
+separated \citep{gong2025diffucoder}. A study that varies the reward instead
+reports that a static-analysis proxy beats an execution reward on all three of
+its benchmarks for the same model, 67.1 against 53.9 on HumanEval, 61.7 against
+60.8 on MBPP and 15.5 against 14.9 on LiveCodeBench, under one shared decoding
+configuration for every row, 256 denoising steps over a 256-token canvas in
+32-token blocks at temperature 0.1, a strict all-of-three protocol and a single
+seed, and reports that dropping execution from the rollouts also cuts rollout
+time by 9.4 percent \citep{ouyang2026static}. That result contradicts the
+execution-reward framing of the model it post-trains, and it cannot be settled
+here: the study has no untrained base row, so the gain of any reward over no
+reinforcement learning is not readable, and its hint-conditioning results are
+non-monotone, with static checking plus random hints at ratio 0.75 collapsing to
+32.1 on HumanEval and 31.9 on MBPP. Both papers condition on which positions get
+filled when, through hints in one case and through a coupled estimator in the
+other, and neither reports the realised unmasking order. The reinforcement
+learning literature for autoregressive coding agents is larger and better
+resourced but has no decoding-order content at all
+\citep{wei2025swerl, da2025agentrlvr, golubev2025training}.
+
+The block and hybrid line is the clearest evidence that this literature, as our pool
+samples it, is trading
+order flexibility away rather than exploiting it. Block diffusion factorises the
+sequence autoregressively over blocks and runs masked diffusion inside them, and
+its own results have smaller blocks winning on every reported metric on both
+corpora, with LM1B test perplexity at 110M parameters and 65B tokens of 28.23 at
+block length 4 against 29.83 at 8 and 30.60 at 16, and an autoregressive
+reference of 22.83; forward passes are equal between the two sides in its
+generative-perplexity table, and it runs no code benchmark
+\citep{arriola2025block}. Hybrid decoders go further. One fixes the order to
+left-to-right and states that this makes the diffusion model autoregressive
+\citep{israel2025adaptive}. One reorders the diffusion draft into a strict
+left-to-right path and has an autoregressive verifier certify it, so the
+committed output is exactly the autoregressive model's output, and it runs no code
+benchmark \citep{li2025diffuspec}. One decodes any-order across fixed-length
+slots but left-to-right inside them and makes completed slots immutable, so it
+has no revision capability at all; its average accuracy is 8.05 points below the
+autoregressive model it is trained from and it loses on HumanEval by 9.14 points,
+and the ablation that would isolate the value of non-linear order appears only as
+an unlabelled point in a scatter plot \citep{li2025refusion}. One keeps a causal
+attention mask and parallelises only inside a predicted horizon
+\citep{ma2026fluid}. Evidence in the other direction exists and is weak: one
+technical report uses whole-program rather than blockwise decoding on HumanEval
+because block sampling was observed to hurt there, and states this with no
+numbers \citep{nie2026illada}; a controlled study of blockwise locality finds
+that adding left-to-right order inside blocks reintroduces the failure diffusion
+was meant to fix on a path-finding task, but its models are 4M to 30M parameters
+on synthetic tasks and it runs no code benchmark \citep{wang2026blockwise}; and a
+block code model trained by continual pretraining from an autoregressive
+checkpoint trails that checkpoint on LiveCodeBench v5, 23.5 against 24.7, and
+never inspects generation order \citep{fan2026stablediffcoder}.
+
+The claim that iterative denoising repairs its own mistakes is the diffusion
+analogue of intrinsic self-correction, and that literature is consistently
+negative. Revising a finished answer without an external signal lowers accuracy:
+GSM8K falls from 75.9 at one call to 75.1 at three and 74.7 at five for one
+model, and multi-agent debate at 6 and 9 responses is beaten by plain majority
+voting at the same response counts, 83.2 against 85.3 and 83.0 against 88.2
+\citep{huang2024selfcorrect}. A peer-reviewed critical survey of the design of
+this literature up to May 2024 finds no study demonstrating successful correction
+from prompted feedback alone under a fair comparison, and locates the bottleneck
+in generating the error signal rather than in the revision step
+\citep{kamoi2024when}. A benchmark of eleven published revision methods isolates
+the signal directly by running the same pipeline with and without its tools: with
+tools removed it loses 18.82 points on GSM8K and 16.07 on CommonsenseQA, and with
+them restored it gains; its HumanEval column is a subsample of about 100 of the
+164 problems, the value of $k$ in its pass@$k$ is never stated and no decoding
+settings are given, so its code numbers are not comparable with published
+HumanEval results \citep{tie2025can}. The most usable measurement is the damage
+one revision round does to outputs that were already right: 14.8, 21.9 and 28.3
+percent of initially correct HumanEval programs become wrong for three models,
+with accuracy falling by 4.3 to 10.6 points, on a stated 161 functions, single
+run, no seeds and no decoding settings reported, and with unit-test output from an
+executor already in the revision prompt \citep{zhang2024understanding}. Two
+findings from that paper bear on mechanism rather than on prompting: the
+layer-wise confidence trajectory under a neutral invitation to reconsider is
+almost identical to the trajectory under a flat assertion of error, at
+Jensen-Shannon divergence 0.0186, and the model's own first answer contributes
+nothing to a revision that keeps it. A budget-matched study of code repair
+reaches the compatible conclusion that self-repair is not reliably better than
+drawing more samples \citep{olausson2024selfrepair}.
+
+What transfers from that literature and what does not should be stated plainly,
+since all four papers study autoregressive models revising a completed answer
+through a prompt, while a denoising step revises an unfinished canvas through a
+per-position score. Three things transfer. The models have no internal
+representation of whether a specific span is wrong, which is exactly the
+capability a self-repairing denoiser would need; the base-rate argument holds in
+any setting where most tokens are already correct, so a revision rule must be
+judged by what it breaks as well as by what it fixes; and the fairness objection
+applies directly, because an intermediate denoising state is by construction not
+a best-effort output, so comparing a late step against an early step demonstrates
+nothing about self-correction \citep{kamoi2024when}. Two things do not transfer.
+A remasking rule is not a natural-language critique, and it operates on a
+calibrated per-position confidence that prompted revision does not have, so a
+diffusion decoder could in principle localise its errors better. And the damage
+rates above are measured on whole answers, not on tokens, so they set the shape
+of the question rather than its answer for diffusion. The gap is that no paper in
+the pool measures the diffusion analogue: the closest quantity is a flip-flop
+rate that counts remasked positions returning the same token
+\citep{frkovic2026remasking}, which does not condition on whether the token was
+correct before it was remasked. Where an external signal exists, the same
+literature is positive, and code is its canonical case
+\citep{chen2023selfdebug, shinn2023reflexion, madaan2023selfrefine}; that is a
+verification result rather than a planning result, and Section~\ref{sec:verification}
+treats it.
+
+A further obstacle is comparability. Most published comparisons do not match the
+decoding budget across the two sides, and where the budget is matched, results
+move; Section~\ref{sec:evaluation} treats this as a reporting problem, and the
+forward-pass audit quoted earlier in this subsection is what makes the two sides
+commensurable at all \citep{shah2026care}. Two further
+results bear directly on order. Under matched step counts on GSM8K, plain
+left-to-right decoding outperforms the entropy-based order Dream recommends
+(0.832 against 0.804) and the confidence-ordered decoding that LLaDA recommends
+(0.712 against 0.534); that paper publishes no comparable HumanEval figure, so the
+result does not transfer to code without assumption \citep{israel2025adaptive}.
+LLaDA's own strongest schedule is semi-autoregressive on GSM8K and mathematics
+but pure diffusion on HumanEval (49.4 against 46.3 pass@1) and MBPP (41.0
+against 34.2) \citep{nie2025llada}, so its tables do not settle the question on
+code in either direction. A re-evaluation of one remasking rule reports the
+published gain shrinking to about 0.4 percent on LLaDA-8B-Instruct and 0.5 percent
+on Dream-7B at the standard block length of 32, while reporting about 3.2 percent
+for the same mechanism under a Bernoulli unmasking rule at a cost of about two
+extra forward passes, which makes the gain conditional rather than absent; all
+three figures are accuracy averages over two mathematics and two code benchmarks,
+so no code-only number is recoverable from it, and only the Bernoulli comparison
+reports seeds \citep{frkovic2026remasking}.
+
+Two formal results bound what order flexibility can buy. Any-order generation at
+one token per step is simulable by an autoregressive model with a comparable
+backbone and context, so the flexibility does not enlarge the class of solvable
+problems \citep{yang2025generate}; and an any-order autoregressive formulation
+treats masked diffusion as a special case of a groupwise chain rule, making
+any-order generation a factorisation choice rather than a property of diffusion
+\citep{du2026anyorder}. Separately, once whole-sequence correctness is the
+metric rather than per-token accuracy, the number of sampling steps must scale
+with sequence length \citep{feng2025theoretical}. Neither simulability paper runs
+a code-generation experiment. The first presents a theorem with no accompanying
+experiment of its own; the second does run experiments and loses to DiffuLlama
+on its one infilling task and to Dream under random-schedule decoding, so it does
+not establish parity on the settings closest to code. A related analysis prices
+the obvious fix: exact accept-reject verification of a parallel block costs at
+least an exponential number of proposals in the total correlation of the block,
+so verification does not make parallelism free \citep{zhang2026order}.
+
+The position the evidence supports is narrower than the framing in much of this
+literature. Order flexibility and in-place revision are real; where speed
+advantages are reported, they hold at the batch size, sequence length and nominal
+denoising budget the source paper states, and Section~\ref{sec:evaluation}
+explains why they do not transfer across papers, since a nominal budget fixes the
+label and not the forward passes. That denoising constitutes
+global planning is not supported: none of the three papers that measure realised
+order supports it, and the two that bear on left-to-rightness disagree about it, the
+one measuring it directly reporting it high on a single system and in a figure only
+\citep{gong2025diffucoder} while the one measurement on a full-sequence masked model
+finds imposing left-to-right order costs 4.2 points \citep{hou2026rethinking}; the
+systems that plan do so through an added
+autoregressive component, the block and hybrid line has traded most of the order
+flexibility away by construction, and the comparisons favouring flexible order
+frequently do not survive budget matching. Two changes would settle the question.
+Report a statistic of realised commitment order rather than an illustrative
+trajectory, together with a flip rate conditioned on the token having been
+correct before it was remasked, so that both sketch-first behaviour and
+self-repair become falsifiable; the three papers that measure realised order show
+what the first of these yields, and the matched-budget comparison of imposed
+orders suggests the ordering rule rather than the paradigm is what currently
+limits results \citep{asano2026unmask}. And ablate the plan stage at a
+forward-pass budget matched across both the planner and the denoiser, so that the
+planner's own cost is charged against the gain; no paper in the pool does this.
+
+What is supported is that generation order is a consequential free variable and
+that current heuristics use it badly. What is uncertain is whether any reachable
+ordering rule captures the gap an oracle order reveals, and whether that gap
+exists on code at all, since the paper that measures it runs no code benchmark.
+What is not supported is that denoising itself plans. Two subsections should carry
+this result forward. Section~\ref{sec:verification} should take up the signal this
+one keeps running into, that every case where revision or ordering demonstrably
+helps has an external checker behind it, which makes verification rather than
+planning the mechanism to examine. And Section~\ref{sec:open_problems}, where
+repository-scale generation is treated, should read the census above as the reason
+its out-of-order-commitment argument stays a hypothesis: if realised order is
+largely left-to-right inside one function-sized canvas, out-of-order commitment
+across files is not something the current decoders have been shown to do, and the
+measurement that would settle it is a realised-order statistic collected on a
+multi-file edit.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.8cm}p{2.8cm}p{2.0cm}p{2.3cm}p{1.2cm}}
+\toprule
+\textbf{System} & \textbf{Model class} & \textbf{Generation order at decoding} & \textbf{Length mechanism} & \textbf{Order statistic reported} & \textbf{Code bench.} \\
+\midrule
+CodeFusion \citep{singh2023codefusion} & continuous & all positions denoised jointly, one argmax after the trajectory & fixed canvas (128) & n/r & yes \\
+DiffuSeq-v2 \citep{gong2023diffuseqv2} & continuous & parallel, positions chosen i.i.d.\ at random & fixed canvas & n/r & no \\
+DDOT \citep{zhang2025ddot} & continuous positions over masked tokens & parallel over slots, resolution order not scheduled & variable, length emerges from position diffusion & n/r & yes \\
+LLaDA \citep{nie2025llada} & full-sequence masked & confidence; block variants left-to-right across blocks & fixed canvas; blockwise variants & n/r & yes \\
+Dream 7B \citep{ye2025dream} & full-sequence masked & any-order, the rule behind the main tables is not stated & fixed canvas & n/r & yes \\
+Dream-Coder 7B \citep{xie2025dreamcoder} & full-sequence masked & any-order, rule not stated & fixed canvas & n/r & yes \\
+DiffuCoder \citep{gong2025diffucoder} & full-sequence masked & confidence, with a left-anchored entropy sink & fixed canvas (512) & yes, local and global AR-ness, figure only & yes \\
+DiffuLLaMA \citep{gong2025diffullama} & full-sequence masked & confidence, rule and threshold not reported & fixed canvas & n/r & yes \\
+Mercury Coder \citep{khanna2025mercury} & masked, class not disclosed & n/r, described only as coarse-to-fine & n/r & n/r & yes \\
+AnCoder \citep{xue2026ancoder} & full-sequence masked & confidence with remasking; anchor-first order induced by the loss only & fixed canvas & n/r & yes \\
+ADLM \citep{rout2025anchored} & full-sequence masked & every position resampled each step, no ranking & fixed canvas & n/r & no \\
+ME-DLM \citep{ren2026medlm} & full-sequence masked plus edit process & confidence subset in the coarse phase, all positions in the edit phase & fixed canvas plus insert and delete edits & n/r & yes \\
+\bottomrule
+\end{tabular}
+\caption{Taxonomy position of the generation-order literature, part 1 of 2: continuous-diffusion and full-sequence masked systems. The table supports one comparison only, namely whether a system that is nominally free to generate in any order actually reports what order it realised, and it is arranged so that the ``order statistic reported'' column can be read down as a census. ``n/r'' means the paper does not report the value, not that the value does not apply; ``--'' marks a cell that does not apply. Two caveats. First, the ``code bench.'' column records whether any code benchmark was run at all, not whether it was executed: DDOT scores code with BLEU and CodeBLEU rather than execution, and two of CodeFusion's three code tasks are scored by embedding similarity and template match. Second, ``generation order at decoding'' describes the rule the paper states, not a measured trajectory, because outside the three systems the text identifies as measuring realised commitment order, DiffuCoder \citep{gong2025diffucoder}, PARD \citep{hou2026rethinking} and the confidence-shortcut study \citep{kim2026confidence}, no paper in this pool measures the order it actually produced; the remaining ``yes'' cells in the fifth column report order-related quantities that are not realised order. This float carries rows 1 to 12 of 24; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:8-6-taxonomy-a}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.8cm}p{2.8cm}p{2.0cm}p{2.3cm}p{1.2cm}}
+\toprule
+\textbf{System} & \textbf{Model class} & \textbf{Generation order at decoding} & \textbf{Length mechanism} & \textbf{Order statistic reported} & \textbf{Code bench.} \\
+\midrule
+DEMASK \citep{ringel2026demask} & full-sequence masked & learned dependency gate, seeded from the leftmost mask at every step & fixed canvas & n/r & yes \\
+DreamOn \citep{wu2026dreamon} & full-sequence masked with expand and delete states & confidence, parallel, with entropy-based remasking & insertion and deletion of canvas slots & n/r & yes \\
+LR-DLLM \citep{cheng2026lengthreg} & full-sequence masked & one token committed per step at the span boundary, left to right & variable, length searched at each commitment & n/r & yes \\
+CoDD \citep{li2026codd} & full-sequence masked & backbone rule: confidence, entropy, margin or random & fixed canvas (512), LLaDA in blocks of 32 & n/r & yes \\
+Schema scaffolding \citep{xiong2025schema} & full-sequence masked & scaffold fixed at step zero, value slots filled by top-$K$ remasking & fixed canvas & n/r & no \\
+CDC \citep{shao2026constrained} & masked with remasking and mask insertion & rule not stated; made non-monotone by remasking & insertion of $K=12$ fresh masks & n/r & yes \\
+CFG-constrained decoding \citep{mundler2025constrained} & masked and autoregressive & each model's recommended sampler, entropy or low confidence & fixed canvas (256) & n/r & yes \\
+IMH \citep{fang2026locally} & full-sequence masked; block for one backbone & position rule not reported, the method changes the token value not the position & blockwise (32) & n/r & yes \\
+CaRE \citep{shah2026care} & full-sequence masked & set by the remasking strategy under audit & fixed canvas (128 generated) & yes, forward passes per nominal step, plus a token-stability heatmap & yes \\
+Plan conditioning \citep{stsauver2026plan} & full-sequence masked & LLaDA default sampler, unmodified & fixed canvas (128 or 256) & n/r & yes \\
+Where-to-Unmask \citep{asano2026unmask} & full-sequence masked & the manipulated variable: random, left-to-right, right-to-left, confidence, margin, oracle margin, learned planner & fixed canvas (128 to 512) & order is the independent variable, but no realised-order statistic is reported & no \\
+Confidence shortcut \citep{kim2026confidence} & full-sequence masked, small models & confidence, random, and externally supplied dependency orders & fixed canvas & yes, position of the first wrong commitment in the dependency chain & no \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:8-6-taxonomy-a}: rows 13 to 24 of 24. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:8-6-taxonomy-a-p2}
+
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.8cm}p{2.8cm}p{2.0cm}p{2.3cm}p{1.2cm}}
+\toprule
+\textbf{System} & \textbf{Model class} & \textbf{Generation order at decoding} & \textbf{Length mechanism} & \textbf{Order statistic reported} & \textbf{Code bench.} \\
+\midrule
+BD3-LM \citep{arriola2025block} & block & left to right across blocks, masked diffusion inside a block & blockwise, variable at sequence level & n/r & no \\
+Stable-DiffCoder \citep{fan2026stablediffcoder} & block (size 4) & left to right across blocks, denoiser order inside & blockwise & n/r & yes \\
+iLLaDA \citep{nie2026illada} & block & left to right across blocks, confidence inside & blockwise, variable at sequence level & n/r & yes \\
+TreeDiff \citep{zeng2025treediff} & block & left to right across blocks, confidence inside & blockwise & n/r & yes \\
+Static-analysis RL \citep{ouyang2026static} & block & confidence with remasking, blocks of 32 & blockwise, canvas 256 & n/r & yes \\
+PSD \citep{sun2026psd} & block & confidence inside a block of 32, left to right across blocks & blockwise & yes, Precision@$K$ of confidence-ranking stability, curves only & yes \\
+LAVE \citep{zhang2026lave} & block & the backbone's native rule; the method only accepts or rejects & blockwise (32) & n/r & yes \\
+DINGO \citep{suresh2025dingo} & block & the backbone's remasking rule; the automaton sweeps left to right & blockwise (128 tokens, 8 blocks) & n/r & no \\
+Scatter and Jigsaw \citep{wang2026blockwise} & block & Scatter is column-major and fixed; Jigsaw picks the block by entropy and is left to right inside it & blockwise & n/r & no \\
+WINO re-evaluation \citep{frkovic2026remasking} & block & confidence inside a block with remasking, blocks left to right & blockwise (32 and 128) & yes, flip-flop rate, the share of remasked positions that return the same token & yes \\
+PARD \citep{hou2026rethinking} & block & longest left-to-right prefix that passes the threshold, committed in one pass & blockwise (32) & yes, local and global AR-ness@$k$ and on-diagonal mass & yes \\
+ReFusion \citep{li2025refusion} & hybrid & any order across slots, left to right inside a slot, blocks serial & blockwise slots & n/r & yes \\
+DiffuSpec \citep{li2025diffuspec} & hybrid & the diffusion draft is reordered into a strict left-to-right path and verified & blockwise draft & n/r & no \\
+\bottomrule
+\end{tabular}
+\caption{Taxonomy position of the generation-order literature, part 2 of 2: block, hybrid, autoregressive and analysis-only work. The comparison this half supports is between the three model classes that constrain order by construction, block and hybrid and autoregressive, and the full-sequence masked systems of part 1 that do not, so a reader can see how much of the pool has already traded order flexibility away. Conventions are those of part 1: ``n/r'' means the paper does not report the value rather than that it does not apply, and ``--'' marks a cell that does not apply, which here covers systems whose order is fixed by the architecture and papers that run no decoder. Caveats. The two analysis rows, \citet{zhang2026order} and \citet{feng2025theoretical}, both in Table~\ref{tab:8-6-taxonomy-b-p2}, produce no generations of their own, so their ``generation order'' cell lists the orders they analyse, not orders they realise. The \citet{feng2025theoretical} row is marked as running a code benchmark on the strength of a secondary MBPP measurement only. Skeleton-of-Thought is marked ``no'' because its coding category is scored by a language-model judge rather than by execution. This float carries rows 1 to 13 of 25; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:8-6-taxonomy-b}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.8cm}p{2.8cm}p{2.0cm}p{2.3cm}p{1.2cm}}
+\toprule
+\textbf{System} & \textbf{Model class} & \textbf{Generation order at decoding} & \textbf{Length mechanism} & \textbf{Order statistic reported} & \textbf{Code bench.} \\
+\midrule
+APD \citep{israel2025adaptive} & hybrid & fixed left to right; the paper states this makes the model autoregressive & blockwise & n/r & no \\
+FLUID \citep{ma2026fluid} & hybrid, causal attention mask kept & left to right, parallel inside a predicted horizon & variable horizon $k$ & n/r & yes \\
+Planned Diffusion \citep{israel2026planned} & hybrid & left to right over plan tokens, entropy inside a chunk, chunks in parallel & blockwise chunks with predicted lengths & n/r & no \\
+A3 \citep{du2026anyorder} & autoregressive, groupwise any-order & fixed partition, or dynamic selection by confidence, entropy or random & fixed canvas & n/r & no \\
+InCoder \citep{fried2023incoder} & autoregressive & left to right over a reordered document & variable, the span runs to an end-of-mask token & -- & yes \\
+FIM \citep{bavarian2022efficient} & autoregressive & left to right over a reordered document & variable, one span & -- & yes \\
+MARIA \citep{israel2025maria} & autoregressive with a masked-LM side channel & left to right over the masked positions & fixed set of masked positions & -- & no \\
+PASTA \citep{jin2025pasta} & autoregressive & left to right inside a thread, threads forked in parallel & variable, chunk lengths predicted inline & -- & no \\
+Skeleton-of-Thought \citep{ning2024skeleton} & autoregressive & left to right inside a stream, points expanded in parallel & variable & -- & no \\
+Any-process generation \citep{yang2025generate} & masked with remask, insert and delete & learned per-position control heads & insertion and deletion & -- & no \\
+Order and parallel decoding \citep{zhang2026order} & analysis, no decoder & arbitrary permutation, easy-first, left to right, right to left, random, low confidence & fixed canvas & -- & no \\
+DLM theory \citep{feng2025theoretical} & analysis with synthetic and real runs & quantified over all masking schedules & fixed canvas & -- & yes \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:8-6-taxonomy-b}: rows 14 to 25 of 25. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:8-6-taxonomy-b-p2}
+
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.9cm}p{4.4cm}p{1.8cm}p{1.2cm}}
+\toprule
+\textbf{Method} & \textbf{Where the plan comes from} & \textbf{What the plan is} & \textbf{Inspectable} & \textbf{Code eval.} \\
+\midrule
+Self-planning \citep{jiang2023selfplanning} & autoregressive model & numbered natural-language outline, emitted as ordinary output and fed back in the prompt & yes & yes \\
+MapCoder \citep{islam2024mapcoder} & autoregressive model & free-form natural-language outline per exemplar, each with a scalar confidence score & yes & yes \\
+PlanSearch \citep{wang2024plansearch} & autoregressive model & natural-language observations, then a solution sketch, then pseudocode & yes & yes \\
+Skeleton-of-Thought \citep{ning2024skeleton} & autoregressive model & numbered natural-language outline of 3 to 10 points, average 6.8 & yes & no \\
+Planner-coder gap \citep{lyu2025planner} & autoregressive model & decomposed requirement set plus an ordered list of coding logic steps & yes & yes \\
+AlphaCodium \citep{ridnik2024alphacodium} & autoregressive model & bullet reflection, two or three typed solution sketches, a ranking, and generated tests & yes & yes \\
+Multi-turn CoT \citep{zheng2025multiturn} & autoregressive model & natural-language outline and a partial-code sketch, both only a prompt prefix & yes & yes \\
+Agentic test-time scaling \citep{kim2026scaling} & autoregressive model & structured rollout summaries written after the fact and reused as forward context & yes & yes \\
+PASTA \citep{jin2025pasta} & autoregressive model & inline tag carrying a topic string and a token-count estimate for the next chunk & yes & no \\
+Self-Debugging \citep{chen2023selfdebug} & autoregressive model & natural-language explanation or simulated trace of an already complete program & yes & yes \\
+Self-Refine \citep{madaan2023selfrefine} & autoregressive model & natural-language critique of an already complete output & yes & yes \\
+\bottomrule
+\end{tabular}
+\caption{Plan objects, part 1 of 2: the autoregressive planning, search and revision literature. Together with part 2 this table supports the claim that where an explicit plan exists in the literature we surveyed, it is produced autoregressively, and it is arranged so that the second column can be read down as the evidence for that claim. ``--'' marks a cell that does not apply, which here means a method with no plan object to be inspected; ``n/r'' would mean the paper does not report the value, and no cell in this table needs it. Caveats. ``Inspectable'' asks only whether the object is human-readable at inference time, not whether the generated code is checked against it, and no paper in the pool measures whether a plan is followed. Four of the rows with no plan object, \citet{huang2024selfcorrect}, \citet{kamoi2024when}, \citet{tie2025can} and \citet{zhang2024understanding}, all of them in Table~\ref{tab:8-6-plans-a-p2}, are included because they bear on the separate question of whether a model can detect its own error without an external signal: \citet{huang2024selfcorrect} and \citet{kamoi2024when} report that it generally cannot, \citet{tie2025can} isolates the effect by running Reflexion with and without its tools, and \citet{zhang2024understanding} measures the damage, 14.8 to 28.3 percent of correct HumanEval programs broken by one revision round even with unit-test results in the prompt. ``Code eval.'' records whether a code benchmark was run at all: for \citet{tie2025can} it is a subset of about 100 of the 164 HumanEval problems, and for \citet{madaan2023selfrefine} it is code optimisation and readability rather than functional correctness. This float carries rows 1 to 11 of 22; the remaining rows continue in the float that follows, under the same header.}
+\label{tab:8-6-plans-a}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.9cm}p{4.4cm}p{1.8cm}p{1.2cm}}
+\toprule
+\textbf{Method} & \textbf{Where the plan comes from} & \textbf{What the plan is} & \textbf{Inspectable} & \textbf{Code eval.} \\
+\midrule
+Reflexion \citep{shinn2023reflexion} & autoregressive model & natural-language reflection held in memory, plus a self-generated test suite & yes & yes \\
+Self-repair study \citep{olausson2024selfrepair} & autoregressive model & natural-language feedback on a failing program, conditioned on the error message & yes & yes \\
+Tree of Thoughts \citep{yao2023tree} & autoregressive model, inside a search & a natural-language writing plan in one task; elsewhere the search frontier itself & yes & no \\
+PG-TD \citep{zhang2023planning} & search & a Monte-Carlo tree over token prefixes with $Q$-values, never emitted to the model & no & yes \\
+CodePlan \citep{bairi2023codeplan} & search and static analysis, not the model & a plan graph of edit obligations plus an abstract-syntax-tree sketch of each class & yes & yes \\
+AlphaCode \citep{li2022alphacode} & none & no outline, sketch or scratchpad at any stage & -- & yes \\
+CodeT \citep{chen2022codet} & none & generated tests, a specification-side artefact rather than a plan & -- & yes \\
+Self-correction limits \citep{huang2024selfcorrect} & none & critique and revision over a finished answer, with no plan object & -- & no \\
+Self-correction survey \citep{kamoi2024when} & none & survey of study designs, produces no artefact of its own & -- & no \\
+CorrectBench \citep{tie2025can} & none & benchmark of eleven published revision methods, produces no artefact of its own & -- & yes \\
+Dark side of self-correction \citep{zhang2024understanding} & none & diagnostic study of revision, produces no artefact of its own & -- & yes \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:8-6-plans-a}: rows 12 to 22 of 22 of the autoregressive planning, search and revision literature. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:8-6-plans-a-p2}
+
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.9cm}p{4.4cm}p{1.8cm}p{1.2cm}}
+\toprule
+\textbf{Method} & \textbf{Where the plan comes from} & \textbf{What the plan is} & \textbf{Inspectable} & \textbf{Code eval.} \\
+\midrule
+Planned Diffusion \citep{israel2026planned} & diffusion model, autoregressive stage inside it & tokenised plan in the output sequence: a topic label of at most three words, a predicted length, and synchronisation barriers & yes & no \\
+ME-DLM \citep{ren2026medlm} & diffusion model & a complete coarse draft in the output vocabulary, later edited in place & yes & yes \\
+TreeDiff \citep{zeng2025treediff} & diffusion model & a chain-of-thought region inside the same canvas as the code, never ablated & yes & yes \\
+Plan conditioning \citep{stsauver2026plan} & autoregressive model, external to the diffusion model & natural-language plan text prepended to the prompt, where prompt tokens are never masked & yes & yes \\
+ADLM \citep{rout2025anchored} & diffusion model & a per-position distribution over the vocabulary, projected into the denoiser embedding space precisely so that it is never decoded & no & no \\
+DEMASK \citep{ringel2026demask} & diffusion model & a pairwise dependency matrix over masked positions, recomputed each pass and discarded & no & yes \\
+FLUID \citep{ma2026fluid} & diffusion model & a scalar decoding horizon $k$ predicted by a two-layer head & no & yes \\
+ReFusion \citep{li2025refusion} & diffusion model & a per-slot certainty score plus a one-pass draft of every masked slot & no & yes \\
+PSD \citep{sun2026psd} & diffusion model & a directed draft graph over sets of masked positions, built from cached confidences & no & yes \\
+CoDD \citep{li2026codd} & diffusion model & a probabilistic circuit coupling the positions committed in the same step & no & yes \\
+IMH \citep{fang2026locally} & diffusion model & one scalar per candidate token summarising the remaining completion mass & no & yes \\
+Scatter and Jigsaw \citep{wang2026blockwise} & diffusion model & an entropy score per unresolved block, computed by a probe pass and never emitted & no & no \\
+\bottomrule
+\end{tabular}
+\caption{Plan objects, part 2 of 2: diffusion systems and their intermediate objects. Read against part 1, the comparison this table supports is that a diffusion system's intermediate object is normally a schedule, a distribution or a scalar rather than content, so it cannot be inspected as a plan, and that the three exceptions are \citet{israel2026planned}, which emits a tokenised plan into the sequence, \citet{ren2026medlm}, which produces a complete coarse draft in the output vocabulary, and \citet{zeng2025treediff}, whose chain-of-thought region sits inside the same canvas as the code. All three exceptions are qualified: \citet{israel2026planned} runs no code experiment at all, \citet{ren2026medlm} never scores or verifies its draft, and \citet{zeng2025treediff} never ablates the reasoning region, so its contribution to the reported gain is unmeasured. A further row is a partial exception in the other direction: \citet{stsauver2026plan} has a fully inspectable plan, but it is written by a separate frontier autoregressive model and only conditions the diffusion model through the prompt. ``--'' marks a cell that does not apply and ``n/r'' a value the paper does not report; neither is needed here because every row states its intermediate object explicitly. Caveats. Diffusion systems in Tables~\ref{tab:8-6-taxonomy-a}, \ref{tab:8-6-taxonomy-a-p2}, \ref{tab:8-6-taxonomy-b} and~\ref{tab:8-6-taxonomy-b-p2} that are absent from this table and its continuation have no intermediate object of their own, and their omission is not an unreported value. ``Inspectable'' again asks only whether the object is human-readable, not whether the output conforms to it. This float carries rows 1 to 12 of 24; the remaining rows continue in the float that follows, under the same header.}
+\label{tab:8-6-plans-b}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{3.2cm}p{1.9cm}p{4.4cm}p{1.8cm}p{1.2cm}}
+\toprule
+\textbf{Method} & \textbf{Where the plan comes from} & \textbf{What the plan is} & \textbf{Inspectable} & \textbf{Code eval.} \\
+\midrule
+Where-to-Unmask \citep{asano2026unmask} & diffusion model, learned ranking head & a rank vector over canvas positions at training time and a priority score per masked position at inference & no & no \\
+CodeFusion \citep{singh2023codefusion} & diffusion model & a continuous latent over a 128-slot canvas, readable only by decoding it early & no & yes \\
+DreamOn \citep{wu2026dreamon} & diffusion model & expand and delete states in the canvas, which predict length and nothing else & no & yes \\
+DDOT \citep{zhang2025ddot} & diffusion model & a continuous position vector, one scalar per slot, denoised with the tokens & no & yes \\
+AnCoder \citep{xue2026ancoder} & none, the effect is training-time only & positions weighted by abstract-syntax-tree depth in the loss; nothing is emitted and the sampler enforces no order & no & yes \\
+Static-analysis RL \citep{ouyang2026static} & none, the effect is training-time only & hints that reveal ground-truth answer tokens during training, absent at evaluation & no & yes \\
+A3 \citep{du2026anyorder} & none & a group partition over positions, a schedule rather than content & no & no \\
+MARIA \citep{israel2025maria} & none & masked-language-model hidden states held fixed for the whole decode, never described as a plan & no & no \\
+CDC \citep{shao2026constrained} & search and static analysis & a partial code property graph with placeholders for still-masked tokens, on the analysis side only & yes & yes \\
+LAVE \citep{zhang2026lave} & search & sampled complete prefixes used for one grammar check and then discarded & no & yes \\
+DINGO \citep{suresh2025dingo} & external constraint & a user-written regular expression compiled to a token-level automaton & yes & no \\
+Schema scaffolding \citep{xiong2025schema} & external constraint & schema tokens written into the canvas before decoding; it plans the container, not the content & yes & no \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:8-6-plans-b}: rows 13 to 24 of 24 of the diffusion half of the plan-object census. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:8-6-plans-b-p2}
+
+
+\end{table}
+% --- 8.6 end ---
+
 \section{Constrained, Structurally Guided, and Verified Code Generation}
 \label{sec:verification}
 
