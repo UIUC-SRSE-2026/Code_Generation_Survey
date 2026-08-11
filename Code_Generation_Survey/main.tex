@@ -63,15 +63,15 @@ Discrete diffusion language models have emerged as a promising alternative to st
 \section{Introduction}
 \label{sec:introduction}
 
+
 \subsection{Motivation}
 \assignment{Tanishka Randive}{Devansh Upadhyay, Anika Islam}
-\begin{itemize}[leftmargin=*]
-    \item Explain why code generation is a distinctive sequence-generation problem: formal syntax, executable semantics, long-range dependencies, global consistency, and multiple valid solutions.
-    \item Summarize the dominance and limitations of left-to-right autoregressive code language models.
-    \item Motivate discrete diffusion as a family of iterative, non-monotonic, and potentially parallel generation methods.
-    \item Clarify that the survey evaluates both the promise and the limitations of diffusion-based code generation.
-\end{itemize}
 
+Code generation differs from conventional natural language generation because generated programs must satisfy both formal and behavioral constraints. Programs must follow a strict programming-language grammar, while their correctness is ultimately determined by executable behavior rather than fluency or surface similarity. Code also contains program-specific structure, including identifiers and dependencies that must remain consistent throughout a program. Models such as CodeBERT and CodeT5 explicitly incorporate programming-language structure and identifier-aware objectives, reflecting these differences from conventional natural language modeling \cite{Feng2020CodeBERT,Wang2021CodeT5}. Moreover, a single specification can admit many syntactically different but functionally equivalent implementations, making execution-based evaluation and diverse candidate generation particularly important \cite{Chen2021Codex,Li2022AlphaCode}. Together, these properties make code generation a distinctive sequence-generation problem.
+
+Most existing code-generation systems rely on left-to-right autoregressive (AR) language models, which generate one token at a time. Although this paradigm has achieved strong performance, its sequential decoding process limits token-level parallelism and makes generation inherently monotonic. These limitations motivate interest in discrete diffusion models, which instead generate sequences through iterative refinement and can revise multiple positions during generation.
+
+This survey therefore examines diffusion-based approaches to code generation, focusing not only on their potential advantages over autoregressive generation but also on their limitations. We organize existing work around how diffusion models address code-specific generation challenges, including generation quality, flexible generation, reasoning and planning, efficiency, and correctness.
 \subsection{Scope and Definitions}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Biruk Abza}
 \begin{itemize}[leftmargin=*]
