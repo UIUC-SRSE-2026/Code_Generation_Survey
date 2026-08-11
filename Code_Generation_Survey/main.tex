@@ -1374,6 +1374,747 @@ Analyze matching of model scale, training data, context length, decoding budget,
 \assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Naol Taye Dibaba}
 Discuss benchmark leakage, evolving test sets, hidden tests, proprietary systems, unavailable checkpoints, and incomplete reporting.
 
+% --- 10.5 begin ---
+The earlier subsections of this section fix the tasks, the metrics and the
+efficiency measures this survey uses, and they establish which cross-paper
+comparisons can be normalised at all. This subsection asks the prior question:
+how far the reported numbers can carry any comparison, however carefully they are
+normalised. Section~\ref{sec:methodology} bounds the answer from the other side,
+because every count below is a count over the pool we read rather than over the
+literature; where a statement here is a property of our own extraction rather
+than a result from a cited paper, we say so and give the number. Four problems
+compound. Contamination is checked in ways that mostly cannot detect it. The
+benchmarks that answer contamination by withholding data also remove the
+possibility of an outside audit. Benchmark identity is unstable, because almost
+no benchmark in our pool defines a version-naming scheme. And the decoding
+configuration that produced a result is rarely disclosed, which is worse for
+diffusion models than for autoregressive ones. Tables~\ref{tab:contamination-controls-a}
+and~\ref{tab:contamination-controls-b} record, for every benchmark in the pool,
+what control was applied at construction time and whether any overlap with a
+pretraining corpus was ever measured; Table~\ref{tab:diffusion-reproducibility}
+records, for every system whose numbers we quote in this section, what it
+discloses about the configuration behind them.
+
+The fields those tables record are not an ad hoc list; they are two of the
+survey's taxonomy axes read as reporting requirements. Conditioning fixes what a
+result was produced from, which at evaluation time means the prompt, the
+retrieved context, the benchmark and its version, and the corpus the checkpoint
+was exposed to. Verification fixes what counted as success, which means the
+tests, whether they were executed, the harness and the scaffold. The four
+diffusion-only columns of Table~\ref{tab:diffusion-reproducibility} are the
+sampling side of the conditioning axis, since the nominal denoising budget, the
+noise schedule, the remasking rule and the stopping rule are what a diffusion
+decoder conditions each commitment on, and an autoregressive record has no
+counterpart for any of them.
+
+Contamination is checked more often than it is measured, and the methods in
+common use are weaker than their use implies. Some form of check is common across
+the benchmark rows of Tables~\ref{tab:contamination-controls-a}
+and~\ref{tab:contamination-controls-b}; measurement of overlap against a corpus is
+not, and the two are routinely reported as though they were the same thing. Only two
+papers in the pool set out to measure overlap
+between a benchmark and a model's pretraining corpus as their subject, and both
+find the standard method inadequate. The first searches two open pretraining
+corpora and reports that 18.9 percent of HumanEval reference solutions and 20.8
+percent of MBPP reference solutions match content seen by models trained on The
+Stack, a corpus already string-match decontaminated against both benchmarks, and
+that models score higher on the problems whose solutions they have seen. Removing
+the exactly-matched problems costs StarCoderBase-15.5B 25.9 percent of its
+HumanEval accuracy and 18.8 percent of its MBPP accuracy in relative terms,
+against 4.5 percent relative for Pythia-12B on MBPP
+\citep{riddell2024quantifying}. Two conditions travel with those figures. The
+predictions are imported from another evaluation harness, so every percentage is
+conditioned on a decoding regime the paper inherits and does not state, no sample
+count is recoverable for it and no variance is reported, which is why the size of
+the effect is not independently anchored. And because the correction differs by
+model family, contamination moves ranking-relevant gaps rather than only absolute
+scores, which is the reason Section~\ref{sec:methodology} records it as a threat
+to every cross-family comparison this survey draws. The second paper shows why
+the standard method misses this: n-gram matching scores an F1 of exactly zero
+against rephrased benchmark items, and a detector that tolerates rephrasing finds
+a coincidentally similar 18.9 percent of HumanEval, 31 of its 164 problems, in a
+sampled 4~GB subset of The Stack, with 15.9 percent in a subset of StarCoder-Data
+and 8.5 percent in a GitHub subset of RedPajama \citep{yang2023rethinking}. Those
+figures are measured on named-size subsets rather than the full corpora, and the
+detector's precision is validated only on synthetic pairs, so they bound the
+problem rather than quantify it exactly. The two 18.9 percent figures are not one
+measurement and not a disagreement: this one counts benchmark content present in a
+corpus, whereas \citet{riddell2024quantifying} counts exposure of the models
+trained on that corpus. Two further results limit what the
+alternatives can do: membership inference performs close to chance on
+pretraining data, with apparent successes attributed to distribution shift; the
+one domain where those attacks exceed chance is GitHub, and that paper attributes
+even this to an artefact of how the corpus was deduplicated
+\citep{duan2024membership}, and an output-distribution detector reads chance on
+HumanEval verifiably contaminated by low-rank fine-tuning of 70M to 410M models,
+recovering only when the adapter capacity is raised \citep{sela2026memorization}. A
+controlled injection study adds a timing problem that audits do not usually
+account for: the contamination signal weakens after pretraining and then
+reappears after supervised fine-tuning and reinforcement learning, inflating
+benchmark scores by up to four points on 0.5B to 4B models, on single runs whose
+intervals cover evaluation sampling but not training-seed variation, so a model
+audited before post-training can be cleared and still be contaminated afterwards
+\citep{kocyigit2026posttraining}.
+
+The benchmark side of the record, read from the two contamination-control
+tables, is thinner than that literature would justify. Five of the 35 benchmark
+rows in Tables~\ref{tab:contamination-controls-a}
+and~\ref{tab:contamination-controls-b} record a direct overlap measurement
+against a pretraining corpus, and that count is a property of our extraction
+rather than a figure any paper reports: it is the fifth column of those tables,
+read down. In each of the five it is the benchmark's own authors measuring against
+a corpus they can read, and all five belong to benchmarks released in 2024 or
+earlier, so no benchmark in our pool released in 2025 or 2026 measures overlap
+against a corpus at all. The two ends of the column show what it holds. At the
+narrow end, MBPP's authors match at line level against their own pretraining
+corpus and report 32 of 974 problems, 3.3 percent, with over half their lines
+matched \citep{austin2021program}. At the thorough end, CrossCodeEval matches
+whole files against The Stack, removes the entire repository on a hit, and then
+applies a 1B-parameter memorisation filter that removes under 10 percent of the
+remaining examples \citep{ding2023crosscodeeval}. The other three are a
+longest-common-substring analysis of CodeContests generations against the
+training snapshot \citep{li2022alphacode}, a 10-gram overlap of BigCodeBench
+instructions against StarCoderData and Stack Overflow
+\citep{zhuo2024bigcodebench}, and a 10-gram memorisation analysis of Commit0
+generations against the reference implementations \citep{zhao2024commit0}, with
+the measured quantities in the table rather than repeated here.
+None of these five is a measurement against a closed model, and closed models
+occupy the top of most of these leaderboards, so no figure in the pool bounds
+their exposure. The remaining controls answer weaker questions. Training-side
+n-gram or substring filtering covers only the corpus the authors control, and is
+applied against a named handful of benchmarks rather than all of the ones
+reported: a 10-gram filter against HumanEval, MBPP, GSM8K and MATH only
+\citep{hui2024qwen25coder}, a 20-gram filter against CrossCodeEval and
+the-stack-v2 only \citep{yang2024execrepobench}, a substring match on synthesised
+data that caught nine samples \citep{wei2024magicoder}. Output-side memorisation
+analyses test whether generated code reproduces reference implementations rather
+than whether the benchmark was seen. One paper combines embedding and
+syntax-tree similarity with retraining on pruned data
+\citep{gunasekar2023textbooks}, the most thorough approach in the pool and not
+used by any diffusion paper. Temporal splits, the most common check, confound
+recency with difficulty: one reports 56.1 against 32.5 percent across a cutoff
+when no API information is supplied, and 70.9 against 41.4 percent when it is,
+without reporting the change-type composition of the two partitions, which is the
+minimum needed to tell recency from difficulty \citep{liang2025rustevo}.
+
+A third family of controls appears in the tables and is absent from most
+discussions of decontamination: change the benchmark items so that a memorised
+answer no longer fits. DS-1000 perturbs 549 of its 1,000 problems into surface
+rewrites, semantic rewrites and difficult rewrites, and motivates the design with
+a pilot on a numpy exercise set where Codex-002 falls from 72.5 to 40.6 percent
+after perturbation, 50.8 percent under surface perturbation and 23.6 percent
+under semantic perturbation, with 36 percent of cases judged memorised
+\citep{lai2022ds1000}. This is prevention, not detection: DS-1000 runs no overlap
+check against any model's corpus, and its perturbations protect the Stack
+Overflow originals rather than DS-1000 itself once released. SWE-Bench-Mutated
+applies the same idea to issue resolution, rewriting SWE-bench-style issue text
+into short under-specified queries drawn from templates mined from 10,000 real
+user queries, and reports single-run drops on SWE-bench Verified under OpenHands
+with a 100-step cap of 35.6 to 22.6 percent for GPT-4.1, 54.2 to 39.2 for Claude
+Sonnet 3.7 and 65.4 to 50.2 for Sonnet 4, with no seeds, no repeats and no
+variance \citep{garg2025savingswebench}. That paper, whose acceptance at CAIN 2026 is
+asserted in arXiv metadata rather than printed in the document, reads the smaller drop on its private C\# set as evidence of
+overfitting to public data, and its own TypeScript column contradicts the reading.
+The TypeScript subset of Multi-SWE-bench \citep{zan2025multiswebench} is public,
+yet GPT-4.1 drops only 16.8 percent relative there, inside the range the paper
+attributes to the private set. Sonnet 4 drops 53.8 percent relative on the same
+public subset, from a base rate of 15.6 percent, which is roughly 35 solved
+instances falling to 16 out of 224 on a single run with no variance reported. The
+two arms also differ in language, provenance,
+curation, instance count and headroom, 35.6 to 65.4 percent against 16.7 to 32.7
+percent, so the comparison is not comparable and the mutation result stands as a
+sensitivity measurement rather than as a contamination measurement. AutoCodeBench
+takes the limit case and generates the items themselves, producing 3,920 problems
+in 20 languages with 37,777 sandbox-executed test cases and no human annotation
+\citep{chou2025autocodebench}; generation removes the possibility of copying an
+existing benchmark but not the possibility of overlap with the seeds, which are
+drawn from Stack-Edu, filtered from The Stack v2, and that overlap is never
+tested. Its own human audit puts item validity at 87.6 percent, with sample size,
+annotator agreement and per-language rates unreported, and its top five models
+span 52.4 to 50.2 average pass@1 on 3,920 problems with no variance reported, so
+the ranking it produces is not separable from its own defect rate. DevBench
+belongs in this family and not among the five overlap measurements above. It
+synthesises all 1,800 of its instances and filters candidates for near-duplication
+against eight public benchmarks, at a 4-gram Jaccard threshold of 0.50 or a
+syntax-tree similarity of 0.85, removing 41 of 2,052 candidates, 2.0 percent
+\citep{kumarappan2026devbench}. Benchmark-to-benchmark deduplication stops an item
+from being a copy of another benchmark's item, and the paper measures no overlap
+against any pretraining corpus, so the 2.0 percent bounds reuse between
+benchmarks and says nothing about what a model has seen. ReCode built a
+perturbation suite over HumanEval and MBPP earlier and framed it as a robustness
+probe rather than a leakage defence \citep{wang2022recode}, and MultiPL-E's
+cross-language rendering is offered as a contamination argument rather than a
+procedure \citep{cassano2022multiple}: it changes the surface language of 161
+HumanEval and 401 MBPP problems into each of 19 languages while leaving the
+problem content unchanged, so a model that memorised the algorithm behind a
+problem statement is unaffected, and the argument is made once, for one closed
+model, with no overlap statistic anywhere in the paper.
+
+Hidden and held-out tests are the second answer the literature gives, and the
+two tables show what it costs. Withholding tests from the prompt and withholding
+them from the public release are different acts with different consequences. The
+first is now common and cheap: MultiPL-E removes the MBPP assertions from the
+prompt so that reused tests become hidden \citep{cassano2022multiple},
+BigCodeBench withholds 5.6 tests per task \citep{zhuo2024bigcodebench},
+ExecRepoBench scores 1,164 completions by execution against withheld tests
+\citep{yang2024execrepobench}, DevBench hides the assertions of all 1,800
+synthesised instances \citep{kumarappan2026devbench}, and ProgramBench withholds
+248,853 generated tests, a median of 770 per task over 200 instances
+\citep{yang2026programbench}. Hiding tests from the prompt stops an item from
+being solved by reading its tests; it does nothing about a corpus that contains
+the item. The second act is the one that removes leakage, and it removes external
+audit with it. BIRD conceals a 1,789-instance test split over 15 newly built
+databases and serves it only through a leaderboard \citep{li2023bird}, so a
+BIRD test number cannot be recomputed by anyone outside the hosting team.
+SWE-Bench Pro holds out 858 of its 1,865 instances and argues contamination
+resistance structurally, from copyleft licensing creating legal barriers to
+inclusion in commercial corpora rather than from any measurement; at the time the
+report was written the held-out set built for exactly this purpose had not been
+run \citep{deng2025swebenchpro}. SWE-Bench Mobile is the pure case: 50 tasks and
+449 human-written tests over a proprietary codebase, never released, scored on
+the authors' hosted platform, with the privacy of the data offered as proof of a
+contamination-free comparison \citep{tian2026swebenchmobile}. It is not proof.
+The features were shipped in a public application, no overlap analysis is run,
+and the tests pattern-match the diff text without ever executing the application,
+so a solved task is a patch that resembles the reference patch under flexible
+matching, which is not comparable to an execution-verified resolve rate on any
+SWE-bench variant. AlphaCode shows the one case in the pool where a withheld and
+generated test set was itself validated: 200 mutated test cases per problem,
+verified against 30 known-correct solutions, cut the false-positive rate of
+CodeContests from 62 to 4 percent, on 14.8 hidden and 79.1 generated tests per
+training problem \citep{li2022alphacode}. That validation is what the other
+withheld sets lack, and it is the reason a reader can read the AlphaCode figures
+as bounded rather than as unfalsifiable. The trade-off is therefore not between a
+safe design and an unsafe one: a withheld set converts a measurable risk,
+leakage, into an unmeasurable one, an evaluator nobody outside can inspect.
+
+Leakage can also enter through the harness rather than through the training
+corpus, and one paper in the pool documents it directly. A standardised agent
+harness running 21,730 rollouts over 9 models and 9 benchmarks at roughly
+\$40,000 of inference found, by scanning transcripts rather than by inspecting
+scores, that the official few-shot agent of one of the benchmarks it hosted loads
+its demonstrations from a file containing examples from that benchmark's own test
+set; every result from that scaffold was invalidated and excluded, after about
+\$1,000 of evaluation had been spent, and the authors state that inspecting
+accuracy alone would never have caught it \citep{kapoor2025holistic}. The same
+audit records eight cases of an agent retrieving the gold answer by locating the
+dataset on a public model hub or the task on arXiv, and multiple cases of
+hard-coding plausible values to pass unit tests. This is a preprint and an
+infrastructure report rather than a peer-reviewed study, and it performs no
+decontamination of its own; its value here is that it is the only evidence in the
+pool that neither n-gram overlap against pretraining data nor score-level
+analysis can detect leakage introduced by the evaluation code, and that for
+agents with tool access the contamination channel is live retrieval at inference
+time. ProgramBench is the one benchmark in the tables designed against that
+channel, cutting network access at inference, wiping git history and shipping the
+reference binary as execute-only \citep{yang2026programbench}.
+
+Time-sliced benchmarks are the strongest available answer
+\citep{jain2024livecodebench, zhang2025swebenchlive, badertdinov2025swerebench},
+and their own results show both how much is at stake and how far they settle
+matters. OpenHands with Claude 3.7 Sonnet resolves 43.20 percent of SWE-bench
+Verified instances against 19.25 percent of SWE-bench-Live instances
+\citep{zhang2025swebenchlive}, though the two sets differ in size and
+construction, 500 against 1,319 instances across 93 repositories, and the paper
+establishes that static-benchmark numbers do not transfer to fresh issues rather
+than that contamination causes the gap. The one time-sliced benchmark that runs
+five seeded runs per model finds only 1 of 13 models declining on the later time
+slice \citep{badertdinov2025swerebench}, so time slicing bounds the problem more
+convincingly than it demonstrates it. The property is also easy to lose. The
+successor to that benchmark scales construction to 32,079 containerised instances
+across 20 languages and evaluates on a 300-task diagnostic slice under each
+model's own default generation parameters, with no training-cutoff analysis, no
+overlap measurement, no date range reported for the diagnostic slice and no
+decontamination procedure, while its own related-work section credits its
+predecessor with addressing contamination through continual refresh
+\citep{badertdinov2026swerebenchv2}; the only leakage analysis it runs is on the
+construction side, where an LLM judge finds 117 of 509 pull-request-derived tasks,
+23.0 percent, carrying some solution leakage into the synthesised problem
+statement and 12, 2.4 percent, carrying explicit solution leakage. A
+contamination control is a property of a release, not of a lineage.
+
+Benchmark identity is the failure that makes all of this harder to audit, and
+the version column of the two tables states it plainly. Of the 35 benchmark rows,
+one carries a version string that a later paper could quote, BigCodeBench v0.2.4,
+and even that pairs with a leaderboard that is updated
+\citep{zhuo2024bigcodebench}. Everything else is either frozen with no version
+string, so a reader must trust that the artefact has not changed, or live with no
+naming scheme for its slices. In the live group, LiveCodeBench identifies
+snapshots by date window and problem count only \citep{jain2024livecodebench},
+SWE-bench-Live plans a monthly refresh and defines no naming scheme for future
+slices \citep{zhang2025swebenchlive}, SWE-rebench publishes a continuously
+updated leaderboard with no snapshot identifier for its 294-task subset
+\citep{badertdinov2025swerebench}, SWE-Bench Mobile states that its 50-task set
+will be expanded \citep{tian2026swebenchmobile}, CodeXGLUE states an intention to
+keep adding tasks \citep{lu2021codexglue}, and BIRD is worse than unversioned:
+its datasheet states that older versions will not continue to be hosted
+\citep{li2023bird}, so two papers reporting a BIRD number a year apart may not be
+measuring the same set and no citation can fix which one. In the frozen group the
+artefact can still move: the EvalPlus test suite has been revised since
+publication with no version string \citep{liu2023evalplus}, and CrossCodeEval
+announces a data revision without assigning an identifier, so the released
+artefact is expected to differ from what was evaluated \citep{ding2023crosscodeeval}.
+Two papers pin something adjacent instead of the benchmark: RustEvo\textsuperscript{2}
+pins Rust releases 1.71.0 to 1.84.0 and no benchmark tag \citep{liang2025rustevo},
+and MultiPL-E pins a reference toolchain version per language
+\citep{cassano2022multiple}. Across all 35 papers in this subsection's evidence
+matrix, which is not the same set as the 35 benchmark rows of the two tables above,
+exactly
+one pins an evaluation harness by hash, and it pins only one of the four
+benchmarks it uses \citep{wei2024magicoder}. The consequence is concrete: two
+papers quoting the same benchmark name are not necessarily quoting the same
+problems, and the survey's own cross-paper comparisons are marked partially
+comparable for this reason before any other confound is considered.
+
+Contamination is also not the only way a benchmark score can be wrong. A manual
+audit of SWE-bench \citep{jimenez2024swebench} finds that about a third of
+passing patches had the solution
+stated in the issue text supplied to the model, and that 31.08 percent passed
+only because the tests were too weak to separate a correct fix from an incorrect
+one; correcting both drops one agent from 12.47 to 3.97 percent
+\citep{aleithan2024swebench}. A second audit finds 345 patches counted as
+resolved that are in fact wrong, identified partly by generated tests and partly
+by repairing a defect in the benchmark's own test annotations, enough to reorder
+the leaderboard \citep{yu2025utboost}. Both corrections were adjudicated by the
+papers' own authors rather than independent annotators, and neither measures
+contamination directly, so they establish that resolve rates are upper bounds
+rather than that leakage caused the inflation. Every repository-scale resolve rate
+this survey quotes inherits that bound, including the file-count results collected
+in Tables~\ref{tab:12_3_repo_scale} and~\ref{tab:12_3_repo_scale-p2}, which is why
+those are read as upper bounds there and the audits are narrated only here. The
+curation literature on the same
+benchmark runs in the opposite direction and does not meet these audits. A
+93-annotator filtering campaign over 1,699 SWE-bench test samples removed 68.3
+percent of them, 38.3 percent flagged as underspecified and 61.1 percent flagged
+for tests that may mark valid solutions incorrect, and produced the 500-instance
+Verified subset on the argument that the original benchmark underestimates
+capability; that report states outright that the evaluated models are likely
+contaminated on the tasks and runs no check, discloses only a single seed with
+closest-documented or default hyperparameters per scaffold, and is a company blog
+post with no DOI or arXiv identifier \citep{chowdhury2024swebenchverified}. A
+later technical report argues the reverse, that Verified overestimates capability
+because 161 of its 500 instances need only one- to two-line changes
+\citep{deng2025swebenchpro}. Neither runs a head-to-head measurement under a
+shared harness and neither runs a contamination check, so the two are not
+comparable and the direction in which SWE-bench mismeasures agents is still
+open. Reported margins in this family are frequently smaller than the effect of
+the evaluation budget: on the same 731-instance public set, GPT-5 at high
+reasoning effort moves from 41.8 to 25.9 percent purely from the addition of a
+\$2-per-task cost cap \citep{deng2025swebenchpro}, a 15.9-point swing from a
+harness setting on single runs with no variance reported.
+
+For diffusion code models the contamination exposure has a different shape,
+because it is inherited rather than acquired. DiffuCoder is adapted from Qwen2.5-Coder
+\citep{gong2025diffucoder}, Dream-Coder from the same base
+\citep{xie2025dreamcoder}, and DiffuLLaMA from GPT-2 and Llama-2
+\citep{gong2025diffullama}. None of the three audits its initialising
+checkpoint's corpus, none runs a contamination check, and Dream-Coder's two
+statements about its base model's training data contradict each other. The
+The statement reaches beyond the systems in
+Table~\ref{tab:diffusion-reproducibility}, in a specific form: no diffusion code
+model in our pool measures overlap between a code benchmark it reports and either
+its own corpus or that of the checkpoint it was initialised from
+\citep{ye2025dream, nie2026illada, fan2026stablediffcoder, ren2026medlm,
+ma2026fluid, suresh2025dingo}. Two nearer cases are not that measurement and should
+be recorded: one inherits an unquantified similarity-and-inspection check carried
+out by the provider of its training set \citep{zeng2025treediff}, and one checks
+only GSM8K, through synthetic items of its own construction \citep{nie2025llada}.
+Neither examines a code benchmark against a corpus. One of them
+argues instead that including a time-sliced benchmark mitigates contamination,
+which is an argument from construction and not a measurement of its own corpus
+\citep{fan2026stablediffcoder}; and the compute-aware evaluation protocol among
+them controls three sampling confounds with unusual care while omitting
+contamination entirely \citep{shah2026care}. So the exposure these models inherit
+is untraceable by construction and unaudited in fact: whatever the initialising
+checkpoints absorbed is carried into the diffusion model, and nothing in the
+adaptation records it. This is a count over our extraction rather than a claim any
+of these papers makes, and it places a floor on how cleanly any
+diffusion-versus-autoregressive comparison in this survey can be drawn. Because it
+is an argument from absence, it establishes that the exposure cannot be bounded,
+not that it is large.
+
+Reproducibility fails on a second axis that is specific to diffusion. An
+autoregressive result is largely determined by temperature, nucleus parameters
+and sample count. A diffusion result additionally depends on the number of
+denoising steps, the schedule, the remasking rule and the stopping criterion, and
+these change the reported score by more than the margins several of the comparisons
+in this survey turn on, as
+the audit below shows. Table~\ref{tab:diffusion-reproducibility} applies one rule
+to every disclosure cell: a field counts as reported only if it is stated for
+every code-generation result the paper reports, and counts as not reported if it
+is absent or covers only part of them. Under that rule, none of the 14 systems in
+the table reports every field that applies to it, and none of the 6 diffusion
+systems reports a noise schedule. Both counts come from our extraction rather than
+from any paper: each of the 14 discloses part of the record, and the gap only
+becomes visible when the same rule is applied to all of them at once. The
+universal statement the table supports is
+narrower than a statement about the pool: no paper among these 14 reports a
+complete configuration on both sides of a diffusion-versus-autoregressive
+comparison, and the reason is specific rather than statistical, because the one
+paper that tabulates the two families directly reports nothing on either side.
+Dream-Coder gives no step count, block size, remasking rule, temperature or
+maximum length, so its LiveCodeBench figures of 21.4 against 19.3 for
+Qwen2.5-Coder-7B-Instruct and 22.9 for Mercury Coder Small on the 2410 to 2505
+window are compute-matched in neither direction \citep{xie2025dreamcoder}.
+
+Artefact availability determines whether a reader can repair any of this
+independently, and Table~\ref{tab:diffusion-reproducibility} separates three
+situations that are often merged. Eight of the 13 systems in the table that train
+something release weights; one is reachable only through a hosted interface; two
+release no artefact at all; and for two the paper does not state whether the
+weights are public. Releasing weights is not the same as releasing a
+reproducible pipeline. Of the eight open-weight systems, StarCoder and
+DeepSeek-Coder are the two that train from scratch on a corpus described in the
+paper \citep{li2023starcoder, guo2024deepseekcoder}, and Magicoder additionally
+releases its synthesised instruction data while inheriting an unaudited base
+checkpoint \citep{wei2024magicoder}; the rest release weights whose training data
+cannot be reconstructed, including one that withholds its synthetic-data details
+for proprietary reasons and does not state what the models that generated and
+filtered that data were trained on \citep{gunasekar2023textbooks}, and one that
+admits benchmark test data is inside its training corpus and answers by
+rebalancing the evaluation set by file size rather than by removing the data
+\citep{roziere2023codellama}. The hosted case is the hardest: Mercury reports no
+denoising step count, no tokens per step, no schedule and no corruption kernel,
+does not state whether its model was trained from scratch or adapted from an
+autoregressive checkpoint, and releases a public interface rather than weights,
+training code or evaluation code \citep{khanna2025mercury}, so its results sit on
+no axis shared with the open literature and cannot be placed on one by anyone
+else. The two systems releasing nothing are a decoding method with no code,
+configurations, generations or licence \citep{israel2025adaptive} and a set of
+proprietary reasoning models evaluated by their own developers
+\citep{elkishky2025competitive}. Benchmarks have the same problem in a different
+place: the SWE-Bench Pro Docker images are future tense in the report
+\citep{deng2025swebenchpro}, SWE-Bench Mobile releases a sanitised development
+kit and not the test suites \citep{tian2026swebenchmobile}, and one large-scale
+pipeline paper gives no repository URL at all
+\citep{badertdinov2026swerebenchv2}. The counterexample worth naming is the
+harness study, which releases every agent trace, which is what makes its leakage
+findings re-checkable by a reader \citep{kapoor2025holistic}. Two further
+proprietary-lab benchmark efforts release no evaluation artefacts and evaluate
+their own models \citep{chen2026sweuniverse, zhao2026scaleswe}.
+
+A compute-aware audit makes the size of the decoding confound measurable. It
+evaluates seven remasking rules on off-the-shelf open-weight masked diffusion
+checkpoints and reports forward-pass counts for four of them, which it calls
+function evaluations, finding that a nominal 256-step budget corresponds to
+between 128 and 513 actual forward passes; for the remaining three it reports no
+forward-pass count, which is the quantity its own protocol requires
+\citep{shah2026care}. The fourfold spread is the solid result, and it is what
+makes the step-matched speed and quality comparisons discussed in
+Section~\ref{sec:planning} uninterpretable as compute comparisons rather than
+merely unmatched. Its accuracy comparison needs its conditions stated more
+carefully than the paper's summary does. On HumanEval at 100 problems from the
+unmodified lm-eval release, over three seeds, pass@1 for LLaDA-8B-Base is 28.3
+plus or minus 0.3 with no remasking against 31.7 plus or minus 0.3 for
+entropy-guided remasking at the same nominal 256 steps, and 32.0 plus or minus
+0.6 against 31.7 plus or minus 0.3 once both sides are run at 437 forward passes.
+The paper's stated binomial standard error of about 4.7 points at 100 problems
+bounds the matched-compute pair alone, where the 0.3-point difference is far
+inside it, so at matched compute the honest conclusion is no measurable difference
+rather than a reversal. It does not bound the 3.4-point gap at equal nominal
+steps, which is an order of magnitude larger than the three-seed standard
+deviations on those two cells and is bought with 437 forward passes against 128, a
+factor of 3.4 in compute. The audit's one statistically supported reversal is on a
+text-quality metric, not on code. Published rankings in this literature can
+therefore reflect unequal compute rather than differences in capability, and the
+evidence for that is the forward-pass spread together with that 3.4-fold price
+difference behind one budget label, not any single accuracy pair.
+
+Two further habits weaken the record, and both are visible as counts rather than
+anecdotes. Variance is rarely reported: of the 35 papers in this subsection's
+evidence matrix,
+four report dispersion across repeated runs or seeds, namely five seeded runs per
+model with standard errors \citep{badertdinov2025swerebench}, three seeds with
+standard deviations, paired tests and a stated binomial standard error
+\citep{shah2026care}, three runs per task with per-language standard errors
+confined to an appendix while the aggregate tables carry no error bars
+\citep{badertdinov2026swerebenchv2}, and bootstrapped confidence intervals in one
+ablation table that are not attached to the headline results
+\citep{li2022alphacode}. Several headline claims across the pool rest on
+differences of one or two benchmark items, on 164-problem and 500-problem sets
+with no interval reported. And the scaffold, which is a separate artefact from
+the model, is treated as a detail: the reported resolve rates in this literature
+come from agent frameworks and retrieval or test-generation pipelines whose
+versions are usually not pinned \citep{yang2024sweagent, wang2024openhands,
+ridnik2024alphacodium, zhang2023repocoder, chen2022codet}, and the one study that
+holds the scaffold fixed across models finds agents violating an explicit
+benchmark instruction on over 60 percent of failed tasks in two of its benchmarks
+\citep{kapoor2025holistic}. A further group of recent repository-scale
+benchmarks, environment-construction pipelines and self-correction benchmarks was
+not extracted against the contamination and disclosure items of this subsection,
+and so carries no rows in the three tables here \citep{zhang2026repozero,
+ding2025nl2repobench, han2026sweskillsbench, xiang2026rustswebench,
+guo2026menvagent, tie2025can}. What is missing for them is a contamination and
+disclosure record, not an extraction: four are extracted at repository scale in
+Tables~\ref{tab:12_3_repo_scale} and~\ref{tab:12_3_repo_scale-p2}
+\citep{zhang2026repozero, ding2025nl2repobench, han2026sweskillsbench,
+xiang2026rustswebench} and one appears in the revision census of
+Table~\ref{tab:8-6-plans-a-p2} \citep{tie2025can}, so only the
+environment-construction agent has no row anywhere \citep{guo2026menvagent}.
+Broader surveys of language models for code cover the same benchmark landscape at
+a wider scope than this subsection \citep{jiang2024codellmsurvey,
+zhang2023unifying}.
+
+Three reporting changes would remove most of the difficulty. Report the full
+decoding configuration, including the nominal denoising budget, for every system
+in a comparison. Report forward passes per generated sequence alongside accuracy,
+so that speed and quality can be read on one axis. And prefer time-sliced
+evaluation, stating the window and a snapshot identifier, since a
+contamination-free score without its date range cannot be interpreted.
+
+What is supported is narrow and firm, and four of the five statements are counts
+over our own extraction rather than results we are reporting at second hand: the
+decontamination methods in common use cannot detect rephrased or post-trained
+contamination; five of the 35 benchmarks in our pool measure overlap against a
+pretraining corpus at all, never against a closed model, and none of the five was
+released after 2024; one benchmark carries a quotable version string; none of the
+14 systems in Table~\ref{tab:diffusion-reproducibility} discloses a complete
+configuration on both sides of a diffusion-versus-autoregressive comparison; and
+no diffusion code model in the pool measures a code benchmark it reports against a
+pretraining corpus, so each of them carries an inherited exposure that cannot be
+traced. What is uncertain is the size
+of the effect on any particular number: the audits that quantify inflation do so
+on autoregressive agent benchmarks and by their authors' own adjudication, the
+withheld and hosted test sets cannot be checked from outside at all, and the size
+of the inherited exposure is unbounded in both directions rather than known to be
+large. The consequence for this survey is that the comparisons drawn from these
+numbers are marked partially comparable in the quantitative meta-analysis, with
+the reason recorded per comparison. Section~\ref{sec:synthesis} should therefore
+read the diffusion-versus-autoregressive gap as bounded by disclosure rather than
+measured, and treat forward passes per sequence, not wall-clock speed-up or
+nominal denoising steps, as the axis on which the two families can be placed
+together; that unit is also what makes the order and speed claims of
+Section~\ref{sec:planning}, and the long-canvas cost measurements collected in
+Tables~\ref{tab:12_3_diffusion_cost} and~\ref{tab:12_3_diffusion_cost-p2},
+readable against each other at all.
+
+\begin{table}[t]
+\centering
+\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\caption{Contamination controls and test protocols of the code-generation
+benchmarks in our pool, part one, covering the benchmarks released up to and
+including 2024. The comparison this table supports is between the control a
+benchmark applies at construction time and the evidence it offers that the
+control worked: the fourth column records what was done, the fifth records
+whether overlap with a pretraining corpus was ever measured, and the two are
+almost never both present. Read the columns as follows. Problems is the size of
+the released evaluation set as the paper states it. Test provenance is public
+when the tests ship with the problems, hidden when they exist but are withheld
+from the prompt, held out when they are withheld from the public release, and
+generated when a model or a pipeline produced them. Contamination control is
+what the paper applies, not what it discusses. Overlap measured records only a
+direct measurement against a corpus or a model, so a filter applied to training
+data with no residual-overlap figure counts as no. Caveats. The entry n/r means
+the paper does not report the item, which is different from the item not
+applying; -- means the item does not apply, and appears in the test column for
+benchmarks scored by string match against a reference rather than by execution.
+Sizes are not comparable across rows because the units differ, a problem in
+HumanEval and an instance in a repository benchmark being different objects. A
+control named here is not evidence that it is effective. All five direct overlap
+measurements in our pool are rows of this table, distributed across its three
+parts, and every one of them was run by the benchmark's own authors against a
+corpus they could read, so no statement is possible for the closed models that
+occupy the top of most of these leaderboards. A near-duplicate filter run against
+other benchmarks, as in the DevBench row of Tables~\ref{tab:contamination-controls-b}
+and~\ref{tab:contamination-controls-b-p2}, is recorded as no in the fifth column,
+because it measures reuse between benchmarks and not exposure to a corpus. This float carries rows 1 to 7 of 21; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:contamination-controls-a}
+\begin{tabular}{p{2.5cm}p{1.5cm}p{1.6cm}p{2.5cm}p{2.4cm}p{1.9cm}}
+\toprule
+Benchmark & Problems & Test provenance & Contamination control & Overlap with a pretraining corpus measured & Versioned or live \\
+\midrule
+Spider \citep{yu2018spider} & 10,181 questions & -- & manual authoring; unseen-database split & no & n/r \\
+HumanEval \citep{chen2021evaluating} & 164 & public, 7.7 per problem & manual authoring & no & frozen, no version string \\
+MBPP \citep{austin2021program} & 974, 500 in the test split & public, 3 per problem, shown in the prompt & crowd authoring & yes, line match against the authors' own pretraining corpus; 3.3\% of problems had over half their lines matched & frozen, no version string \\
+APPS \citep{hendrycks2021apps} & 10,000, 5,000 in the test split & public, 21.2 per problem & keyword filter of the authors' own corpus; deduplication & no & frozen, no version string \\
+CodeXGLUE \citep{lu2021codexglue} & 14 datasets, 10 tasks & -- & none & no & live, no version string \\
+MultiPL-E \citep{cassano2022multiple} & 161 and 401 problems in each of 19 languages & hidden & none; a cross-language argument only & no & updating, no version string \\
+DS-1000 \citep{lai2022ds1000} & 1,000 & public & perturbation of 549 of the 1,000 problems & no & frozen, no version string \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\caption{Continued from Table~\ref{tab:contamination-controls-a}: rows 8 to 14 of 21. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:contamination-controls-a-p2}
+\begin{tabular}{p{2.5cm}p{1.5cm}p{1.6cm}p{2.5cm}p{2.4cm}p{1.9cm}}
+\toprule
+Benchmark & Problems & Test provenance & Contamination control & Overlap with a pretraining corpus measured & Versioned or live \\
+\midrule
+ReCode \citep{wang2022recode} & HumanEval and MBPP, perturbed & public, inherited & perturbation, applied as a robustness probe and not as a leakage defence & no & frozen, no version string \\
+CodeContests \citep{li2022alphacode} & 13,328 train, 117 validation, 165 test & 2.0 public, 14.8 hidden, 79.1 generated per training problem & time slice aligned to the pretraining snapshot date & yes, longest common substring analysis against the training corpus; under 1\% of characters for the model against about 3\% for humans & frozen, no version string \\
+BIRD \citep{li2023bird} & 12,751, 1,789 in the concealed test split & -- & private test split, with newly built test databases & no & live, earlier versions deliberately not hosted \\
+InterCode \citep{yang2023intercode} & 1,034 SQL, 200 Bash, 117 Python & public, reused from the source datasets & none & no & frozen, no version string \\
+CrossCodeEval \citep{ding2023crosscodeeval} & 10,000 & -- & repository creation window after the release of the evaluated models; exact-file match against The Stack; memorisation filter & yes, exact-file match against The Stack with whole-repository removal; the model filter removed under 10\% of examples & frozen, a revision announced but not numbered \\
+EvalPlus \citep{liu2023evalplus} & 164 & public, 764.1 per task & none & no & repository revised since publication, no version string \\
+RepoBench \citep{liu2024repobench} & 12,000 to 18,000 per split and language & -- & crawl window chosen to follow The Stack cutoff & no & frozen, identified by crawl window only \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\caption{Continued from Table~\ref{tab:contamination-controls-a}: rows 15 to 21 of 21. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:contamination-controls-a-p3}
+\begin{tabular}{p{2.5cm}p{1.5cm}p{1.6cm}p{2.5cm}p{2.4cm}p{1.9cm}}
+\toprule
+Benchmark & Problems & Test provenance & Contamination control & Overlap with a pretraining corpus measured & Versioned or live \\
+\midrule
+SWE-bench \citep{jimenez2024swebench} & 2,294 & public, 9.1 fail-to-pass per instance & training and evaluation repositories disjoint; resolve rates split before and from 2023 & no & frozen, no version string \\
+SWE-bench Verified \citep{chowdhury2024swebenchverified} & 500 & public & none; the filtering campaign targets task quality, not leakage & no & frozen, no version string \\
+BigCodeBench \citep{zhuo2024bigcodebench} & 1,140 & hidden, 5.6 per task & synthesis from seeds; entry points renamed; docstrings back-translated & yes, 10-gram overlap of instructions with StarCoderData 2.49\% and with Stack Overflow 1.49\% & v0.2.4, with a leaderboard that is updated \\
+LiveCodeBench \citep{jain2024livecodebench} & 511, from contests between May 2023 and May 2024 & public platform tests, generated where the platform supplies none & time slice, each model scored only on problems released after its cutoff & no & live, identified by date window only \\
+Commit0 \citep{zhao2024commit0} & 54 libraries, 16 in the lite split & public, the projects' own suites & none at construction & yes, 10-gram overlap of generated functions with the reference implementations & frozen commits, hashes not reported \\
+FullStack Bench \citep{cheng2024fullstack} & 3,374, of which 1,687 are distinct & public, 4.5 per problem & partial manual authoring, fraction not stated & no & frozen, no version string \\
+ExecRepoBench \citep{yang2024execrepobench} & 1,164 & hidden, execution scored & 20-gram filter against CrossCodeEval and the-stack-v2 only & no & frozen, no version string \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\caption{Contamination controls and test protocols of the code-generation
+benchmarks in our pool, part two, covering the benchmarks released in 2025 and
+2026. Column meanings, and the meanings of n/r and --, are as in
+Table~\ref{tab:contamination-controls-a}. The comparison this table supports is
+between the two answers the recent literature gives to contamination, a time
+slice and a withheld set, and what each answer costs. Three benchmarks across the
+two parts of this table are time sliced, RustEvo\textsuperscript{2},
+SWE-bench-Live and SWE-rebench, and two withhold part or all of their data,
+SWE-Bench Pro and SWE-Bench Mobile; a third withheld set, BIRD, is a row of
+Table~\ref{tab:contamination-controls-a-p2}. None of these five measures overlap,
+so both answers are arguments from construction rather than measurements, and no
+benchmark in either part of this table records an overlap measurement at all. Caveats. A time-sliced score has no meaning without the date
+window it was measured on, and none of the live benchmarks here defines a
+version-naming scheme for its future slices, so two papers quoting the same
+benchmark name may not be quoting the same problems. A withheld set removes the
+possibility of an external audit along with the possibility of leakage: for
+SWE-Bench Mobile and for the held-out partitions of SWE-Bench Pro no reader
+outside the hosting team can inspect the tasks, the tests or the scoring, and
+SWE-Bench Pro's 858-instance held-out set had not been run at the time the paper
+was written. The issue-resolution benchmarks whose instances are public GitHub
+pull requests, the population most exposed to any corpus built from GitHub, are
+SWE-bench-Live, SWE-rebench, Multi-SWE-bench, SWE-Bench Pro, SWE-Bench-Mutated,
+Scale-SWE, SWE-Universe, SWE-rebench V2 and RACE-Bench in the two parts of this
+table, together with SWE-bench and SWE-bench Verified in
+Table~\ref{tab:contamination-controls-a-p3}. This float carries rows 1 to 7 of 14; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:contamination-controls-b}
+\begin{tabular}{p{2.5cm}p{1.5cm}p{1.6cm}p{2.5cm}p{2.4cm}p{1.9cm}}
+\toprule
+Benchmark & Problems & Test provenance & Contamination control & Overlap with a pretraining corpus measured & Versioned or live \\
+\midrule
+RustEvo\textsuperscript{2} \citep{liang2025rustevo} & 588 & generated, 2,574 cases & time slice, 204 tasks before and 220 after the models' stated cutoffs & no & Rust releases 1.71.0 to 1.84.0 pinned; no benchmark tag \\
+AutoCodeBench \citep{chou2025autocodebench} & 3,920 & generated in a sandbox, hidden & none & no & frozen, no version string \\
+SWE-bench-Live \citep{zhang2025swebenchlive} & 1,319, 300 in the lite split & public, the projects' own suites & time slice, issues created between 1 January 2024 and 20 April 2025, with monthly refresh planned & no & live, no naming scheme for future slices \\
+SWE-rebench \citep{badertdinov2025swerebench} & 294 & public & time slice, issues created in 2025 in two windows; issue dates tracked against model release dates & no & live leaderboard, no snapshot identifier \\
+Multi-SWE-bench \citep{zan2025multiswebench} & 1,632 & public & none & no & frozen, no version string \\
+SWE-Bench Pro \citep{deng2025swebenchpro} & 1,865, of which 858 are held out & 731 public, 1,134 private & private held-out partition; copyleft licensing offered as a barrier to inclusion in commercial corpora & no & frozen, no version string \\
+SWE-Bench-Mutated \citep{garg2025savingswebench} & 500, 224 and 150 across three sets & public, plus one internal set & perturbation, issue statements rewritten as short under-specified queries & no & frozen, no version string \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\caption{Continued from Table~\ref{tab:contamination-controls-b}: rows 8 to 14 of 14. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:contamination-controls-b-p2}
+\begin{tabular}{p{2.5cm}p{1.5cm}p{1.6cm}p{2.5cm}p{2.4cm}p{1.9cm}}
+\toprule
+Benchmark & Problems & Test provenance & Contamination control & Overlap with a pretraining corpus measured & Versioned or live \\
+\midrule
+Scale-SWE \citep{zhao2026scaleswe} & 100,000 built; evaluated on 500 & public, the evaluation set is SWE-bench Verified & repository-name exclusion from training data; git-history sanitisation at task start & no & frozen, no version string \\
+SWE-Universe \citep{chen2026sweuniverse} & 807,693 built; evaluated on 500 & public, the evaluation set is SWE-bench Verified & asserted filtering of pull requests overlapping unnamed downstream benchmarks & no & frozen, no version string \\
+SWE-rebench V2 \citep{badertdinov2026swerebenchv2} & 32,079 built; 300 evaluated & public & none for the evaluation slice; a construction-side leakage audit only & no & named V2, no snapshot identifier \\
+RACE-Bench \citep{liu2026racebench} & 528, 100 in the lite split & public, the projects' own suites & none & no & frozen, no version string \\
+SWE-Bench Mobile \citep{tian2026swebenchmobile} & 50 tasks, 449 tests & held out, hosted; the tests match the diff as text and never execute the app & private held-out set with hosted scoring & no & live, the set is to be expanded, no version string \\
+ProgramBench \citep{yang2026programbench} & 200 & generated and hidden, 770 per task at the median & no network at inference; git history wiped; reference binary execute-only & no & frozen, no version string \\
+DevBench \citep{kumarappan2026devbench} & 1,800 & hidden assertions & every instance synthesised; 4-gram and abstract-syntax-tree near-duplicate filter against eight public benchmarks removed 2.0\% of candidates & no & frozen, no version string \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{What each system reports about the configuration under which its
+numbers were produced. The comparison this table supports is between the two
+sides of a diffusion-versus-autoregressive comparison: the four diffusion-only
+columns have no autoregressive counterpart, so a reader who wants to know
+whether a reported gap reflects capability or unequal compute has to read the
+diffusion side alone, and the table shows that the diffusion side is where the
+disclosure is thinnest. Column rule, which is what makes the last row
+checkable: yes means the field is stated for every code-generation result the
+paper reports; n/r means the paper does not report it, or reports it for only
+part of its results; -- means the field does not apply, which is why the four
+denoising columns are -- for every autoregressive system and the weights column
+is -- for CaRE, which trains nothing and evaluates third-party checkpoints.
+Weights are open when the paper releases them, hosted only when the model is
+reachable through an interface but the weights are not released, and none when
+no artefact is released at all. Caveats. This table records disclosure, not
+quality: a yes means a value is printed somewhere in the paper, not that the
+value is justified, and CaRE is the only entry here that treats the nominal
+denoising budget as an object of measurement rather than as a setting, reporting
+the forward passes each budget actually costs. Variance means
+dispersion across repeated runs or seeds; Adaptive Parallel Decoding reports
+standard errors that it states are computed across problems within one run, and
+those are recorded as n/r because they do not bound run-to-run variation.
+Reading the last row: no system in this pool reports every field that applies to
+it, and no paper reports a complete configuration on both sides of a
+diffusion-versus-autoregressive comparison, because the one paper that tabulates
+the two families directly, Dream-Coder, reports nothing on either side.}
+\label{tab:diffusion-reproducibility}
+\setlength{\tabcolsep}{3pt}
+\raggedright
+\begin{tabular}{p{2.4cm}p{1.4cm}p{1.3cm}p{1.3cm}p{1.4cm}p{1.4cm}p{1.8cm}p{1.4cm}}
+\toprule
+System & Weights available & Denoising steps & Schedule & Remasking rule & Stopping rule & Temperature and samples & Variance or seeds \\
+\midrule
+\multicolumn{8}{l}{Diffusion systems} \\
+DiffuCoder \citep{gong2025diffucoder} & n/r & yes & n/r & yes & yes & n/r & n/r \\
+Dream-Coder \citep{xie2025dreamcoder} & open & n/r & n/r & n/r & n/r & n/r & n/r \\
+Mercury Coder \citep{khanna2025mercury} & hosted only & n/r & n/r & n/r & n/r & n/r & n/r \\
+DiffuLLaMA \citep{gong2025diffullama} & open & yes & n/r & n/r & yes & n/r & n/r \\
+Adaptive Parallel Decoding \citep{israel2025adaptive} & none & yes & n/r & yes & yes & n/r & n/r \\
+CaRE \citep{shah2026care} & -- & yes & n/r & yes & yes & n/r & yes \\
+\midrule
+\multicolumn{8}{l}{Autoregressive comparators} \\
+AlphaCode \citep{li2022alphacode} & n/r & -- & -- & -- & n/r & yes & yes \\
+StarCoder \citep{li2023starcoder} & open & -- & -- & -- & n/r & n/r & n/r \\
+Code Llama \citep{roziere2023codellama} & open & -- & -- & -- & n/r & n/r & n/r \\
+phi-1 \citep{gunasekar2023textbooks} & open & -- & -- & -- & n/r & n/r & n/r \\
+Magicoder \citep{wei2024magicoder} & open & -- & -- & -- & n/r & yes & n/r \\
+DeepSeek-Coder \citep{guo2024deepseekcoder} & open & -- & -- & -- & n/r & n/r & n/r \\
+Qwen2.5-Coder \citep{hui2024qwen25coder} & open & -- & -- & -- & n/r & n/r & n/r \\
+o1, o1-ioi and o3 \citep{elkishky2025competitive} & none & -- & -- & -- & n/r & n/r & n/r \\
+\midrule
+Systems reporting every field that applies to them & \multicolumn{7}{l}{0 of 14; 0 of 6 diffusion systems report a noise schedule} \\
+\bottomrule
+\end{tabular}
+\end{table}
+% --- 10.5 end ---
+
 \subsection{Quantitative Meta-Analysis}
 \assignment{Yi Wei}{Daksh Kumar, Arushi Waddepalli, Sadif Ahmed}
 \todo{Construct a normalized model--benchmark matrix and mark results as directly comparable, partially comparable, or non-comparable.}
