@@ -152,6 +152,7 @@ Present the standard left-to-right factorization
 and summarize its strengths and limitations for code generation.
 
 \subsection{Discrete Diffusion over Token Sequences}
+\label{subsec:background-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
@@ -217,6 +218,7 @@ Explain foundational formulations and their relationship to masked language mode
 Compare full-sequence denoising with block diffusion and discuss the latency--dependency trade-off.
 
 \subsection{Training Objectives and Parameterizations}
+\label{subsec:foundations-objectives}
 \assignment{Shema Boris Benimana}{Xiangyu Peng, Kalkidan Mengistu, Nazmus Sakib}
 Discuss variational objectives, denoising cross-entropy, score-based formulations, continuous-time limits, and practical simplifications.
 
@@ -252,6 +254,7 @@ Compare pretraining corpora, language coverage, deduplication, tokenizer design,
 Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
 
 \subsection{Post-Training and Alignment}
+\label{subsec:models-posttraining}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
 
@@ -271,6 +274,7 @@ Identify design choices that are genuinely code-specific rather than inherited f
 Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
 
 \subsection{Iterative Editing and Code Repair}
+\label{subsec:infilling-editing}
 \assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
@@ -310,6 +314,7 @@ Discuss chain-of-thought-like reasoning, latent planning, self-refinement, searc
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{subsec:planning-rl}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
@@ -395,6 +400,162 @@ In-sampling correction        & global clean-state proposal   & denoising trajec
 \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\small
+\begin{tabular}{@{}p{0.45\linewidth}p{0.45\linewidth}@{}}
+\toprule
+\textbf{(a) Left-to-right decoding} & \textbf{(b) Masked diffusion decoding} \\
+\midrule
+\texttt{return a > b ? a}
+& \texttt{return a \textcolor{gray}{[M]} b ? \textcolor{gray}{[M]} : \textcolor{gray}{[M]}} \\
+\texttt{return a > b ? a :}
+& \texttt{return a \textcolor{gray}{[M]} b ? \textcolor{gray}{[M]} : b} \\
+\texttt{return a > b ? a : b}
+& \texttt{return a > b ? \textcolor{gray}{[M]} : b} \\
+\midrule
+Every intermediate state is a complete prefix, so a parser can be advanced one token at a
+time and a search tree can be built over states.
+&
+Intermediate states carry unresolved positions at arbitrary offsets, so no complete prefix
+exists and neither construction applies. \\
+\bottomrule
+\end{tabular}
+\caption{Intermediate generation states under the two decoding families. Verifier
+interfaces that consume a prefix, whether an incremental parser
+(Section~\ref{subsec:verification-grammar}) or a search over partial generations, depend on
+the property shown in column~(a). Redrawn after \citet{ZhangETAL2026LAVE}.}
+\label{fig:prefix-contrast}
+\end{figure}
+
+\paragraph{In-sampling correction.}
+Iterative denoising admits an integration point that has no autoregressive analogue.
+Because each reverse step exposes a global view of the sequence, it offers a natural place
+to enforce sequence-level constraints, a capability autoregressive decoding does not
+natively provide \citep{CardeiETAL2025CDD}. That observation was established for discrete
+diffusion in general and demonstrated on toxicity-controlled text, property-constrained
+molecule design, and instruction-constrained completion, settings in which the constraint
+is a decidable property of the finished sequence and exact projection is therefore
+available; zero constraint violations are reported across those tasks
+\citep{CardeiETAL2025CDD}. Program correctness admits no such projection, and the code
+literature inherits the integration point while having to approximate the constraint. That
+gap is what the operators below are built to close.
+
+Making the construction concrete requires a constrained sampler. Writing
+$\hat{\bm{x}}_0^{(t)} = \bm{x}_\theta(\bm{x}_t, t)$ for the clean-token proposal at step $t$
+(Section~\ref{subsec:background-diffusion}), $\mathcal{S}_t \subseteq [L]$ for a set of
+token positions implicated by a verifier, and $\nu_{t,j}$ for the violation of constraint
+$j$, Constrained Diffusion for Code obtains a corrected proposal as a
+Kullback--Leibler-anchored trust-region update,
+%
+\begin{equation}
+\label{eq:cdc-projection}
+\bm{y}_t \;=\; \arg\min_{\bm{y} \in \Delta^{L \times |\mathcal{V}|}}
+\Bigl\{
+  D_{\mathrm{KL}}\bigl(\bm{y} \,\|\, \hat{\bm{x}}_0^{(t)}\bigr)
+  + \sum_{j=1}^{m} \lambda_j \, \nu_{t,j}\bigl(\bm{y}; r_t, c, \mathcal{S}_t\bigr)
+\Bigr\},
+\end{equation}
+%
+and then advances the reverse chain with $\bm{y}_t$ substituted for
+$\hat{\bm{x}}_0^{(t)}$ at masked positions \citep{ShaoETAL2026CDC}. The divergence term is
+what separates the construction from resampling: the correction reduces violation while
+remaining close to the base denoiser, so positions the verifier did not implicate are left
+undisturbed. The optimisation itself is not specific to code. It instantiates a per-step
+differentiable projection formulated as a Lagrangian dual program, introduced for
+sequence-level constraints in general discrete diffusion \citep{CardeiETAL2025CDD} and,
+like the code instantiation, training-free. What is code-specific is the localisation map
+that turns a program-level diagnosis into the position set $\mathcal{S}_t$, together with
+the evaluators that produce that diagnosis.
+
+Two such evaluators occupy different rows of Section~\ref{subsec:verification-levels}. For
+functional correctness, which is not differentiable during denoising, a surrogate trained
+in advance on execution-derived labels scores the proposal, gradient saliency ranks
+positions, each selected position is expanded to a syntactic span, and the span is reopened
+by remasking when the intermediate program still violates the constraint. For security, a
+static analyser is applied to the intermediate proposal at selected checkpoints, a partial
+program graph is constructed, and each vulnerability witness is localised through its
+abstract-syntax and data-flow neighbourhood before tokens there are remasked or inserted
+\citep{ShaoETAL2026CDC}. Over a Dream-Coder 7B base, decoding deterministically at
+temperature $0$ with $256$ denoising steps and a $512$ token budget, and counting a sample
+correct only if it compiles and passes all unit tests, pass@1 rises from $34.1\%$ to
+$65.2\%$ on HumanEval-X C++ and from $27.7\%$ to $59.2\%$ on MBPP-C++. Against a separate
+diffusion baseline, the joint functionality-and-security rate fs@1 on CWEval rises from
+$12.04\%$ to $34.26\%$. Compile success on HumanEval-X C++ rises from $67.1\%$ to $79.2\%$
+as a side effect of constraints that target functionality and security rather than syntax,
+and corrections are localised, at a median of $12$ to $35$ edited tokens per intervention
+against $98$ to $123$ for autoregressive re-prompting \citep{ShaoETAL2026CDC}. Two
+qualifications bound the interpretation. The method is training-free with respect to the
+diffusion model but not with respect to the pipeline, since the functional surrogate is
+trained beforehand on execution labels. All functional results are C++ and are reported
+against a single base model.
+
+The same integration point has been reached from the grammar side, where the verifier is a
+parser rather than an analyser and the formalism belongs to
+Section~\ref{subsec:verification-grammar}. \citet{MundlerETAL2025CFGDiffusion} reduce
+constrained decoding for diffusion models to an additive infilling question, whether a
+partial output can still be completed into a valid word, and then to emptiness of the
+intersection between the target context-free language and a regular language.
+\citet{ZhangETAL2026LAVE} observe that tractability forces that construction to
+over-approximate the length of masked spans, and that the resulting constraint is
+\emph{unreliable} in a precise sense: it can accept a token after which no completion
+exists. They define a constraint as reliable when, at every step, the current output
+remains extendable, and enforce it by exploiting parallel prediction. Writing $\bm{y}^p$
+for the prefix up to the rightmost unmasked position and $\mathcal{M}(\bm{y}^p)$ for the
+masked positions inside it, a proposed token is admitted when
+%
+\begin{equation}
+\label{eq:lave-reliability}
+\exists\, \bm{z} \in \Sigma^{|\mathcal{M}(\bm{y}^p)|}
+\;\;\text{such that}\;\;
+\textsc{IsExtendable}\bigl(\Phi(\bm{y}^p, \bm{z})\bigr) = \text{true},
+\end{equation}
+%
+which is decided by sampling a small number of completions from the per-position marginals
+and querying a parser on each. A completion that passes is a constructive witness rather
+than an approximation. A lookahead of ten samples suffices, with acceptance rates of
+$98.1\%$ on Dream-v0-Instruct-7B and $97.3\%$ on LLaDA-8B-Instruct
+\citep{ZhangETAL2026LAVE}.
+
+Evidence on cost runs against the expectation that per-step verification is prohibitive.
+Across four diffusion models and three formal languages, at $256$ token length and $128$
+denoising steps, mean inference time relative to unconstrained decoding is $1.03\times$ on
+JSON, $1.27\times$ on C++, and $0.41\times$ on SMILES, the last because unconstrained
+generation frequently emits invalid output until it reaches the length limit
+\citep{ZhangETAL2026LAVE}. The benefit is also conditioned on the denoising budget. On
+JSON-Bench with Dream-7B, syntactic@1 rises from $7.8\%$ to $76.3\%$ when only sixteen
+denoising steps are available, but from $97.4\%$ to $100.0\%$ at two hundred and fifty-six.
+No equivalent sweep is reported on a code benchmark, so the reading that verification
+compute and denoising compute are partial substitutes is suggestive for code rather than
+established; we return to it in Section~\ref{subsec:tradeoffs}.
+
+Why these methods reach for parsers, analysers, and learned surrogates rather than for
+execution is not incidental. Under reinforcement learning on a diffusion code model,
+execution-based semantic rewards fall below the level needed to supply a viable learning
+signal on complex tasks, a \emph{capability cliff}, whereas static checking is reported as
+the strongest standalone execution-free reward in that study's setting
+\citep{OuyangETAL2026StaticRewards}; the authors qualify the finding to their evaluated
+configuration, and we carry that qualification forward. The mechanism and the training-time
+evidence are treated in Section~\ref{subsec:planning-rl}. The same asymmetry binds at
+inference. An executor requires a runnable artifact, which a partially denoised canvas is
+not, whereas a parser or an abstract interpreter accepts an incomplete program and returns
+a localised verdict. The verifiers placed inside the denoising loop so far are precisely
+those that tolerate partial input.
+
+Comparability across this group is weak and we do not tabulate the reported numbers against
+one another. \citet{ShaoETAL2026CDC} constrain functional and security properties, whereas
+\citet{MundlerETAL2025CFGDiffusion} and \citet{ZhangETAL2026LAVE} constrain syntax, and the
+three evaluate on disjoint benchmark sets. Only the latter pair admits direct comparison,
+and even there with a qualification: \citet{ZhangETAL2026LAVE} reimplement
+\citet{MundlerETAL2025CFGDiffusion} under matched models and decoding settings but disable
+its completion-insertion step, on the grounds that the inserted completion is not guided by
+the model's distribution for the instance. We therefore treat that pair as directly
+comparable with a modified baseline, and the remainder as non-comparable. The evidentiary
+status of the line of work is also uneven in a way worth recording: the general formulation
+is peer reviewed \citep{CardeiETAL2025CDD}, whereas every code-specific instantiation
+discussed here remains an unrefereed preprint
+\citep{ShaoETAL2026CDC, MundlerETAL2025CFGDiffusion, ZhangETAL2026LAVE}.
+
 \subsection{Formal and Neuro-Symbolic Verification}
 \label{subsec:verification-formal} 
 \assignment{Pierre Francis}{Rahul Bharti, Daksh Kumar}
@@ -478,6 +639,7 @@ Synthesize evidence related to:
 Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
 
 \subsection{Core Trade-Offs}
+\label{subsec:tradeoffs}
 \assignment{Jisan Ahmed}{Rahul Bharti, Pierre Francis, Sachi Rao}
 Analyze:
 \begin{itemize}[leftmargin=*]
@@ -513,6 +675,7 @@ How should diffusion models represent cross-file dependencies, build systems, AP
 How should denoising computation be allocated adaptively, and how does it interact with search and verification?
 
 \subsection{Verifier-Integrated Training}
+\label{subsec:open-verifier-training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
 How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
 
