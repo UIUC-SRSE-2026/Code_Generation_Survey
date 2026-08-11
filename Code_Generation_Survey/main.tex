@@ -13,6 +13,8 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
 
@@ -28,11 +30,9 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
 \newcommand{\new}{\marginpar{NEW}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-% ---------------------------------------------------------------------------
 % INTERNAL WRITING ASSIGNMENTS
 % These labels are for project coordination only. Set \showassignmentsfalse
 % before anonymous submission or any public release.
-% ---------------------------------------------------------------------------
 \definecolor{assignmentlead}{HTML}{6A1B9A}
 \definecolor{assignmentsupport}{HTML}{00695C}
 \newif\ifshowassignments
@@ -353,309 +353,148 @@ Discuss integration of symbol tables, type checkers, linters, abstract interpret
 \label{subsec:verification-execution}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
 
-Compilers, execution engines, and test suites differ from the constraint families of
-Sections~\ref{subsec:verification-grammar} and~\ref{subsec:verification-static} in one
-respect that governs how they can be used. A grammar can be advanced one symbol at a time,
-and a type environment can be queried before a definition is complete, but a test suite
-returns a verdict only for an artifact that runs. These verifiers are decision procedures
-over programs rather than over tokens. The design question for this subsection is therefore
-not which verifier is strongest, but at which point in the generation pipeline a
-program-level verdict becomes available, how much of the program remains revisable once it
-arrives, and what the verdict costs to obtain.
+Compiler, execution, and test feedback provide observations rather than interchangeable
+guarantees of correctness. Compilation establishes a toolchain-dependent build property,
+execution reveals behaviour on selected inputs, and a finite test suite covers only its
+tested cases. Compiler messages may localise an error, whereas a failed test may expose a
+semantic defect without identifying the responsible tokens. The key design question is
+where verification enters generation, what it returns, and how much of the candidate
+remains revisable.
 
-We organise the literature along that axis. Table~\ref{tab:verifier-entry} distinguishes
-five \emph{integration points}, ordered by how early the verifier is consulted. The term is
-deliberately distinct from the constraint \emph{levels} of
-Section~\ref{subsec:verification-levels}: levels describe how strong a constraint is,
-integration points describe where its verdict enters generation, and the two axes are
-intended to compose rather than to substitute for one another. The first two integration
-points place the verifier outside the decoder and assume nothing about how tokens are
-produced. The next two place it inside the decoding loop and inherit a property of
-left-to-right generation, namely that the partial state is always a prefix. The last is
-available only to iterative denoising, because only there does a complete, if noisy,
-program exist at every step. Reading the literature this way separates a mechanism from the
-decoder it was first built for, and lets us ask of each method whether it survives the move
-to non-monotonic generation. That question, rather than a ranking of reported accuracies,
-organises the discussion below.
+Verification is primarily a conditioning and sampling mechanism on the survey taxonomy,
+not a corruption process or denoising target. Table~\ref{tab:verifier-entry} organises
+methods by their \emph{locus of intervention}, independently of the constraint hierarchy in
+Section~\ref{subsec:verification-levels}. Grammar and static-analysis mechanisms are treated
+in Sections~\ref{subsec:verification-grammar} and~\ref{subsec:verification-static}; they
+appear here only within execution, repair, or reward loops. Because models, verifier
+budgets, visible tests, and benchmarks differ, reported gains are treated only as
+within-study evidence.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\small
-\caption{Integration points for compiler, execution, and test feedback, ordered by how
-early the verdict is available. The final column records whether the mechanism depends on
-the partial generation state being a prefix, a property supplied by left-to-right decoding
-and absent from iterative denoising. This axis is orthogonal to the constraint levels of
-Section~\ref{subsec:verification-levels}.}
+\footnotesize
+\caption{Loci at which compiler, execution, and test feedback can affect generation. The
+rows describe control mechanisms, not a ranking of verifier strength. Results across the
+representative studies are not directly comparable.}
 \label{tab:verifier-entry}
-\begin{tabular}{@{}llll@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}
+                    >{\raggedright\arraybackslash}p{0.22\linewidth}
+                    >{\raggedright\arraybackslash}p{0.27\linewidth}
+                    >{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
-Integration point & Verifier receives & Revisable scope & Assumes prefix state \\
+Intervention & Evaluated object & Resulting control action & Representative work \\
 \midrule
-Post-hoc selection            & complete program              & candidate choice     & no \\
-Feedback regeneration         & complete program, diagnostic  & next whole attempt   & no \\
-Search over prefixes          & completion of a prefix        & search branch        & yes \\
-Token admissibility           & prefix, candidate token       & one token            & yes \\
-In-sampling correction        & global clean-state proposal   & denoising trajectory & not applicable \\
+Selection or reranking & Complete candidates and their outputs & Discard, cluster, or reorder candidates & AlphaCode, CodeT, LEVER, Agentic Verifier \\
+Rollout-guided search & Executable completions of a partial decision & Allocate search to promising branches & PG-TD \\
+Feedback-conditioned repair & Complete program plus diagnostics & Revise a whole program or a local patch & Self-Debugging, RustAssistant, ChatRepair, CoCoGen, AlphaCodium \\
+Training-time reward & Complete sampled program & Update the generation policy & CodeRL, PPOCoder, RLTF, StepCoder \\
+Denoising-time correction & Decoded clean-state proposal or partial program analysis & Modify, remask, or reopen selected positions & CDD, CDC \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\small
-\begin{tabular}{@{}p{0.45\linewidth}p{0.45\linewidth}@{}}
-\toprule
-\textbf{(a) Left-to-right decoding} & \textbf{(b) Masked diffusion decoding} \\
-\midrule
-\texttt{return a > b ? a}
-& \texttt{return a \textcolor{gray}{[M]} b ? \textcolor{gray}{[M]} : \textcolor{gray}{[M]}} \\
-\texttt{return a > b ? a :}
-& \texttt{return a \textcolor{gray}{[M]} b ? \textcolor{gray}{[M]} : b} \\
-\texttt{return a > b ? a : b}
-& \texttt{return a > b ? \textcolor{gray}{[M]} : b} \\
-\midrule
-Every intermediate state is a complete prefix, so a parser can be advanced one token at a
-time and a search tree can be built over states.
-&
-Intermediate states carry unresolved positions at arbitrary offsets, so no complete prefix
-exists and neither construction applies. \\
-\bottomrule
-\end{tabular}
-\caption{Intermediate generation states under the two decoding families. Verifier
-interfaces that consume a prefix, whether an incremental parser
-(Section~\ref{subsec:verification-grammar}) or a search over partial generations, depend on
-the property shown in column~(a). Redrawn after \citet{ZhangETAL2026LAVE}.}
-\label{fig:prefix-contrast}
-\end{figure}
+\paragraph{Selection and reranking.}
+Completed-candidate methods preserve the decoder and alter only selection. AlphaCode uses
+public tests and behavioural clustering \citep{LiETAL2022AlphaCode}; CodeT ranks programs
+through execution agreement with generated tests \citep{ChenETAL2023CodeT}; and LEVER
+learns a verifier over the problem, candidate, and execution result
+\citep{NiETAL2023LEVER}. The Agentic Verifier preprint instead generates inputs conditioned
+on candidate pairs to expose behavioural disagreement
+\citep{MaETAL2026AgenticVerifier}. These methods can select either autoregressive or
+diffusion samples, but their cost depends on candidate, test, execution, and model-call
+budgets. Generated tests may share program errors, learned verifiers may be miscalibrated,
+and disagreement does not determine which candidate is correct.
 
-\paragraph{Post-hoc selection.}
-The weakest coupling between verifier and generator produces a set of complete candidate
-programs and uses the verifier only to choose among them. Because the verifier never sees a
-partial state, this integration point makes no assumption whatever about the decoder, and
-it is the one construction in Table~\ref{tab:verifier-entry} that transfers to iterative
-denoising without modification. Two variants recur. Where a task supplies example tests,
-candidates that fail them are discarded and the survivors are clustered by behavioural
-equivalence \citep{LiETAL2022AlphaCode}. Where no tests are supplied, tests are generated
-alongside the programs and agreement between the two populations serves as the ranking
-signal \citep{ChenETAL2023CodeT}.
-\todo{Requesting Shifa Yousaf to insert: AlphaCode sample budget, filtering rate, benchmark and metric;
-CodeT dual-agreement formulation, benchmarks, pass@1 deltas and comparator. Delegated to Shifa Yousaf because of her Self-Debug and Is Self-Repair a Silver Bullet papers.}
-
-The transfer is conceptual rather than demonstrated. No published work applies either
-construction to a diffusion code model, and the cost profile differs in a way that matters:
-an autoregressive sample costs one forward pass per token, whereas a diffusion sample costs
-the denoising schedule in full, so a selection budget of $n$ candidates scales as $n$ times
-the step count. Whether the parallelism of denoising offsets that remains open
-(Section~\ref{subsec:open-verifier-training}).
+Test adequacy is therefore a primary confounder. On Python HumanEval, EvalPlus expands the
+test suites by approximately $80\times$ and reports pass@$k$ reductions from $19.3\%$ to
+$28.9\%$ and ranking changes across the evaluated systems
+\citep{LiuETAL2023EvalPlus}. Tests exposed during generation should be separated from
+hidden or independently augmented evaluation tests; otherwise, improvement may measure
+adaptation to the guidance oracle rather than generalisation.
 
 \paragraph{Feedback-conditioned regeneration.}
-A tighter coupling returns the verifier's diagnostic to the model and asks for a revised
-program. The verifier still receives only complete artifacts, so this integration point is
-also decoder-agnostic, and it is the one where iterative denoising has a plausible
-structural advantage, since revision by remasking is native to the model rather than
-simulated by regeneration (Section~\ref{subsec:infilling-editing}). The diagnostic may be
-an execution trace \citep{ChenETAL2024SelfDebug}, a compiler error
-\citep{DeligiannisETAL2023RustAssistant}, a failing test
-\citep{XiaZhangETAL2024ChatRepair}, or a generated test suite used to drive an iterative
-flow \citep{RidnikETAL2024AlphaCodium}.
-\todo{Requesting Hardik Iyer(RepairAgent), Shifa Yousaf (Self-Debug) and Sadif Ahmed (InterCode) to insert: mechanism and headline result for each, with benchmark, metric,
-iteration budget and comparator. RustAssistant is the compiler-only case and carries the
-argument that a verdict is obtainable where tests do not exist.}
+Repair methods differ in diagnostic structure. Self-Debugging conditions revision on
+execution results or generated explanations \citep{ChenETAL2024SelfDebug}; RustAssistant
+uses localised compiler diagnostics and structured edits
+\citep{DeligiannisETAL2023RustAssistant}; and CoCoGen converts compiler errors into
+repository queries \citep{BiETAL2024CoCoGen}. These mechanisms can reduce the edit surface
+or supply context, but compilation remains an intermediate criterion rather than evidence
+of functional correctness.
 
-The literature also contains its own correction. Gains attributed to iterative repair
-shrink substantially once the source of the feedback is controlled, and self-correction
-without an external signal does not reliably improve outputs
-\citep{OlaussonETAL2024SelfRepair, HuangETAL2024SelfCorrect}.
-\todo{Assigned to Nazmus Sakib. Will finish when integratying CodeT paper: the controlled comparison in OlaussonETAL2024SelfRepair and the
-conditions under which HuangETAL2024SelfCorrect reports degradation.}
-Read alongside the finding that a simple pipeline with test-based filtering matches more
-elaborate agent scaffolds \citep{XiaETAL2024Agentless}, the evidence supports a narrower
-claim than the repair framing suggests: the external verdict does the work, and the loop
-around it is a delivery mechanism rather than an independent source of gain. That matters
-for the diffusion case, because it makes the relevant question not whether denoising makes
-revision cheaper, but whether it makes the verdict richer.
+Test-centred systems preserve failures across dialogue, generate tests, or target tests to
+the candidate. ChatRepair separates test-suite-plausible from manually assessed correct
+patches \citep{XiaZhang2023ChatRepair}; AlphaCodium combines generation, reflection, tests,
+and repair \citep{RidnikETAL2024AlphaCodium}; and the FixAudit preprint conditions an
+auditor on the candidate \citep{TangETAL2026FixAudit}. Such bundles do not attribute gains
+among testing, sampling, planning, and revision. InterCode likewise shows task-dependent
+effects from different policies over the same execution interface
+\citep{YangETAL2023InterCode}.
+
+Controlled evidence does not support a general benefit from iteration. Under matched
+budgets, independent resampling can outperform weak-feedback repair
+\citep{OlaussonETAL2024SelfRepair}, while FeedbackEval finds that outcomes depend on the
+feedback source and often plateau after few rounds \citep{DaiETAL2025FeedbackEval}.
+Feedback quality, edit policy, and budget must therefore be separated from iteration count.
 
 \paragraph{Search over generation prefixes.}
-Moving the verifier inside the decoding loop buys earlier information at the cost of a
-structural assumption. Tree search over partial generations treats each partial output as a
-node, expands promising nodes, and scores them by completing the partial output and
-executing the completion against available tests \citep{ZhangETAL2023PGTD}.
-\todo{VERIFICATION assigned to Nazmus Sakib: whether the reward is computed on a completion of the prefix or on the prefix
-itself. The distinction decides how this sentence is phrased and it is not yet confirmed
-from source.}
-\todo{VERIFICATION assigned to Nazmus Sakib and insertion: search budget, benchmark, metric, comparator.}
-The binding assumption is not the executor but the tree. Nodes are prefixes, children
-extend their parent, and the search relies on that containment. A masked diffusion state is
-not a prefix of the state that follows it: positions resolve at arbitrary offsets and may
-be reopened by remasking, so the partial states of one trajectory do not form a tree
-ordered by extension (Figure~\ref{fig:prefix-contrast}).
+PG-TD values autoregressive prefixes by sampling complete continuations, executing them on
+public tests, and propagating the results through a search tree
+\citep{ZhangETAL2023PGTD}. Its advantage narrows under larger budgets in parts of the
+evaluation, so comparisons require equal model-call and execution budgets. The principle
+can transfer to diffusion, but the state cannot: masked states may resolve non-contiguous
+positions and revisit choices. Diffusion search must define branches over mask schedules,
+clean-state proposals, or editable regions, for which direct test-guided evidence remains
+limited.
 
-\paragraph{Token admissibility.}
-The earliest and narrowest intervention vetoes individual tokens as they are emitted. An
-incremental parser carries its state alongside decoding, and any token that cannot begin a
-valid continuation is removed from the distribution \citep{ScholakETAL2021PICARD}.
-\todo{VERIFICATION assigned to Nazmus Sakib and insertion: PICARD's parsing modes, benchmark, metric and deltas.}
-This is the tightest available coupling and it rests on the strongest assumption, that the
-prefix grows monotonically, so parser state advances by one token and never has to be
-revised.
+\paragraph{Verifier-derived training rewards.}
+Compiler and test outcomes can update the model rather than only its current sample.
+CodeRL trains a functional critic \citep{LeETAL2022CodeRL}; PPOCoder combines execution,
+structural similarity, and a KL penalty \citep{ShojaeeETAL2023PPOCoder}; RLTF uses coarse
+and localised test feedback \citep{LiuETAL2023RLTF}; and StepCoder adds a completion
+curriculum and coverage masking \citep{DouETAL2024StepCoder}. All address credit assignment
+from program-level outcomes to token decisions, but their scores are not comparable across
+models, data, feedback, and optimisers. Section~\ref{subsec:planning-rl} discusses the
+optimisation algorithms.
 
-Both assumptions can be forced onto a diffusion model by constraining it to decode
-left-to-right, and the cost of doing so has been measured. Imposing sequential order so
-that autoregressive constrained decoding becomes applicable raises syntactic correctness
-but lowers functional correctness, by $8.7$ points of functional@10 on LLaDA-8B and $9.4$
-points on LLaDA-1.5 on a C++ benchmark, with the loss attributed to degraded token
-distributions and to repetition under forced order \citep{ZhangETAL2026LAVE}. That result
-is the clearest available evidence for the position taken in this subsection: the
-difficulty is not that verifiers are unavailable to diffusion models, but that verifier
-interfaces designed around prefix monotonicity do not survive the move, and forcing the
-property back is not free.
+Test-pass fraction is denser than binary all-tests correctness, but it remains a terminal
+outcome. Ties provide no relative signal, and partial success need not be monotonic with
+complete correctness. Controlled GRPO and RLOO experiments find no reliable advantage over
+binary reward because partial samples can induce conflicting gradients
+\citep{LiETAL2026PassRate}. Conversely, the Beyond Execution preprint finds that static
+checking performs best among the execution-free rewards in its diffusion configuration,
+with the preferred reward changing by task difficulty
+\citep{OuyangETAL2026StaticRewards}. Density, calibration, and credit assignment are
+therefore separate properties.
 
 \paragraph{In-sampling correction.}
-Iterative denoising admits an integration point that has no autoregressive analogue.
-Because each reverse step exposes a global view of the sequence, it offers a natural place
-to enforce sequence-level constraints, a capability autoregressive decoding does not
-natively provide \citep{CardeiETAL2025CDD}. That observation was established for discrete
-diffusion in general and demonstrated on toxicity-controlled text, property-constrained
-molecule design, and instruction-constrained completion, settings in which the constraint
-is a decidable property of the finished sequence and exact projection is therefore
-available; zero constraint violations are reported across those tasks
-\citep{CardeiETAL2025CDD}. Program correctness admits no such projection, and the code
-literature inherits the integration point while having to approximate the constraint. That
-gap is what the operators below are built to close.
+Masked-diffusion states are generally not executable, but the denoiser predicts a clean-state
+distribution at each reverse step. Constrained Discrete Diffusion (CDD) provides a
+peer-reviewed mechanism for correcting this proposal toward differentiable sequence-level
+constraints \citep{CardeiETAL2025CDD}. Its text and molecular experiments establish a
+sampling mechanism, not evidence of program correctness.
 
-Making the construction concrete requires a constrained sampler. Writing
-$\hat{\bm{x}}_0^{(t)} = \bm{x}_\theta(\bm{x}_t, t)$ for the clean-token proposal at step $t$
-(Section~\ref{subsec:background-diffusion}), $\mathcal{S}_t \subseteq [L]$ for a set of
-token positions implicated by a verifier, and $\nu_{t,j}$ for the violation of constraint
-$j$, Constrained Diffusion for Code obtains a corrected proposal as a
-Kullback--Leibler-anchored trust-region update,
-%
-\begin{equation}
-\label{eq:cdc-projection}
-\bm{y}_t \;=\; \arg\min_{\bm{y} \in \Delta^{L \times |\mathcal{V}|}}
-\Bigl\{
-  D_{\mathrm{KL}}\bigl(\bm{y} \,\|\, \hat{\bm{x}}_0^{(t)}\bigr)
-  + \sum_{j=1}^{m} \lambda_j \, \nu_{t,j}\bigl(\bm{y}; r_t, c, \mathcal{S}_t\bigr)
-\Bigr\},
-\end{equation}
-%
-and then advances the reverse chain with $\bm{y}_t$ substituted for
-$\hat{\bm{x}}_0^{(t)}$ at masked positions \citep{ShaoETAL2026CDC}. The divergence term is
-what separates the construction from resampling: the correction reduces violation while
-remaining close to the base denoiser, so positions the verifier did not implicate are left
-undisturbed. The optimisation itself is not specific to code. It instantiates a per-step
-differentiable projection formulated as a Lagrangian dual program, introduced for
-sequence-level constraints in general discrete diffusion \citep{CardeiETAL2025CDD} and,
-like the code instantiation, training-free. What is code-specific is the localisation map
-that turns a program-level diagnosis into the position set $\mathcal{S}_t$, together with
-the evaluators that produce that diagnosis.
+CDC evaluates a decoded clean-state proposal, localises an implicated region, and modifies
+or remasks positions before reverse diffusion continues \citep{ShaoETAL2026CDC}. Its
+functional operator uses a learned execution surrogate rather than executing a masked
+program. With temperature and seed zero, 256 reverse steps, and a 512-token limit, the 2026
+preprint reports the open Dream-Coder 7B backbone increasing pass@1 from $34.1\%$ to $65.2\%$ on 164
+HumanEval-X C++ tasks and from $27.7\%$ to $59.2\%$ on 397 MBPP-C++ tasks. These
+within-paper results concern one backbone and deterministic seed, and are not comparable to
+the methods above. In addition, ``training-free'' applies to the frozen diffusion model,
+not the separately trained surrogate.
 
-Two such evaluators occupy different rows of Section~\ref{subsec:verification-levels}. For
-functional correctness, which is not differentiable during denoising, a surrogate trained
-in advance on execution-derived labels scores the proposal, gradient saliency ranks
-positions, each selected position is expanded to a syntactic span, and the span is reopened
-by remasking when the intermediate program still violates the constraint. For security, a
-static analyser is applied to the intermediate proposal at selected checkpoints, a partial
-program graph is constructed, and each vulnerability witness is localised through its
-abstract-syntax and data-flow neighbourhood before tokens there are remasked or inserted
-\citep{ShaoETAL2026CDC}. Over a Dream-Coder 7B base, decoding deterministically at
-temperature $0$ with $256$ denoising steps and a $512$ token budget, and counting a sample
-correct only if it compiles and passes all unit tests, pass@1 rises from $34.1\%$ to
-$65.2\%$ on HumanEval-X C++ and from $27.7\%$ to $59.2\%$ on MBPP-C++. Against a separate
-diffusion baseline, the joint functionality-and-security rate fs@1 on CWEval rises from
-$12.04\%$ to $34.26\%$. Compile success on HumanEval-X C++ rises from $67.1\%$ to $79.2\%$
-as a side effect of constraints that target functionality and security rather than syntax,
-and corrections are localised, at a median of $12$ to $35$ edited tokens per intervention
-against $98$ to $123$ for autoregressive re-prompting \citep{ShaoETAL2026CDC}. Two
-qualifications bound the interpretation. The method is training-free with respect to the
-diffusion model but not with respect to the pipeline, since the functional surrogate is
-trained beforehand on execution labels. All functional results are C++ and are reported
-against a single base model.
-
-The same integration point has been reached from the grammar side, where the verifier is a
-parser rather than an analyser and the formalism belongs to
-Section~\ref{subsec:verification-grammar}. \citet{MundlerETAL2025CFGDiffusion} reduce
-constrained decoding for diffusion models to an additive infilling question, whether a
-partial output can still be completed into a valid word, and then to emptiness of the
-intersection between the target context-free language and a regular language.
-\citet{ZhangETAL2026LAVE} observe that tractability forces that construction to
-over-approximate the length of masked spans, and that the resulting constraint is
-\emph{unreliable} in a precise sense: it can accept a token after which no completion
-exists. They define a constraint as reliable when, at every step, the current output
-remains extendable, and enforce it by exploiting parallel prediction. Writing $\bm{y}^p$
-for the prefix up to the rightmost unmasked position and $\mathcal{M}(\bm{y}^p)$ for the
-masked positions inside it, a proposed token is admitted when
-%
-\begin{equation}
-\label{eq:lave-reliability}
-\exists\, \bm{z} \in \Sigma^{|\mathcal{M}(\bm{y}^p)|}
-\;\;\text{such that}\;\;
-\textsc{IsExtendable}\bigl(\Phi(\bm{y}^p, \bm{z})\bigr) = \text{true},
-\end{equation}
-%
-which is decided by sampling a small number of completions from the per-position marginals
-and querying a parser on each. A completion that passes is a constructive witness rather
-than an approximation. A lookahead of ten samples suffices, with acceptance rates of
-$98.1\%$ on Dream-v0-Instruct-7B and $97.3\%$ on LLaDA-8B-Instruct
-\citep{ZhangETAL2026LAVE}.
-
-Evidence on cost runs against the expectation that per-step verification is prohibitive.
-Across four diffusion models and three formal languages, at $256$ token length and $128$
-denoising steps, mean inference time relative to unconstrained decoding is $1.03\times$ on
-JSON, $1.27\times$ on C++, and $0.41\times$ on SMILES, the last because unconstrained
-generation frequently emits invalid output until it reaches the length limit
-\citep{ZhangETAL2026LAVE}. The benefit is also conditioned on the denoising budget. On
-JSON-Bench with Dream-7B, syntactic@1 rises from $7.8\%$ to $76.3\%$ when only sixteen
-denoising steps are available, but from $97.4\%$ to $100.0\%$ at two hundred and fifty-six.
-No equivalent sweep is reported on a code benchmark, so the reading that verification
-compute and denoising compute are partial substitutes is suggestive for code rather than
-established; we return to it in Section~\ref{subsec:tradeoffs}.
-
-Why these methods reach for parsers, analysers, and learned surrogates rather than for
-execution is not incidental. Under reinforcement learning on a diffusion code model,
-execution-based semantic rewards fall below the level needed to supply a viable learning
-signal on complex tasks, a \emph{capability cliff}, whereas static checking is reported as
-the strongest standalone execution-free reward in that study's setting
-\citep{OuyangETAL2026StaticRewards}; the authors qualify the finding to their evaluated
-configuration, and we carry that qualification forward. The mechanism and the training-time
-evidence are treated in Section~\ref{subsec:planning-rl}. The same asymmetry binds at
-inference. An executor requires a runnable artifact, which a partially denoised canvas is
-not, whereas a parser or an abstract interpreter accepts an incomplete program and returns
-a localised verdict. The verifiers placed inside the denoising loop so far are precisely
-those that tolerate partial input.
-
-Comparability across this group is weak and we do not tabulate the reported numbers against
-one another. \citet{ShaoETAL2026CDC} constrain functional and security properties, whereas
-\citet{MundlerETAL2025CFGDiffusion} and \citet{ZhangETAL2026LAVE} constrain syntax, and the
-three evaluate on disjoint benchmark sets. Only the latter pair admits direct comparison,
-and even there with a qualification: \citet{ZhangETAL2026LAVE} reimplement
-\citet{MundlerETAL2025CFGDiffusion} under matched models and decoding settings but disable
-its completion-insertion step, on the grounds that the inserted completion is not guided by
-the model's distribution for the instance. We therefore treat that pair as directly
-comparable with a modified baseline, and the remainder as non-comparable. The evidentiary
-status of the line of work is also uneven in a way worth recording: the general formulation
-is peer reviewed \citep{CardeiETAL2025CDD}, whereas every code-specific instantiation
-discussed here remains an unrefereed preprint
-\citep{ShaoETAL2026CDC, MundlerETAL2025CFGDiffusion, ZhangETAL2026LAVE}.
+CDC shows that verifier-derived information can modify a diffusion trajectory before
+completion. It does not show that exact execution can be queried densely on masked states or
+that intervention is cheaper than equal-compute sampling and repair. Learned critics,
+sparse checkpoints, and final exact tests remain untested under a common cost protocol.
 
 \paragraph{Takeaway.}
-Verifier feedback enters code generation at five points, and the property that decides
-whether a mechanism ports from autoregressive to diffusion models is not the verifier but
-the state it consumes. Mechanisms operating on complete programs, namely post-hoc selection
-and feedback-conditioned regeneration, are decoder-agnostic and should transfer unchanged,
-though no published work has yet demonstrated either on a diffusion code model. Mechanisms
-operating inside the decoding loop assume the partial state is a prefix, and that
-assumption fails under non-monotonic generation; restoring it by forcing sequential order
-costs functional correctness. Iterative denoising offers in exchange an integration point
-of its own, in which a verifier evaluates a complete but noisy program at every step and a
-correction is localised to the implicated region. The general formulation of that point is
-peer reviewed, but its code-specific instantiations are three preprints on disjoint
-benchmarks, only two of which admit direct comparison and those with a modified baseline.
-What is supported is therefore a mechanism claim rather than an accuracy claim: the
-intervention exists, it is reachable at modest overhead, and the verifiers that have
-reached it are those tolerating partial input. What remains open is whether the same
-interface can carry a verdict into training rather than only into sampling, which we take
-up in Section~\ref{subsec:open-verifier-training}.
+Compiler, execution, and tests support distinct interventions with different costs and
+failure modes. Most evidence concerns completed autoregressive programs; diffusion-specific
+functional guidance relies on recent preprints and learned proxies for non-runnable states.
+Claims of improvement require hidden tests and equal model, verifier, and execution budgets;
+common protocols and verifier-integrated training remain open as discussed in
+Section~\ref{subsec:open-verifier-training}.
 
 \subsection{Formal and Neuro-Symbolic Verification}
 \label{subsec:verification-formal} 
