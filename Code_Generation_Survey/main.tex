@@ -466,7 +466,7 @@ The literature also contains its own correction. Gains attributed to iterative r
 shrink substantially once the source of the feedback is controlled, and self-correction
 without an external signal does not reliably improve outputs
 \citep{OlaussonETAL2024SelfRepair, HuangETAL2024SelfCorrect}.
-\todo{Assigned to me. Will finish when integratying CodeT paper: the controlled comparison in OlaussonETAL2024SelfRepair and the
+\todo{Assigned to Nazmus Sakib. Will finish when integratying CodeT paper: the controlled comparison in OlaussonETAL2024SelfRepair and the
 conditions under which HuangETAL2024SelfCorrect reports degradation.}
 Read alongside the finding that a simple pipeline with test-based filtering matches more
 elaborate agent scaffolds \citep{XiaETAL2024Agentless}, the evidence supports a narrower
@@ -474,6 +474,41 @@ claim than the repair framing suggests: the external verdict does the work, and 
 around it is a delivery mechanism rather than an independent source of gain. That matters
 for the diffusion case, because it makes the relevant question not whether denoising makes
 revision cheaper, but whether it makes the verdict richer.
+
+\paragraph{Search over generation prefixes.}
+Moving the verifier inside the decoding loop buys earlier information at the cost of a
+structural assumption. Tree search over partial generations treats each partial output as a
+node, expands promising nodes, and scores them by completing the partial output and
+executing the completion against available tests \citep{ZhangETAL2023PGTD}.
+\todo{VERIFICATION assigned to Nazmus Sakib: whether the reward is computed on a completion of the prefix or on the prefix
+itself. The distinction decides how this sentence is phrased and it is not yet confirmed
+from source.}
+\todo{VERIFICATION assigned to Nazmus Sakib and insertion: search budget, benchmark, metric, comparator.}
+The binding assumption is not the executor but the tree. Nodes are prefixes, children
+extend their parent, and the search relies on that containment. A masked diffusion state is
+not a prefix of the state that follows it: positions resolve at arbitrary offsets and may
+be reopened by remasking, so the partial states of one trajectory do not form a tree
+ordered by extension (Figure~\ref{fig:prefix-contrast}).
+
+\paragraph{Token admissibility.}
+The earliest and narrowest intervention vetoes individual tokens as they are emitted. An
+incremental parser carries its state alongside decoding, and any token that cannot begin a
+valid continuation is removed from the distribution \citep{ScholakETAL2021PICARD}.
+\todo{VERIFICATION assigned to Nazmus Sakib and insertion: PICARD's parsing modes, benchmark, metric and deltas.}
+This is the tightest available coupling and it rests on the strongest assumption, that the
+prefix grows monotonically, so parser state advances by one token and never has to be
+revised.
+
+Both assumptions can be forced onto a diffusion model by constraining it to decode
+left-to-right, and the cost of doing so has been measured. Imposing sequential order so
+that autoregressive constrained decoding becomes applicable raises syntactic correctness
+but lowers functional correctness, by $8.7$ points of functional@10 on LLaDA-8B and $9.4$
+points on LLaDA-1.5 on a C++ benchmark, with the loss attributed to degraded token
+distributions and to repetition under forced order \citep{ZhangETAL2026LAVE}. That result
+is the clearest available evidence for the position taken in this subsection: the
+difficulty is not that verifiers are unavailable to diffusion models, but that verifier
+interfaces designed around prefix monotonicity do not survive the move, and forcing the
+property back is not free.
 
 \paragraph{In-sampling correction.}
 Iterative denoising admits an integration point that has no autoregressive analogue.
