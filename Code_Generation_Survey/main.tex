@@ -638,6 +638,25 @@ is peer reviewed \citep{CardeiETAL2025CDD}, whereas every code-specific instanti
 discussed here remains an unrefereed preprint
 \citep{ShaoETAL2026CDC, MundlerETAL2025CFGDiffusion, ZhangETAL2026LAVE}.
 
+\paragraph{Takeaway.}
+Verifier feedback enters code generation at five points, and the property that decides
+whether a mechanism ports from autoregressive to diffusion models is not the verifier but
+the state it consumes. Mechanisms operating on complete programs, namely post-hoc selection
+and feedback-conditioned regeneration, are decoder-agnostic and should transfer unchanged,
+though no published work has yet demonstrated either on a diffusion code model. Mechanisms
+operating inside the decoding loop assume the partial state is a prefix, and that
+assumption fails under non-monotonic generation; restoring it by forcing sequential order
+costs functional correctness. Iterative denoising offers in exchange an integration point
+of its own, in which a verifier evaluates a complete but noisy program at every step and a
+correction is localised to the implicated region. The general formulation of that point is
+peer reviewed, but its code-specific instantiations are three preprints on disjoint
+benchmarks, only two of which admit direct comparison and those with a modified baseline.
+What is supported is therefore a mechanism claim rather than an accuracy claim: the
+intervention exists, it is reachable at modest overhead, and the verifiers that have
+reached it are those tolerating partial input. What remains open is whether the same
+interface can carry a verdict into training rather than only into sampling, which we take
+up in Section~\ref{subsec:open-verifier-training}.
+
 \subsection{Formal and Neuro-Symbolic Verification}
 \label{subsec:verification-formal} 
 \assignment{Pierre Francis}{Rahul Bharti, Daksh Kumar}
