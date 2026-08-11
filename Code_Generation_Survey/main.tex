@@ -2173,6 +2173,618 @@ How can diffusion models generate long, variable-length programs without wastefu
 \assignment{Amirkia Rafiei Oskooei}{Devansh Upadhyay, Naol Taye Dibaba, Beg\"um Atay}
 How should diffusion models represent cross-file dependencies, build systems, APIs, and evolving repositories?
 
+% --- 12.3 begin ---
+Everything the preceding sections establish is set inside one canvas. Section~\ref{sec:taxonomy}
+places the systems of this survey on generation order and length mechanism,
+Section~\ref{sec:infilling} treats the machinery that decides how much of a program a decoder
+may write and revise at once, Section~\ref{sec:planning} reports what is known about the order
+a diffusion decoder actually realises, and Section~\ref{sec:evaluation} fixes the accounting in
+which any speed claim below has to be read. The earlier subsections of this section state the
+open problems that can be posed at that scale. This subsection changes the unit of work: the
+artefact is a repository, and the question is a design question with four objects in it, namely
+how a diffusion model should represent cross-file dependencies, build systems, APIs, and
+repositories that change over time. Tables~\ref{tab:12_3_four_objects}
+and~\ref{tab:12_3_four_objects-p2} set each object against what the literature we read
+supplies, and the same pattern holds in all four rows. For every object the pool contains
+mechanisms, measurements, or both, and every one of them was designed for a left-to-right
+decoder. Of the 84 papers we judged relevant here, 16 concern diffusion models
+\citep{singh2023codefusion, nie2025llada, arriola2025block,
+xie2025dreamcoder, ye2025dream, wu2026dreamon, cheng2026lengthreg, zhang2025ddot,
+ma2026fluid, gong2025diffullama, ringel2026demask, li2025diffuspec, kim2025beyond,
+hu2025flashdlm, xi2026losa, xue2026ancoder}. None of the 16 supplies cross-file context of any
+kind, none is evaluated on a unit larger than a single function or file, and four run no code
+experiment at all \citep{arriola2025block, hu2025flashdlm, xi2026losa, li2025diffuspec}. The
+sixteenth of them, added to this set after verification found it cited here, does not weaken
+either universal: it decodes a fixed 1,024-token canvas and reports HumanEval and MBPP only,
+with no repository, cross-file or long-context evaluation \citep{xue2026ancoder}.
+No paper in the pool introduces a cross-file conditioning mechanism for a non-autoregressive
+decoder. The nearest thing to one is a decoding rule that estimates pairwise dependence
+between masked positions and unmasks together only positions that are weakly dependent
+\citep{ringel2026demask}; the quantity it estimates is the right quantity, but it is
+estimated over one canvas rather than over a repository, and its ground truth costs one
+forward pass per revealed position, which is why it is trained as a 26M-parameter head on a
+7B backbone rather than computed at decode time. Both statements are counts over our own
+extraction rather than findings any paper in the pool reports, and
+Section~\ref{sec:methodology} bounds them in the way it bounds every absence in this survey:
+extraction was single-reviewer and citation-graph tracing was incomplete, so these are claims
+about what we retrieved and not proofs of non-existence. Tables~\ref{tab:12_3_repo_scale}
+to~\ref{tab:12_3_repo_scale-p4} show what they are absences against: 30 benchmarks and systems
+that operate on real repositories, none of them non-autoregressive.
+
+Two distances have to be separated before any of the four objects can be discussed, because
+they call for different work. The artefact that must be generated is roughly an order of
+magnitude beyond current diffusion decoders: fixed canvases run from 128 tokens
+\citep{singh2023codefusion, wu2026dreamon} to 1,024 \citep{nie2025llada, xue2026ancoder},
+and the two papers in the pool that treat length as a decoding variable rather than a
+hyperparameter probe up to 128 tokens on HumanEval-Infilling and 256 on McEval
+\citep{cheng2026lengthreg} or infill inside a 1,024-slot canvas on one CodeParrot Python
+split with surface metrics only \citep{zhang2025ddot}. Against that, repository patches run
+to a hundred lines or more across several files \citep{deng2025swebenchpro}. The repository
+that must be read is several orders beyond it: one benchmark's repositories average 993.6
+files and 128,126 lines, with medians of 335 and 66,069 \citep{xiang2026rustswebench}, and
+SWE-bench averages 438,000 non-test lines \citep{jimenez2024swebench}. The first gap is a
+decoding problem and the second a context problem, and only the first is addressed by a
+larger canvas. This separation is our framing rather than a result from any paper. A
+block-structured decoder chains fixed-size blocks and so is not bounded by one canvas: over
+500 OpenWebText samples, a 110M-parameter model trained at 1,024 tokens with block size 16
+emits a median of 798 tokens, below its own training context, with a single longest sample
+of 9,982 \citep{arriola2025block}. That is natural text from a small model, so it shows the
+block mechanism removes the hard length ceiling, not that repository-scale output is within
+reach.
+
+Extending the context is the obvious remedy, and its price is now partly measured.
+Tables~\ref{tab:12_3_diffusion_cost} and~\ref{tab:12_3_diffusion_cost-p2} collect every cost
+measurement we found for long-context diffusion decoding, with the conditions each number
+holds under. Three things follow from reading them as a whole. First, the price is real and
+structural rather than an implementation defect: naive diffusion decoding recomputes over the
+whole sequence at every step, so latency grows with generation length where autoregressive
+latency does not, and blockwise decoding with caching removes that dependence at the cost of
+making the model's throughput plateau earlier under batching, because bidirectional attention
+keeps the cache for the entire sequence resident \citep{kim2025beyond}. Second, the
+accelerations reported against it are early work rather than settled engineering: they are
+measured on single GPUs at batch size one against the authors' own unoptimised baselines
+\citep{hu2025flashdlm}, and a sparse-attention rule carried over from autoregressive decoders
+loses about 30 percent of the dense score at a fixed key-value budget, 31.54 against 44.86 on
+the LongBench average over five datasets at a per-query budget of 128 with Trado-8B-Instruct
+and no repeated runs, because each query in a block selects its own positions and the union
+inflates the traffic the method was meant to reduce \citep{xi2026losa}. Third, and most
+important for this subsection, none of it is at repository scale; the ceilings on context
+length, output length and code workload are stated in the caption of
+Table~\ref{tab:12_3_diffusion_cost} and are not repeated here. The one row that uses a code
+benchmark supplies the only code-specific fact this line of work offers, and it is a
+difference in where two tasks fall apart rather than a difference between collapse and
+graceful decay. With LLaDA-8B-Instruct under dual caching at block size 32 and generation
+length 128, halving the nominal denoising budget from 128 to 64 steps costs HumanEval pass@1
+28 percent relative, 0.323 to 0.232, against 5 percent for GSM8K exact match, 0.755 to 0.719;
+by 16 steps HumanEval is at 0.049 and at 4 steps it is zero, while GSM8K still holds 0.360 at
+16 steps before falling to 0.069 at 4, a 91 percent loss of its own value
+\citep{kim2025beyond}. The conditions are thin: one model, one appendix column, no
+autoregressive comparison at any step count, and no repeated runs. The direction still matters, because it cuts against the obvious way to pay for a long
+canvas, which is to take fewer steps. Papers that claim long context and are aimed at
+deployment do not price it at all; one trained at a 262,144-token context reports no
+latency, throughput or memory figure at any length \citep{cao2026qwen3coder}, and the same
+silence covers the perplexity-based long-context claims of general code models
+\citep{li2023starcoder, hui2024qwen25coder}.
+
+More context also fails to buy accuracy as reliably as the framing suggests. Raising the
+retrieval budget in SWE-bench from 13k to 50k tokens raises oracle-file recall from 29.58 to
+51.06 percent while the resolve rate falls, reaching 0.00 percent for both SWE-Llama sizes
+\citep{jimenez2024swebench}. On RepoBench, StarCoder and Codex both decline as context length
+grows for Java, though the same paper's appendix reverses its headline retrieval finding for
+StarCoder \citep{liu2024repobench}. Capacity for a long window is also not capability over
+it: on a synthetic probe that hides a function returning a scalar inside a large body of
+Python and asks the model to complete an assertion on its value, Code Llama at 7B to 70B
+retrieves reliably at its 16,384-token training length and degrades beyond it, the 7B model
+failing when the function sits at the start of the context, while perplexity on source files
+above 50\,kB stays stable out to 100,000 tokens; the per-position accuracies appear only in a
+figure, so the stable-perplexity claim and the task-level claim are not the same claim
+\citep{roziere2023codellama}. Restricting what the model sees can help
+outright: a 100-line file viewer resolves 18.0 percent of SWE-bench Lite instances against
+12.7 percent for a full-file viewer, and the 18.0 configuration is the paper's only repeated
+one, at 17.94 plus or minus 0.49 over six runs, so the gap is outside its measured noise
+\citep{yang2024sweagent}. Element-level localisation is more accurate from class and function
+skeletons than from complete files, 58.33 against 53.67 percent
+\citep{xia2024agentless}. Read across the whole pool, however, the pattern is not the
+general failure those results alone suggest. Extending an agent from 32k to
+128k tokens moves pass@1 from 25.8 to 27.1 percent with pass@10 non-monotonic, which is a
+small gain rather than a loss, and the authors warn that longer context increases the risk of
+the agent looping \citep{badertdinov2026swerebenchv2}. Extending a 72B agent's training and
+inference context from 65k to 131k raises SWE-bench Verified pass@1 from 35.7 to 39.0 with a
+standard error near 0.5 over 10 runs, while lowering it on one decontaminated SWE-rebench
+split and leaving the other flat within error; six variables change between the two stages,
+so the context extension is not attributable \citep{golubev2025training}. In a collaborative
+setting, giving the helper model the full interaction history rather than the last five
+messages is worth 33.4 against 29.4 percent resolved, larger than that paper's entire
+reinforcement-learning gain \citep{kon2026sweprotege}. The defensible statement is therefore
+narrow: adding context helps only when it adds evidence the model needs, the
+observed gains are small and benchmark-dependent, and the retrieval budget is not separable
+from retrieval quality in any of these papers.
+
+The first object, cross-file dependencies, is the only one where the pool measures failure
+rather than only describing mechanisms, and the measurements agree.
+Tables~\ref{tab:12_3_four_objects} and~\ref{tab:12_3_four_objects-p2} list six mechanism
+families, and Tables~\ref{tab:12_3_repo_scale} to~\ref{tab:12_3_repo_scale-p4} show which
+paper uses which: lexical or embedding retrieval into the prompt, dependency-order packing
+applied at training time rather than at inference \citep{guo2024deepseekcoder}, and
+agent-issued shell exploration with no index at all \citep{yang2024sweagent,
+wang2024openhands}. Prompt retrieval, the family with the most entries, has a measured
+ceiling. Comparing BM25, UniXcoder and OpenAI embedding retrieval under one configuration,
+top five 10-line chunks capped at 512 tokens with StarCoder-15.5B and CodeGen25-7B, the best
+retriever still reaches under 20 exact match in all four languages, and moving to an
+oracle-query variant flips 327 correct completions to incorrect while flipping 468 the other
+way, so the mechanism churns as much as it gains, with no variance reported on any cell
+\citep{ding2023crosscodeeval}. Where iterating the retrieval is reported to help, almost the
+whole gain belongs to the first, non-iterative pass: on line completion with GPT-3.5-Turbo,
+in-file prompting gives 40.56 exact match and one round of retrieval 55.31, while a second
+round adds about 1.5 points and its own churn table shows 40 previously correct predictions
+lost against 258 gained \citep{zhang2023repocoder}. What the tables cannot show is that the
+choice among the families is almost never ablated against a matched alternative, so they
+should not be read as a ranking; the two surveys of this literature in our pool describe the
+families without resolving the comparison either \citep{liu2024llmagents, he2024llmbased}. The
+failure signal is file count. Fewer than 10 percent of
+instances are resolved when the reference patch spans three or more files, none when it spans
+seven or more, against roughly 48 percent for single-file patches under five changed lines
+\citep{zhang2025swebenchlive}. Resolve rate is stable for single-file problems and declines
+sharply past three files, though the buckets above ten files hold only 20 to 30 examples
+\citep{deng2025swebenchpro}. Across seven languages the resolved rate again falls as the
+number of modified files grows, approaching zero above ten files, reported qualitatively with
+no per-bucket figures \citep{zan2025multiswebench}. Those three are the benchmarks in our pool
+that report resolve rate broken down by file count, and reading them together is our
+contribution rather than a claim any of them makes: each states the decline for its own set,
+and none compares the file-count axis against repository size. Two further results have a
+different shape and are worth keeping separate. A repair agent fixes 3 multi-file bugs out of
+835 in Defects4J and 0 of 17 in GitBug-Java \citep{bouzenia2024repairagent}. Human patches
+touch 9.8 files on average while agent patches touch between 1.06 and 4.02
+\citep{xiang2026rustswebench}, which shows agents avoiding multi-file edits rather than
+failing at them, and the two readings are not separated by any paper. All of these resolve
+rates are upper bounds; Section~\ref{sec:evaluation} gives the two audits and the
+benchmark-mutation study that establish this \citep{aleithan2024swebench, yu2025utboost,
+garg2025savingswebench}. None of those corrections changes the shape of the file-count
+comparison, which is relative and within a single benchmark. Two caveats do. Several
+benchmarks cap or concentrate on small file counts by design, at three modified files
+\citep{badertdinov2025swerebench} or two files in the edit stage
+\citep{gautam2024supercoder}, so the multi-file cliff is measured on thin tails. And file
+count is not cleanly separable from output size: one benchmark reports resolve rate
+collapsing once fix patches exceed 600 tokens, and reports an unquantified context-overflow
+failure on TypeScript where the extracted repository structure exceeds the model's window
+\citep{zan2025multiswebench}.
+
+What the repository-scale literature has optimised, then, is the cost and supervision of
+long trajectories rather than the representation of the repository. Reinforcement learning on
+software evolution supplies reward signal from human patches with whole files concatenated
+after file-level localisation and no truncation policy for files that overflow the 16k
+training context \citep{wei2025swerl}; training long-context multi-turn agents supplies a
+turn penalty and positional interpolation but keeps the entire action-observation history in
+context with no summarisation \citep{golubev2025training}; expert-collaboration training cuts
+mean steps per task from about 60 to about 20 and total tokens by roughly 40 percent without
+losing accuracy, which shows trajectory length is a trainable property rather than a fixed
+cost of the task \citep{kon2026sweprotege}; and further work in this family varies data
+source, environment reward, or sample budget rather than context structure
+\citep{da2025agentrlvr, zhao2026scaleswe, kim2026scaling, sutawika2026codescout}, and the
+benchmarks in this family extend the task format to new platforms and new task shapes without
+changing what the model is shown \citep{tian2026swebenchmobile, kumarappan2026devbench,
+qian2024chatdev}. Where
+structure is supplied, it is a compression of the repository rather than a representation of
+it: search over the project abstract syntax tree with class queries deliberately returning
+signatures only \citep{zhang2024autocoderover}, a static knowledge graph with three entity
+and seven relation types queried by fourteen tools \citep{zhang2026sgagent}, or a fixed
+pipeline with no model-directed control flow \citep{xia2024agentless}. Two of these three
+report that most of their headline gain comes from elsewhere. Removing the graph costs 51.3
+to 44.0 percent resolved on SWE-bench Lite, but greedy single-sample decoding scores only
+37.7 against the 51.3 headline, so the majority of the gain is sampling and test-based
+re-ranking rather than the graph \citep{zhang2026sgagent}; and the matched single-attempt
+comparison between AST search and shell exploration is 19.00 against 18.00 percent on Lite,
+57 instances against 54 out of 300 with no significance test, and inverts on the full
+benchmark at 12.42 against 12.47 \citep{zhang2024autocoderover}. These are partially
+comparable at best, since scaffold, backbone model and sample budget differ. One benchmark
+localises the failure inside the trajectory rather than at the patch: recall against a
+reference reasoning trace falls from 0.746--0.890 at the level of files, to 0.607--0.751 at
+tasks, to 0.340--0.445 at steps, while goal comprehension saturates near 9.2--9.6 out of 10,
+and its own added localisation stage caused regressions on previously solved cases because
+the agent became stuck in long-text interaction \citep{liu2026racebench}. Another quantifies
+the raw cross-file material available without using it: per-item context reaches about 1.48M
+tokens and no result is stratified by context length \citep{yang2024execrepobench}. For a
+diffusion decoder the useful reading of this paragraph is that the entire agentic apparatus
+is a way of not representing the repository, and it is built on the assumption that context
+is consumed as a prefix and extended turn by turn. None of it transfers unchanged to a
+decoder that fills a canvas.
+
+The second object, build systems, is where the pool holds the most unused material, because
+several benchmarks ask for a whole buildable artefact rather than a patch. Arranging them by
+what each one withholds from the model is our arrangement rather than any paper's, and it
+orders them almost perfectly by difficulty. Where the source is present and only the
+implementations are emptied, with a specification and the test suite supplied and cross-file
+context given as an import-graph topological order that carries the contents of imported
+modules and nothing else, the best reported result over 54 Python libraries is 15.25 percent
+of unit tests passing, on single runs whose per-model dollar cost differs by nearly an order
+of magnitude, so the ranking is not iso-cost \citep{zhao2024commit0}. Where the source is
+withheld but a machine-readable interface remains, a reimplementation in another language from
+API specifications plus four white-box tests judged by strict output equality, the best system
+reaches 54.70 percent, with a bootstrap standard deviation of 2.55 taken over benchmark items
+rather than over runs, and roughly 40 percent of executable generated code fails to reproduce
+the source's deterministic output \citep{zhang2026repozero}. Where the only input is prose, one
+natural-language specification of about 18,800 tokens into an empty workspace, the best test
+pass rate is 40.2 percent, rising to 59.4 percent when the evaluation tests are shown, at about
+180 turns and about 90,000 tokens of accumulated history per task and with marginal returns
+beyond about 200 rounds \citep{ding2025nl2repobench}. And where both the source and its
+documentation are withheld, leaving a compiled binary plus usage documentation, the result is
+0.0 percent fully resolved for all nine evaluated models over 1,800 runs, at a median test pass
+rate of 32 percent, on instances with a median of 8,635 code lines, 50 code files and 10 runtime
+dependencies \citep{yang2026programbench}. All four are preprints or industry technical
+reports, all four are single-run, and none reports decoding settings in a comparable form, so
+the ladder orders them only in the loose sense that each withholds more than the one before it;
+what they establish jointly is that whole-artefact generation is measurable and currently far
+from solved. The dependency resolution these tasks
+depend on is handled outside the model, by agents that construct build-and-test environments:
+one pipeline builds 807,693 executable environments over 52,960 repositories and lifts build
+success from 82.6 to 94 percent on held-out pull requests through self-verification
+\citep{chen2026sweuniverse}; another retrieves and patches a similar historical environment
+instead of rebuilding, reporting 38.4 against 29.8 percent fail-to-pass at 43 percent less
+wall clock, with no token or dollar accounting, on a benchmark authored by the same group
+\citep{guo2026menvagent}; a third pairs a live benchmark with a dependency time-machine
+\citep{zhang2025swebenchlive}. No paper in the pool reports build success as a rate separable
+from its test pass rate, and the one benchmark that defines a non-executable-code failure mode
+shows that breakdown only in a figure \citep{zhang2026repozero}, while another makes a
+successful build a graded precondition of any non-zero score rather than a reported quantity
+\citep{yang2026programbench}; none measures version constraints or transitive resolution at
+all. Our reading of the four objects is that this one, and not cross-file code
+completion, is where non-autoregressive decoding has its most specific argument to make, and
+the argument is a hypothesis rather than a result: a manifest, a lockfile and the source that
+imports from them are mutually constrained, in the sense that a name or version chosen in one
+of them fixes what is admissible in the other two, so they are exactly the kind of artefact
+where deciding several positions in one pass has something to offer over deciding them in
+sequence. The pool's own mechanism evidence cuts the other way and has to travel with the
+hypothesis. The one decoding rule that estimates dependence between masked positions unmasks
+together only the positions it judges weakly dependent, which is a refusal to commit mutually
+constrained positions in one pass \citep{ringel2026demask}; the cost of verifying a parallel
+block against the sequential distribution grows at least exponentially in the total
+correlation of the block, which is the formal measure of the mutual constraint invoked here
+\citep{zhang2026order}; and the one measured failure of parallel commitment in the pool falls
+on the most constrained position of a dependency chain \citep{kim2026confidence}. Mutual
+constraint is therefore as plausibly the reason parallel commitment fails on this artefact as
+the reason it would help, and only a measurement separates the two. That measurement requires
+no new benchmark: generate manifest,
+lockfile and importing source for a fixed set of small projects under a masked decoder and
+under the same backbone decoding left to right, at matched forward passes, and report how
+often the three agree and the project builds. No paper in the pool has run it.
+
+The third object, APIs and package dependencies, is where the parallel-decoding question
+becomes sharpest, because an identifier or import that a decoder emits must resolve in a
+dependency graph the decoder cannot see. That failure is measured at scale and it is not
+rare. Across 576,000 generated samples from 16 models, 19.7 percent of extracted package
+references name a package absent from a PyPI and npm snapshot taken on 10 January 2024, with
+commercial models averaging at least 5.2 percent and open models 21.7
+\citep{spracklen2024package}. A study using a stricter definition, in which a package counts
+as hallucinated if it is unregistered, registered after the model's knowledge cutoff, or
+registered fewer than 90 days before the model's release, reports per-language means of 14.73
+percent for JavaScript, 23.14 for Python and 24.74 for Rust, with the spread taken across
+models rather than across runs, and finds code-specialised models hallucinating more than
+general ones on Python, 30.22 against 14.64 percent \citep{krishna2025importing}. An
+independent Rust study reports 20.23 percent over 48,494 extracted crate references from
+16,764 snippets, with no correlation to parameter count or to temperature, and 45.47 percent
+of the errors being standard-library module names written as if they were external crates
+\citep{zheng2026crates}. These three are not directly comparable, since the registries,
+snapshot dates, extraction heuristics and hallucination definitions all differ; what makes
+them usable together is that two of the three measure stability and find the error is a stable
+prior rather than sampling noise. One reports 43 percent of hallucinated names recurring in all
+of 10 repeated queries \citep{spracklen2024package}, and the other reports no effect of
+temperature across five settings and none of parameter count across a 64-fold range, at
+$F(1,4)=0.014$ and $p=0.912$ for size \citep{zheng2026crates}. The third runs five repetitions
+per configuration but reports no across-run statistic, its standard deviations being taken
+across models within a language \citep{krishna2025importing}. Function-level
+hallucination taxonomies place this failure among others without measuring dependency
+resolution \citep{liu2024hallucinations}. Two mechanisms in the pool act on it, and both are
+prefix-shaped. Decode-time enforcement makes an invalid package name unreachable by masking
+logits against a character-level automaton over 706,618 valid names, driving the hallucination
+rate to zero on five models with HumanEval pass@1 unchanged and generation time multiplied by
+1.07 to 1.28; the automaton is advanced by sequential token consumption, so the guarantee
+depends on tokens arriving in order and on a prefix being final once emitted
+\citep{liu2026packmonitor}. Compiler-in-the-loop repair supplies no repository representation
+beyond a 50-line window around each location the compiler names, and still fixes 846 of 925
+individual errors and 134 of 182 real commits from the top 100 crates with GPT-4 at five
+completions per prompt, single runs, at about 10 model round trips and USD 1.20 per commit;
+its scope excludes edits to the manifest, and its own qualitative analysis confirms failure
+exactly there, when the model needs a crate the tool cannot legally add
+\citep{deligiannis2025rustassistant}. The design consequence for diffusion is a hypothesis
+and must be read as one. A non-autoregressive decoder commits identifiers in parallel and out
+of order, so prefix-constrained enforcement of the kind above does not transfer, and the
+number of positions that must agree with an unseen dependency graph is decided in fewer,
+larger commitments, under any sampler that commits more than one position per pass; at the
+sequential limit the two decoders differ in order alone. That argument says the problem is
+harder for such a decoder, not easier.
+The opposite argument also exists and is equally untested: a remasking rule can revise a
+committed import once a later position contradicts it, which is a repair capability an
+autoregressive decoder does not have. Section~\ref{sec:infilling} describes the editing
+machinery such a repair would use, and Section~\ref{sec:planning} reports that no paper
+measures whether that revision repairs an error rather than churning over a token that was
+already correct. Neither direction has been measured, on any
+benchmark, by any paper in the pool. Between single-function benchmarks and repository
+benchmarks there is a middle tier that exercises library and API use without a repository
+\citep{zhuo2024bigcodebench, cheng2024fullstack, li2023bird, yang2023intercode}, and it has
+no diffusion result either, which is where a first measurement would be cheapest.
+
+The fourth object, repositories that change, is the one where the training corpus itself is
+the failure. One benchmark is built for it: 588 executable single-function Rust tasks mined
+from releases 1.71.0 to 1.84.0, reporting 72.2 against 54.6 percent on stable against
+evolving APIs, and 70.9 against 41.4 percent before and after the reported knowledge cutoff
+when API details are supplied in the prompt, at temperature 0.7 with single-sample pass@1 and
+no repeated runs \citep{liang2025rustevo}. The comparison is correlational: the before-cutoff
+and after-cutoff groups contain different APIs with different change-type mixes, and since
+behavioural changes score 38.0 against 65.8 percent for stabilisations, composition alone
+could move the average by tens of points. The failure also runs the other way. Injecting a
+procedural document that encodes a superseded API version lowers the pass rate on three of 49
+tasks by 9.1 to 10.0 points, and the traced case is precise: without the document the agent
+reasons to the current API version, and with it copies the older version verbatim, then
+fabricates a field while reconciling the template \citep{han2026sweskillsbench}. That paper
+is a preprint that describes itself as work in progress, runs one agent configuration, and
+does not state runs per condition, so the mechanism is better evidenced than the magnitude.
+Measurement conventions matter here more than usual: scoring a real but post-cutoff package
+as a hallucination is the correct convention for this question and is not the common one
+\citep{krishna2025importing}. Against this, the standard practice removes the axis by
+construction. Benchmarks pin a commit \citep{jimenez2024swebench, han2026sweskillsbench},
+and one live benchmark reports a large gap against its frozen counterpart under a fixed agent
+and model, which Section~\ref{sec:evaluation} reports with its numbers and does not attribute
+to contamination \citep{zhang2025swebenchlive}; the one refreshed benchmark that runs seeded
+repeats finds almost no decline across its time slices \citep{badertdinov2025swerebench}, so
+refreshing bounds the problem rather than demonstrating it. Only one model in the pool conditions on a repository's own
+history: a 220M encoder-decoder that reads the codebase-wide stream of every change since the
+last commit plus a static-analysis signature document, with 16.4K tokens of reference
+capacity covering 88.8 percent of test instances untruncated, reaching 60.4 percent exact
+match against 39.5 for a zero-shot 175B baseline given 4K of context and asked for
+fill-in-the-middle completion, which is a different task formulation, and losing 16 points,
+42.1 to 26.1, when the change stream is removed in an ablation run on the validation split at
+half the training steps \citep{wei2024coeditor}. Neither pair is a like-for-like model
+comparison: the 220M model is fine-tuned on 217K commits from the test distribution while every
+baseline is zero-shot, and the user must select the edit region by hand. It is not comparable
+with the agent numbers above either, because the task, the unit of generation and the metric
+all differ. One planner is built around propagating a change to its
+dependents and reports zero missed and zero spurious blocks on its largest repository, 168
+files and 16,476 lines, against a build-repair baseline that misses 101 of 438
+\citep{bairi2023codeplan}, on six repositories, two of them proprietary, with no cost
+measurement of any kind. For diffusion the honest statement is that any-order generation has
+no bearing on staleness: a masked diffusion model's parametric prior is exactly as old as an
+autoregressive one's, and nothing about a remasking rule makes new evidence arrive. The
+narrow place where the decoder could matter is revision after the fact, and it is untested.
+
+Stated for design rather than as a score report, the open problem is coordination under a
+dependency structure the decoder does not observe, and it is not the same problem as canvas
+size. Canvas size and file count co-vary, and only file count is well measured, which is the
+weakest step in this argument; every file-count result comes from an autoregressive system,
+so applying it to a diffusion decoder is an assumption. Three directions follow, and they are
+ordered by what they would cost to attempt. Report forward passes per generated sequence and
+peak memory alongside accuracy, as Section~\ref{sec:evaluation} recommends for evaluation
+generally, so that the cost of denoising over a long canvas becomes visible; only one paper in
+the pool normalises cost per generated token rather than per sequence or per nominal step, which
+it calls forward calls, with medians of 3.43 to 4.63 across three backbones and a maximum of
+32.83 on the backbone whose median is 3.43, so the tail is roughly ten times the median and no
+wall-clock latency is reported anywhere in that paper \citep{cheng2026lengthreg}. Evaluate a diffusion
+system on an existing repository-level benchmark even where the absolute score will be poor.
+No such measurement exists, a poor score would be more informative than the current absence
+of any number, and the cheapest entry points are the middle-tier API benchmarks and the
+compiler-in-the-loop repair setting, where the context a system must handle is a 50-line
+window rather than a repository \citep{deligiannis2025rustassistant}. And design a
+conditioning mechanism that supplies cross-file structure to a decoder that does not consume
+its input as a prefix, together with an enforcement mechanism that does not assume a final
+prefix \citep{liu2026packmonitor}. Whether bidirectional attention helps propagate a change
+across files is untested, and Section~\ref{sec:planning} gives the reasons to treat it as a
+hypothesis rather than an expectation: the few papers that measure realised generation order do
+not support the planning account, one diffusion system reports gains while removing
+bidirectionality entirely \citep{ma2026fluid}, and autoregressive models reordered at
+training time obtain infilling without any diffusion machinery \citep{fried2023incoder,
+bavarian2022efficient}. That result bears on this subsection in a way worth stating, because it
+cuts both of our hypotheses down at once. If realised commitment order is largely left to right
+even under an any-order sampler, which Section~\ref{sec:planning} reports for the one code
+diffusion model where it has been measured directly and which the one measurement on a
+full-sequence masked model contradicts, then the risk we describe above, that parallel out-of-order commitment makes
+an unresolved identifier worse, is smaller than it looks, and so is the opportunity, that
+several mutually constrained positions get decided together. The multi-file case is the one
+setting in which either has never been tested, and an order statistic measured while generating
+across files, rather than within one function, is what would separate them.
+
+What is supported is narrow, and firm only within its evidence, which is three preprints or
+technical reports: repository-scale failure tracks the number of files an
+edit must touch rather than the size of the repository, on the three benchmarks that report
+resolve rate broken down by file count and with all reported resolve rates read as upper
+bounds; the cost of a long canvas under an iterative decoder is real, structural and measured
+only on text, and it is readable as a cost at all only in the forward-pass accounting
+Section~\ref{sec:evaluation} sets out; and none of the 16 diffusion papers here has been
+evaluated on any of the four objects this subsection asks about. The first and third of those
+are counts over our own extraction, bounded as Section~\ref{sec:methodology} bounds them, and
+neither is stated by any paper or existing survey in the pool. What is uncertain is everything
+about the transfer. Every mechanism and every failure curve here comes from a left-to-right
+decoder, so both the pessimistic reading, that parallel out-of-order commitment makes
+unresolved identifiers worse, and the optimistic one, that remasking allows repair an
+autoregressive decoder cannot perform, are hypotheses with no measurement on either side.
+Section~\ref{sec:synthesis} should therefore treat the absence of any repository-scale
+diffusion number as the first thing to fix rather than as a gap to describe, and should treat
+build and manifest consistency, not cross-file code completion, as the setting where
+non-autoregressive decoding has its most specific argument to make; the buildability
+measurement described above is the one experiment that would move that argument out of the
+hypothesis column, and it should be stated as an open problem with its protocol rather than as
+a direction. Section~\ref{sec:conclusion} can then carry the repository-scale entry of the
+research agenda as a measurement request rather than as an aspiration.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.6cm}p{2.8cm}p{1.5cm}p{3.2cm}p{1.5cm}p{1.7cm}}
+\toprule
+Benchmark or system & Repository scale & Unit generated & Context mechanism & Results split by file count or patch size & Repeated runs or variance \\
+\midrule
+\multicolumn{6}{l}{\emph{Benchmarks}} \\
+\midrule
+SWE-bench \citep{jimenez2024swebench} & 12 repositories; 3,010 non-test files and 438K non-test lines on average; gold patch 1.7 files, 32.8 lines & Patch & BM25 over whole files at 13k, 27k or 50k tokens, or oracle files & No & No \\
+SWE-bench Verified \citep{chowdhury2024swebenchverified} & n/r & Patch & Supplied by whichever scaffold is run; 500 human-filtered instances & No & No \\
+SWE-bench-Live \citep{zhang2025swebenchlive} & 93 repositories; 85k lines and 423 files on average; gold patch 3.3 files, 102.6 lines & Patch & Agent shell exploration; Agentless localisation for one arm & Yes & No \\
+SWE-Bench Pro \citep{deng2025swebenchpro} & n/r; reference solution 4.1 files and 107.4 lines on average & Patch & Agent shell exploration under a 50-turn cap; optional human-written signature list & Yes & No \\
+Rust-SWE-bench \citep{xiang2026rustswebench} & 993.6 files mean, 335 median, 15,036 max; 128,126 lines mean, 753,715 max; gold patch 9.8 files, 139.9 lines & Patch & Agent shell exploration; RustForger adds cross-project runtime tracing & No & No \\
+Multi-SWE-bench \citep{zan2025multiswebench} & n/r & Patch & Agent shell exploration; MagentLess uses a pruned file tree with Tree-sitter extraction & Yes & No \\
+SWE-rebench \citep{badertdinov2025swerebench} & 294 tasks over 169 repositories; tasks capped at 3 modified files; size n/r & Patch & Agent shell exploration, no index & No & Yes \\
+SWE-rebench V2 \citep{badertdinov2026swerebenchv2} & 300 tasks, 5 languages; median 3 modified files, 9 at the 90th percentile; size n/r & Patch & Agent shell exploration, no index & No & Yes \\
+\bottomrule
+\end{tabular}
+\caption{Repository-scale evidence in the papers we read for this subsection. The table supports one comparison: what each benchmark or system actually places in front of the model when the task spans more than one file, and how much of the repository it is willing to describe. Read the columns together, because the first two are frequently empty at once: a paper that does not report repository size also tends not to report which files its context mechanism admitted. ``n/r'' means the paper does not report the value, not that the value does not apply; ``--'' would mark the latter and does not occur here. The ``results split'' column asks only whether the paper reports an outcome broken down by the number of files edited or the size of the patch, not whether such a breakdown would be favourable. ``Partial'' in the last column marks papers that repeat one configuration and no other: RepoBench averages only its random-retrieval baseline over 100 runs, and SWE-agent repeats only its best SWE-bench Lite configuration, six times. ``Yes'' in that column covers dispersion of any kind and is not uniform in meaning: SWE-rebench reports the standard error over 5 seeded runs, SWE-rebench V2 reports a standard error and a 95 percent interval in an appendix only, Long-context SWE RL reports the standard error over 10 runs for Pass@1 and nothing for Pass@10, and Agent-RLVR reports standard deviations without stating a seed count. Resolution rates from any SWE-bench-derived benchmark in this table should be read as upper bounds, for the reasons given in the text. No row of this table describes a diffusion or otherwise non-autoregressive system, because none of the 16 diffusion papers read for this subsection is evaluated at this scale. This float carries rows 1 to 8 of 30; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:12_3_repo_scale}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.6cm}p{2.8cm}p{1.5cm}p{3.2cm}p{1.5cm}p{1.7cm}}
+\toprule
+Benchmark or system & Repository scale & Unit generated & Context mechanism & Results split by file count or patch size & Repeated runs or variance \\
+\midrule
+RACE-Bench \citep{liu2026racebench} & n/r; same 12 repositories as SWE-bench & Patch & None supplied; the agent uses its own file search, static analysis and test execution & No & No \\
+ExecRepoBench \citep{yang2024execrepobench} & 50 repositories; files 15 / 790 / 113 min / max / median; per-item context up to about 1.48M tokens & Code span (fill in the middle) & Other files of the repository sorted by an unspecified relevance score, truncated to the model's window & No & No \\
+CrossCodeEval \citep{ding2023crosscodeeval} & Repositories filtered to 10--50 source files and under 1\,MB & Line or statement & BM25 or embedding retrieval over 10-line chunks, top 5, capped at 512 BPE tokens & No & No \\
+RepoBench \citep{liu2024repobench} & Candidate pools of 44,028 and 139,406 tokens; prompts capped at 6,400 tokens & Next line & Jaccard or edit-similarity retrieval; UniXcoder and CodeBERT embedding retrieval & No & Partial \\
+Commit0 \citep{zhao2024commit0} & 54 libraries; mostly under 50 source files, some above 100; public functions median about 100, max above 1,300 & Whole source module & Import graph: modules in topological order, content of imported modules only; BM25 over the specification & No & No \\
+RepoZero \citep{zhang2026repozero} & n/r; no line, file or module counts reported & Whole repository, in another language & None: API specifications and four white-box tests only, source withheld & No & No \\
+NL2Repo-Bench \citep{ding2025nl2repobench} & Reference repositories 300--120,000 lines; per-repository file counts n/r & Whole library & One natural-language specification of about 18,800 tokens; no index, no retrieval & No & No \\
+SWE-Skills-Bench \citep{han2026sweskillsbench} & n/r & Patch meeting a written requirement & Agent explores the container; a markdown skill document is injected whole; the requirement names the files to touch & No & No \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:12_3_repo_scale}: rows 9 to 16 of 30. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:12_3_repo_scale-p2}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.6cm}p{2.8cm}p{1.5cm}p{3.2cm}p{1.5cm}p{1.7cm}}
+\toprule
+Benchmark or system & Repository scale & Unit generated & Context mechanism & Results split by file count or patch size & Repeated runs or variance \\
+\midrule
+\midrule
+\multicolumn{6}{l}{\emph{Systems}} \\
+\midrule
+SWE-agent \citep{yang2024sweagent} & n/r & Patch & Shell and viewer commands; 100-line file viewer, last 5 observations, 50 search results & No & Partial \\
+OpenHands \citep{wang2024openhands} & n/r & Patch & Append-only event stream of shell and editor actions; no index & No & No \\
+AutoCodeRover \citep{zhang2024autocoderover} & n/r & Patch & Seven search APIs over the project AST; class search returns signatures only & No & No \\
+Agentless \citep{xia2024agentless} & n/r & Search-and-replace edit & File tree of paths, embedding retrieval over 512-token chunks, class and function skeletons, a 10-line repair window & No & No \\
+Coeditor \citep{wei2024coeditor} & n/r; 16.4K tokens of reference capacity; previous changes median 1,625 and max 16.4K tokens & Edit to a user-selected region & Codebase-wide diff of uncommitted changes plus a static-analysis signature document, as reference blocks & No & No \\
+RepairAgent \citep{bouzenia2024repairagent} & n/r & Patch & Keyword search and name-based extraction; no index, no graph & Yes & No \\
+SuperCoder2.0 \citep{gautam2024supercoder} & n/r & Patch & Method-level embedding store plus a file-level schematic map; edit stage capped at 2 files & No & No \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:12_3_repo_scale}: rows 17 to 23 of 30. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:12_3_repo_scale-p3}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.6cm}p{2.8cm}p{1.5cm}p{3.2cm}p{1.5cm}p{1.7cm}}
+\toprule
+Benchmark or system & Repository scale & Unit generated & Context mechanism & Results split by file count or patch size & Repeated runs or variance \\
+\midrule
+RustAssistant \citep{deligiannis2025rustassistant} & n/r; 182 commits from the top 100 crates.io crates & Line-range replacement & A 50-line window around each location the compiler names; Cargo.toml is never edited & No & No \\
+SWE-RL \citep{wei2025swerl} & n/r; 16k-token training context & Patch & Whole file contents concatenated after file-level localisation & No & No \\
+Long-context SWE RL \citep{golubev2025training} & n/r; training tasks capped at 7 files and 500 changed lines; context 65k then 131k tokens & Patch & Agent shell exploration; the whole action-observation history is kept in context & No & Yes \\
+Agent-RLVR \citep{da2025agentrlvr} & n/r & Patch & Agentless-derived localisation over a full container snapshot; no retriever, no graph & No & Yes \\
+ScaleSWE \citep{zhao2026scaleswe} & n/r; per-instance patch median 3 modified files and 43 added lines & Patch & Agent shell exploration, no index & No & No \\
+SGAgent \citep{zhang2026sgagent} & n/r & Patch & Static knowledge graph with 3 entity and 7 relation types, queried by 14 tools; history summarised above an unreported threshold & No & No \\
+SWE-Prot\'eg\'e \citep{kon2026sweprotege} & n/r; expert input 8,885 / 20,716 / 43,031 tokens median / p95 / max; about $3\times10^{5}$ tokens per task & Patch & Shell exploration; only the last 5 observations are kept, except expert guidance, which is never elided & No & No \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:12_3_repo_scale}: rows 24 to 30 of 30. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:12_3_repo_scale-p4}
+
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.1cm}p{3.3cm}p{5.6cm}p{3.0cm}}
+\toprule
+Object & What the question asks & What the pool supplies & Any non-autoregressive or diffusion system \\
+\midrule
+Cross-file dependencies & How to represent identifiers, types and call sites defined in other files, and how to keep one edit consistent across several of them & Six mechanism families, all built for a left-to-right decoder: lexical or embedding retrieval into the prompt \citep{zhang2023repocoder,ding2023crosscodeeval,liu2024repobench}; static analysis or a graph over the project \citep{bairi2023codeplan,zhang2024autocoderover,zhang2026sgagent}; import-order packing \citep{guo2024deepseekcoder,zhao2024commit0}; agent-issued shell exploration with no index \citep{yang2024sweagent,wang2024openhands,golubev2025training}; whole-file or oracle concatenation \citep{jimenez2024swebench,wei2025swerl}; and runtime tracing \citep{xiang2026rustswebench}. Three benchmarks measure where this collapses, and they agree that the file count of the required edit predicts failure better than the size of the repository \citep{zhang2025swebenchlive,deng2025swebenchpro,zan2025multiswebench} & No. None of the 16 diffusion papers in this subsection's relevance set supplies cross-file context of any kind, and all are evaluated at function or file level \citep{singh2023codefusion,nie2025llada,arriola2025block,xie2025dreamcoder,ye2025dream,wu2026dreamon,cheng2026lengthreg,zhang2025ddot,ma2026fluid,gong2025diffullama,ringel2026demask,li2025diffuspec,kim2025beyond,hu2025flashdlm,xi2026losa,xue2026ancoder}; four of them run no code experiment at all \citep{arriola2025block,hu2025flashdlm,xi2026losa,li2025diffuspec} \\
+Build and dependency resolution & How to keep generated code consistent with the manifest, the resolver and the compiler, rather than only with the source files & Package-name existence measured against dated registry snapshots, in Python, JavaScript and Rust \citep{spracklen2024package,krishna2025importing,zheng2026crates}; a decode-time constraint that makes an invalid package name unreachable \citep{liu2026packmonitor}; compiler diagnostics used as the only context channel for repair, with manifest edits placed out of scope \citep{deligiannis2025rustassistant}; and automated construction of build-and-test environments at scale, which is where dependency resolution is actually handled \citep{chen2026sweuniverse,guo2026menvagent,zhang2025swebenchlive}. Nothing in the pool measures version constraints, transitive resolution, or whether a generated project builds & No. The one enforcement mechanism here is defined over a left-to-right prefix and advances a character-level automaton token by token \citep{liu2026packmonitor}, so it does not transfer to a decoder that fills positions out of order. No diffusion counterpart exists \\
+\bottomrule
+\end{tabular}
+\caption{The four objects named in this subsection's question, set against what the literature we read actually supplies. The table supports one comparison: for each object, whether the pool contains a mechanism, a measurement, or neither, and whether any non-autoregressive decoder has been tried. Its caveats are three. First, the third column lists what a paper supplies, not how well it works; several of the mechanisms cited there are never ablated by the papers that introduce them, and the retrieval and shell-exploration families are compared under different scaffolds, budgets and models, so the citations should not be read as a ranking. Second, the last column states an absence, and an absence is bounded by what we retrieved; it is a claim about this pool and not a proof that no such system exists. Third, the four objects are not independent: a manifest edit is a cross-file edit, and an API that moved is a repository that changed, so a paper cited in one row often bears on another. This float carries rows 1 to 2 of 4; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:12_3_four_objects}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.1cm}p{3.3cm}p{5.6cm}p{3.0cm}}
+\toprule
+Object & What the question asks & What the pool supplies & Any non-autoregressive or diffusion system \\
+\midrule
+API and library evolution & How to generate against an interface that changed after the training cutoff, and how to prefer new evidence over memorised interfaces & One benchmark built for this question, at single-function scale: 588 Rust tasks spanning releases 1.71.0 to 1.84.0, with a 17.6-point gap between stable and evolving APIs and a 29.5-point gap across the reported knowledge cutoff when API details are supplied in the prompt, and 23.6 points when they are not \citep{liang2025rustevo}. One traced failure in the other direction, where an in-context document carrying a superseded API version displaces correct parametric knowledge and lowers the pass rate \citep{han2026sweskillsbench}. One measurement study that scores a real but post-cutoff package as a hallucination, which is the right convention for this question \citep{krishna2025importing} & No. Every system measured on these tasks is autoregressive, and no diffusion model in the pool is evaluated on any API-evolution or version-drift task \\
+Repositories that change over time & How to condition on a repository's own history, and how to stay correct as the repository moves & One model that takes edit history as input: a codebase-wide stream of every change since the last commit \citep{wei2024coeditor}. One planner built around propagating a change through dependents \citep{bairi2023codeplan}. Benchmarks that refresh rather than freeze \citep{zhang2025swebenchlive,badertdinov2025swerebench,badertdinov2026swerebenchv2}. Benchmarks that remove the existing repository altogether and ask for it to be written \citep{zhao2024commit0,zhang2026repozero,ding2025nl2repobench}. Against these, the common practice is to pin a commit, which removes the axis by construction \citep{jimenez2024swebench,han2026sweskillsbench} & No. The only system in the pool that conditions on repository history is a 220M autoregressive encoder-decoder \citep{wei2024coeditor}, and it is restricted to a region the user selects by hand \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:12_3_four_objects}: rows 3 to 4 of 4. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:12_3_four_objects-p2}
+
+
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{3.0cm}p{4.5cm}p{5.4cm}p{1.3cm}}
+\toprule
+Measurement & Setting & Result & Code or text \\
+\midrule
+Decoding latency against generation length \citep{kim2025beyond} & LLaDA-8B-Instruct against LLaMA-3-8B-Instruct, batch size 1, one RTX A6000 48\,GB, steps set equal to the generation length, prompt 128 or 2,048 tokens & Latency of the diffusion model rises sharply with generation length because each step recomputes the whole sequence; at a 2,048-token prompt it is already above autoregressive decoding at small generation lengths & Text \\
+Blockwise decoding with approximate key-value caching \citep{kim2025beyond} & Same models, prompt 1,024 tokens, block size 32, 64 or 128, batch size 1, RTX A6000 & Two to three times lower latency than diffusion without caching, and arithmetic intensity becomes a function of block size rather than of generation length; the diffusion model is still slower than the autoregressive one at matched prompt and output lengths while steps scale with output length & Text \\
+Batched throughput \citep{kim2025beyond} & Generation length 128, block size 32, one A100 80\,GB, prompt 128 or 2,048 tokens & Autoregressive throughput scales to batch size 16; diffusion throughput plateaus near batch size 8 and is lower in absolute terms. Blockwise diffusion runs out of memory at smaller batch sizes as the prompt grows, because the cache for the whole sequence must stay resident & Text \\
+Accuracy under reduced sampling steps \citep{kim2025beyond} & LLaDA with dual cache, block size 32, generation length 128, steps reduced from 128 to 4 & HumanEval pass@1 falls 0.323, 0.232, 0.067, 0.049, 0.000 at 128, 64, 32, 16 and 4 steps; GSM8K exact match falls 0.755, 0.719, 0.612, 0.360, 0.069 over the same schedule, so it holds at 16 steps where HumanEval does not and then collapses at 4 & Code and text \\
+End-to-end speedup from a reducing-window cache \citep{hu2025flashdlm} & Dream-v0-Instruct-7B, GSM8K 8-shot, 256 output tokens, batch size 1, one RTX 6000 Ada 48\,GB, wall clock per problem & 48.05\,s falls to 10.87\,s, a factor of 4.42, with accuracy 79.68 to 77.40. On LLaDA-8B-Instruct, 56.89\,s to 9.02\,s, a factor of 6.32, with accuracy 79.30 to 77.18 & Text \\
+\bottomrule
+\end{tabular}
+\caption{Cost measurements for long-context diffusion decoding, as reported. The table supports one comparison: what has actually been measured about the price of a long sequence under an iterative decoder, and under which conditions each number holds, so that no figure is quoted without its setting. The caveats are strong enough that they should travel with any use of this table. None of these measurements involves a repository, a cross-file task, or a code base of any kind; the longest context anywhere in the table is 64K tokens of question-answering text, and the longest output is 1,024 tokens. Only one of the ten rows uses a code benchmark at all, which is why the last column is worth stating: it records the workload the number was obtained on, not a property of the method. Speedups are measured against the authors' own unoptimised baselines, on single GPUs at batch size one unless the setting says otherwise, and are not comparable across rows, because the hardware, the model, the benchmark and the definition of the baseline all differ. Accuracy figures paired with speedups come from single runs; none of the four papers reports seeds, repeated runs or confidence intervals. This float carries rows 1 to 5 of 10; the remaining rows continue in the float or floats that follow, under the same header.}
+\label{tab:12_3_diffusion_cost}
+
+
+\end{table}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{3.0cm}p{4.5cm}p{5.4cm}p{1.3cm}}
+\toprule
+Measurement & Setting & Result & Code or text \\
+\midrule
+End-to-end speedup with autoregressive-guided unmasking \citep{hu2025flashdlm} & Same, plus a Qwen2.5-1.5B-Instruct guider, 1,024 output tokens & 2.70\,s, a factor of 17.80, at accuracy 80.33. The guider adds 4.1\,GB of weights on top of the diffusion model's 14.6\,GB & Text \\
+Prefix-attention latency under sparse attention \citep{xi2026losa} & Trado-8B-Instruct on TriviaQA, 64K context, block size 16, batch size 1, one RTX 5090, prefix attention only & Dense attention 650\,$\mu$s per step, LoSA 177\,$\mu$s (3.67 times), QUEST 228\,$\mu$s (2.85 times). End-to-end latency, throughput and total memory are not reported & Text \\
+Accuracy under a fixed key-value budget \citep{xi2026losa} & Trado-8B-Instruct, LongBench average over five datasets, per-query budget 128 & Dense attention 44.86; QUEST, a sparse-attention rule carried over from autoregressive decoders, 31.54; LoSA 41.97. The carried-over rule loses about 30 percent of the dense score at this budget & Text \\
+Generation length under block diffusion \citep{arriola2025block} & 110M parameters trained at 1,024 tokens on OpenWebText, block size 16, 500 samples & Median 798 tokens and a single longest sample of 9,982, so the hard length ceiling is removed. Forward passes, which the paper calls function evaluations, are equal to the autoregressive baseline at 1,024 and at 2,048 tokens, so the paper's own accounting shows no inference saving & Text \\
+Training-side attention speed \citep{arriola2025block} & Sequence length 1,024, batch size 16, one A5000, block-sparse attention mask & Up to about five times faster than a naive mask and about 15 percent end to end in a forward pass. No inference latency, throughput or memory is measured anywhere in the paper & Text \\
+\bottomrule
+\end{tabular}
+\caption{Continued from Table~\ref{tab:12_3_diffusion_cost}: rows 6 to 10 of 10. The columns, and the meanings of n/r and --, are defined in the caption of that table.}
+\label{tab:12_3_diffusion_cost-p2}
+
+
+\end{table}
+% --- 12.3 end ---
+
 \subsection{Planning, Search, and Test-Time Scaling}
 \assignment{Gayatri Sharma}{Amirkia Rafiei Oskooei, Akib Laam, Hridya Jain}
 How should denoising computation be allocated adaptively, and how does it interact with search and verification?
