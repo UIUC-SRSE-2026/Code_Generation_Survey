@@ -321,6 +321,7 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 \label{sec:verification}
 
 \subsection{Levels of Constraint}
+\label{subsec:verification-levels} 
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 Introduce a hierarchy:
 \begin{enumerate}[leftmargin=*]
@@ -334,26 +335,78 @@ Introduce a hierarchy:
 \end{enumerate}
 
 \subsection{Grammar- and AST-Guided Diffusion}
+\label{subsec:verification-grammar} 
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
 Review structure-aware corruption, tree-based generation, and constrained token selection.
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
+\label{subsec:verification-static}
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
 Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
 
 \subsection{Compiler-, Execution-, and Test-Guided Generation}
+\label{subsec:verification-execution}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
-Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
+
+Compilers, execution engines, and test suites differ from the constraint families of
+Sections~\ref{subsec:verification-grammar} and~\ref{subsec:verification-static} in one
+respect that governs how they can be used. A grammar can be advanced one symbol at a time,
+and a type environment can be queried before a definition is complete, but a test suite
+returns a verdict only for an artifact that runs. These verifiers are decision procedures
+over programs rather than over tokens. The design question for this subsection is therefore
+not which verifier is strongest, but at which point in the generation pipeline a
+program-level verdict becomes available, how much of the program remains revisable once it
+arrives, and what the verdict costs to obtain.
+
+We organise the literature along that axis. Table~\ref{tab:verifier-entry} distinguishes
+five \emph{integration points}, ordered by how early the verifier is consulted. The term is
+deliberately distinct from the constraint \emph{levels} of
+Section~\ref{subsec:verification-levels}: levels describe how strong a constraint is,
+integration points describe where its verdict enters generation, and the two axes are
+intended to compose rather than to substitute for one another. The first two integration
+points place the verifier outside the decoder and assume nothing about how tokens are
+produced. The next two place it inside the decoding loop and inherit a property of
+left-to-right generation, namely that the partial state is always a prefix. The last is
+available only to iterative denoising, because only there does a complete, if noisy,
+program exist at every step. Reading the literature this way separates a mechanism from the
+decoder it was first built for, and lets us ask of each method whether it survives the move
+to non-monotonic generation. That question, rather than a ranking of reported accuracies,
+organises the discussion below.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Integration points for compiler, execution, and test feedback, ordered by how
+early the verdict is available. The final column records whether the mechanism depends on
+the partial generation state being a prefix, a property supplied by left-to-right decoding
+and absent from iterative denoising. This axis is orthogonal to the constraint levels of
+Section~\ref{subsec:verification-levels}.}
+\label{tab:verifier-entry}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Integration point & Verifier receives & Revisable scope & Assumes prefix state \\
+\midrule
+Post-hoc selection            & complete program              & candidate choice     & no \\
+Feedback regeneration         & complete program, diagnostic  & next whole attempt   & no \\
+Search over prefixes          & completion of a prefix        & search branch        & yes \\
+Token admissibility           & prefix, candidate token       & one token            & yes \\
+In-sampling correction        & global clean-state proposal   & denoising trajectory & not applicable \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Formal and Neuro-Symbolic Verification}
+\label{subsec:verification-formal} 
 \assignment{Pierre Francis}{Rahul Bharti, Daksh Kumar}
 Discuss constrained generation from specifications, proof obligations, symbolic execution, and formal guarantees.
 
 \subsection{Reliability and Security}
+\label{subsec:verification-security}
 \assignment{Tanishka Randive}{Laiba Atique, Derya Atasoy, Sadif Ahmed, Shema Boris Benimana}
 Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
 
 \subsection{Synthesis: Revisability versus Validity}
+\label{subsec:verification-synthesis}
 \assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
 Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
 
