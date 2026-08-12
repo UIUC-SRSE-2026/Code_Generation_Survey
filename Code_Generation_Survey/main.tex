@@ -8,7 +8,6 @@
 % Optional math commands from https://github.com/goodfeli/dlbook_notation.
 \input{math_commands.tex}
 
-\usepackage{hyperref}
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -17,6 +16,7 @@
 \usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{hyperref}
 
 \title{Discrete Diffusion Models for Code Generation:\\
 A Survey of Foundations, Capabilities, Verification, and Evaluation}
@@ -30,11 +30,11 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
 \newcommand{\new}{\marginpar{NEW}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-% ---------------------------------------------------------------------------
+% ===========================================================================
 % INTERNAL WRITING ASSIGNMENTS
 % These labels are for project coordination only. Set \showassignmentsfalse
 % before anonymous submission or any public release.
-% ---------------------------------------------------------------------------
+% ===========================================================================
 \definecolor{assignmentlead}{HTML}{6A1B9A}
 \definecolor{assignmentsupport}{HTML}{00695C}
 \newif\ifshowassignments
@@ -317,314 +317,255 @@ Analyze methods that combine autoregressive global structure with parallel or it
 \label{subsec:planning-rl}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 
-Policy-gradient post-training assumes that a model can score the samples it draws. An
-autoregressive policy satisfies this by construction: the chain rule turns a single forward
-pass into every per-token log-probability that an importance ratio requires. A masked
-diffusion policy does not. Sampling composes many denoising calls, the sequence
-log-likelihood is available only through a variational bound
-(Section~\ref{subsec:foundations-objectives}), and the per-token terms entering a clipped
-surrogate objective must therefore be estimated. Each method reviewed here is characterised
-by two decisions: how it approximates those terms, and which reward it optimises. The first
-is specific to diffusion and constitutes the credit-assignment problem of this subsection.
-The second is largely inherited from autoregressive code generation, whose verifier
-interface is treated in Section~\ref{subsec:verification-execution}; here we examine how
-reward choice behaves when the policy is a denoiser. Where each released model places
-reinforcement learning within its wider pipeline is recorded in
-Section~\ref{subsec:models-posttraining}.
+Reinforcement learning (RL) for masked diffusion code models must connect a terminal
+verifier score to a sequence produced through many denoising decisions. Unlike an
+autoregressive policy, a masked diffusion policy does not provide an exact sequence
+log-likelihood through a left-to-right factorisation. Its likelihood marginalises over
+denoising trajectories, so policy ratios and token-level credit must be approximated
+(Section~\ref{subsec:foundations-objectives}). This creates five coupled design problems:
+the reward must reflect program correctness; execution must be affordable and informative;
+static analysis must avoid rewarding proxies instead of semantics; credit must be assigned
+across tokens, masks, timesteps, and generation order; and the resulting optimisation must
+remain stable. The verifier mechanisms themselves are reviewed in
+Section~\ref{subsec:verification-execution}; this subsection focuses on their use during
+post-training.
 
-On the survey taxonomy, reinforcement learning modifies neither the corruption process nor
-the denoising target. It acts on conditioning and on the training objective. It
-nevertheless interacts with generation order, because the timesteps and masks visited
-during an update determine which positions receive gradient signal.
+\paragraph{Policy estimation and credit assignment.}
+d1 replaces an expensive Monte Carlo likelihood estimate with a mean-field product of
+per-token terms computed by one denoising call on a fully masked completion, while random
+prompt masking regularises repeated updates \citep{ZhaoETAL2025D1}. DiffuCoder argues that
+the fully masked completion creates position-dependent credit bias. Its coupled-GRPO
+estimator samples paired timesteps and complementary masks whose union covers the
+completion, ensuring that every token is scored once across two passes and applying an
+antithetic construction to reduce variance \citep{GongETAL2025DiffuCoder}. Dream-Coder
+adopts complementary masks but modifies the clipping and batch construction
+\citep{XieETAL2025DreamCoder}.
 
-\paragraph{Estimating a policy that does not factorise.}
-The obstacle is concrete. Group relative policy optimisation requires a per-token ratio
-between current and previous policies and, when regularised, a sequence-level divergence
-from a reference policy. LLaDA supplies a Monte Carlo likelihood estimator
-\citep{NieETAL2025LLaDA}, but d1 reports that its sample size of 128 builds a computational
-graph of hundreds of forward passes and is impractical inside an online loop
-\citep{ZhaoETAL2025D1}. d1 substitutes a mean-field decomposition of the sequence
-log-probability into independent per-token terms, each obtained from one unmasking step
-applied to a randomly perturbed prompt and a fully masked completion. The perturbation is
-presented as regularisation rather than approximation: because every gradient update sees a
-different masking pattern, the number of inner updates per batch can be raised to 12 or 24
-rather than the conventional 2, reducing the online generations required.
+Subsequent work broadens the estimator design space. VRPO reduces the variance of an
+evidence lower bound (ELBO) estimator by allocating its sampling budget across timesteps
+and by sharing sampled timesteps and masks between the policy and reference models; it is a
+preference-optimisation method rather than online RL with execution rewards
+\citep{ZhuETAL2026LLaDA15}. GDPO replaces double Monte Carlo integration with
+semi-deterministic quadrature for a lower-variance sequence-level estimate
+\citep{RojasETAL2026GDPO}. SPG instead applies a lower bound to positive-advantage
+sequences and an upper bound to negative-advantage sequences, together with block-wise
+masking to reduce rollout-update mismatch \citep{WangETAL2026SPG}. BGPO constructs a
+linear lower bound whose on-policy value and gradient equal those of the ELBO-based
+objective, permitting gradient accumulation over many Monte Carlo samples at constant
+memory \citep{LinETAL2026BGPO}.
+Ratio-free alternatives include wd1, which optimises a reward-weighted denoising
+log-likelihood \citep{TangETAL2026WD1}; PADRE, which uses a pseudo-likelihood objective with
+the same stated optima as policy-gradient RL \citep{Shankar2026PADRE}; and DGA, which learns
+an energy ranking and then performs weighted diffusion alignment
+\citep{FanETAL2026DGA}. The LFPO preprint directly rectifies denoising logits with
+contrastive updates and enforces consistency from intermediate states, avoiding a sequence
+likelihood estimate altogether \citep{WeiETAL2026LFPO}. These objectives reduce dependence
+on explicit sequence ratios, but they change the surrogate being optimised and are not
+interchangeable controls.
 
-DiffuCoder identifies a bias in this construction. Its entropy-sink analysis shows that
-high-entropy positions concentrate on the left of the sequence, so an estimator evaluated at
-the fully masked state updates early tokens more aggressively than later ones
-\citep{GongETAL2025DiffuCoder}. Coupled-GRPO instead draws $\lambda$ timestep pairs
-$(t,\hat{t})$ with $t+\hat{t}=T$ and samples two complementary completion masks whose union
-covers all completion tokens, so that each token is unmasked in exactly one of two forward
-passes. The paper reports two consequences: every token receives a non-zero learning
-signal, and each log-probability is evaluated in a partially masked context rather than an
-all-masked one. The construction applies antithetic variates, for which the paper gives a
-variance-reduction proof. Dream-Coder adopts complementary-mask sampling for the same stated
-purpose \citep{XieETAL2025DreamCoder}.
+Trajectory-level methods assign credit more explicitly. CJ-GRPO records intermediate
+rollout states so that policy updates condition on a trajectory closer to the one used for
+sampling; its original preprint evaluates mathematics and planning, while DARE later tests
+it on code \citep{YangETAL2025CJGRPO,YangETAL2026DARE}. d2 estimates sampled-trajectory
+likelihoods: d2-AnyOrder is exact for compatible any-order models, whereas d2-StepMerge
+trades additional forward passes for an analytically bounded approximation on standard
+masked models \citep{WangETAL2026D2}. TraceRL aggregates token
+quantities into denoising-step values, estimates temporal-difference advantages with a
+diffusion value model, and returns those advantages to tokens decoded at each step
+\citep{WangETAL2026TraceRL}. Mask-aware policy gradients further treat position selection
+as part of the policy. Their two-stage action model separates a token-prediction term from
+an unmasking-order term and shows that a token-only gradient can miss improving directions
+\citep{RaajeshETAL2026MaskAware}. This result directly connects RL to the generation-order
+question of this section. Table~\ref{tab:diffusion-rl-estimators} groups the methods by the
+quantity receiving credit; it does not rank their results because their rewards, base
+models, and evaluation protocols differ.
 
-Three further positions exist. VRPO retains an explicit likelihood and attacks its variance
-directly, showing that the bias and variance of the preference-optimisation loss and
-gradient are governed by a score-estimator variance, then allocating the whole Monte Carlo
-budget to timesteps with one masked sample each and sharing timesteps and masks between the
-policy and the reference model \citep{ZhuETAL2026LLaDA15}. The latter two techniques carry
-no additional cost. wd1 removes the ratio altogether, rewriting the objective as a weighted
-log-likelihood that requires only one approximation of the current policy, and interprets
-the result as energy-guided discrete diffusion combined with negative-sample unlearning
-\citep{TangETAL2026WD1}. TraceRL changes what is credited rather than how it is estimated,
-aggregating token-level quantities into per-denoising-step values, computing step
-advantages by temporal-difference estimation, and returning them to the tokens decoded at
-that step, supported by a diffusion value model \citep{WangETAL2026TraceRL}.
-Table~\ref{tab:diffusion-rl-estimators} summarises these choices.
-
-\begin{table}[H]
+\begin{table}[t]
 \centering
 \footnotesize
-\caption{Policy-gradient and preference-optimisation methods for masked diffusion language
-models, organised by the quantity each update estimates. The rows describe estimator
-constructions, not a ranking. The methods differ in base model, reward, training data, and
-evaluation protocol, so their reported gains are not directly comparable.}
+\caption{Representative post-training estimators for masked diffusion language models.
+``Code evidence'' records whether a method reports code benchmarks, not whether code was its
+primary development domain. Conference papers and preprints are distinguished because the
+evidence has not undergone the same review process.}
 \label{tab:diffusion-rl-estimators}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
-                    >{\raggedright\arraybackslash}p{0.32\linewidth}
-                    >{\raggedright\arraybackslash}p{0.22\linewidth}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}
+                    >{\raggedright\arraybackslash}p{0.30\linewidth}
+                    >{\raggedright\arraybackslash}p{0.21\linewidth}
                     >{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
 \toprule
-Method & Quantity estimated for the update & Reference policy and regularisation &
-Primary reported domain \\
+Estimator family & Representative methods & Quantity receiving credit & Code evidence \\
 \midrule
-diffu-GRPO \citep{ZhaoETAL2025D1} &
-Mean-field product of per-token terms from one unmasking step on a randomly masked prompt &
-Reverse KL to a reference policy &
-Mathematics and planning; coding as an extension \\
-Coupled-GRPO \citep{GongETAL2025DiffuCoder} &
-$\lambda$ complementary timestep pairs $(t,\hat{t})$ with $t+\hat{t}=T$; each token scored
-once across two passes &
-KL to a periodically resynchronised reference policy &
-Python function-level code \\
-Dream-Coder RLVR \citep{XieETAL2025DreamCoder} &
-Complementary masks sampled per batch &
-None; entropy and KL terms removed &
-Python code \\
-VRPO \citep{ZhuETAL2026LLaDA15} &
-Evidence lower bound with the sampling budget placed on timesteps, one mask each; timesteps
-and masks shared with the reference &
-Direct preference optimisation against a reference &
-General suite including HumanEval and MBPP \\
-wd1 \citep{TangETAL2026WD1} &
-Weighted log-likelihood; one approximation of the current policy only &
-No ratio and no reference likelihood &
-Mathematical reasoning \\
-TraceRL \citep{WangETAL2026TraceRL} &
-Per-denoising-step values with temporal-difference advantages returned to the tokens
-decoded at that step &
-Diffusion value model &
-Mathematics and coding \\
+Completion surrogate &
+d1; coupled-GRPO; Dream-Coder RLVR
+\citep{ZhaoETAL2025D1,GongETAL2025DiffuCoder,XieETAL2025DreamCoder} &
+Completed tokens under sampled masks &
+d1 (NeurIPS 2025); the two code-primary studies are preprints \\
+Variance or memory controlled bound &
+VRPO; GDPO; SPG; BGPO
+\citep{ZhuETAL2026LLaDA15,RojasETAL2026GDPO,WangETAL2026SPG,LinETAL2026BGPO} &
+Sequence-level ELBO estimate &
+ACL and ICLR 2026; all report code benchmarks \\
+Likelihood or ratio alternative &
+wd1; PADRE; DGA; LFPO
+\citep{TangETAL2026WD1,Shankar2026PADRE,FanETAL2026DGA,WeiETAL2026LFPO} &
+Weighted denoising terms, pseudo-likelihood, or learned energy &
+Three conference papers and one preprint; all report code benchmarks \\
+Denoising trajectory &
+CJ-GRPO; d2; TraceRL
+\citep{YangETAL2025CJGRPO,WangETAL2026D2,WangETAL2026TraceRL} &
+Steps and tokens within sampled trajectories &
+d2 and TraceRL are conference papers with code results; CJ-GRPO code results are from DARE \\
+Token and position policy &
+Mask-aware policy gradients \citep{RaajeshETAL2026MaskAware} &
+Predicted tokens and selected unmasking positions &
+Accepted at COLM 2026; HumanEval and MBPP \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The evidential position of this literature deserves emphasis. Of the six methods in
-Table~\ref{tab:diffusion-rl-estimators}, only coupled-GRPO and the Dream-Coder recipe are
-developed and evaluated with code as the primary task. d1 reports coding as an extension,
-VRPO reports HumanEval and MBPP within a general benchmark suite, and wd1 and TraceRL are
-evaluated principally on mathematical reasoning, although TraceRL also reports
-LiveCodeBench. The estimator design space is therefore established largely on non-code
-tasks, and no study isolates estimator choice by holding the code model, reward, and data
-fixed while varying only the likelihood approximation.
+The table also exposes an evidence gap. DiffuCoder and Dream-Coder are the code-primary
+model reports, whereas most estimator studies use code as one component of a wider reasoning
+suite. The DARE preprint partly reduces cross-paper confounding by reimplementing d1,
+coupled-GRPO, VRPO, CJ-GRPO, SPG, and BGPO under a shared executor, training data, and
+hyperparameter set \citep{YangETAL2026DARE}. On LLaDA-8B-Instruct, VRPO is highest at
+$52.4\%$ on HumanEval and $42.8\%$ on MBPP. On Dream-7B-Instruct, coupled-GRPO is highest at
+$61.6\%$ and $60.3\%$, while SPG falls to $17.7\%$ on HumanEval
+\citep{YangETAL2026DARE}. This comparison shows backbone-dependent rankings rather than a
+universal winner. It is stronger than an across-paper comparison, but shared hyperparameters
+may not be optimal for every method, and the evidence is limited to a preprint and two
+function-synthesis benchmarks.
 
-\paragraph{Reward design.}
-Released code diffusion models disagree on the most basic reward choice. DiffuCoder
-optimises a verified reward combining a code-format term with the execution pass rate over
-test cases, a continuous signal \citep{GongETAL2025DiffuCoder}. Dream-Coder uses a binary
-reward granted only when the output is correctly formatted and passes all unit tests
-\citep{XieETAL2025DreamCoder}. d1 also uses the fraction of unit tests passed in its coding
-runs, combined with a structure reward and a zero reward for programs importing blocked
-modules \citep{ZhaoETAL2025D1}. No diffusion study varies this choice while holding
-everything else fixed, so the difference remains confounded with base model, data, and
-estimator.
+\paragraph{Reward design and execution feedback.}
+DiffuCoder uses a weighted combination of test pass rate and a graded format reward
+\citep{GongETAL2025DiffuCoder}. The coding extension of d1 also uses the fraction of tests
+passed, together with an output-structure term and a zero reward for programs that import
+blocked modules \citep{ZhaoETAL2025D1}. Dream-Coder states that its RL data contain
+unit-test-based verifiable rewards, but does not specify the exact scalar reward in the
+paper; it is therefore not justified to classify that reward as binary or as pass rate
+\citep{XieETAL2025DreamCoder}. This missing definition prevents a precise comparison of the
+three recipes. MRO provides a broader diffusion reward design, combining token-correlation
+signals with step-wise group optimisation, but evaluates mathematical and planning tasks
+rather than code \citep{WangETAL2025MRO}. It therefore motivates diffusion-specific shaping
+without establishing a code result.
 
-Controlled evidence from autoregressive models advises caution. Under GRPO and RLOO across
-two base models, a pass-rate reward accelerates early learning but does not raise the final
-ceiling: at convergence it yields a marginal pass@1 gain and lower pass@$k$ at larger $k$,
-with LiveCodeBench pass@16 falling from $48.6\%$ under binary reward to $46.3\%$ under
-pass-rate reward \citep{LiETAL2026PassRate}. The two runs solve almost the same problems,
-agreeing on $97\%$ of the training set. The authors attribute this to direction rather than
-density: partial-pass rollouts supply gradient that does not consistently move probability
-mass toward full-pass solutions. Whether the finding transfers to a denoising policy is
-untested, and it is not obvious that it should, because the failure mode reported in
-diffusion RL is the opposite one of too little signal rather than misdirected signal.
+Dense partial credit is not automatically better. A controlled autoregressive preprint tests
+binary and pass-rate rewards across three base models with GRPO and RLOO and finds no
+consistent final benefit from pass rate \citep{LiETAL2026PassRate}. In its primary
+DeepSeek-R1-Distill-Qwen-7B plus GRPO configuration on LiveCodeBench, pass rate changes
+pass@1 only from $33.5\%$ to $33.8\%$ while reducing pass@16 from $48.6\%$ to $46.3\%$;
+the two policies agree on $97\%$ of training tasks \citep{LiETAL2026PassRate}. The study
+attributes this result to partial solutions producing conflicting rather than consistently
+useful gradients. This is
+transfer evidence from autoregressive models, not a diffusion result.
 
-\paragraph{Execution feedback and the low-signal regime.}
-Executing candidate programs inside the training loop requires sandboxed infrastructure and
-dominates rollout cost. DiffuCoder runs test execution through a hosted sandbox service and
-Dream-Coder through deployed sandboxes that verify snippets in parallel
-\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. The more consequential difficulty is
-that execution reward is uninformative precisely where improvement is wanted. Applying
-coupled-GRPO to the DiffuCoder supervised fine-tuning checkpoint with ten rollouts per
-prompt, the Beyond Execution study observes the format reward saturating near one while the
-execution-based reward remains near zero throughout training
-\citep{OuyangETAL2026StaticRewards}. Because group-relative advantages are differences
-within a sampled group, a group whose rollouts all score zero contributes no gradient, and
-the authors note that this holds for PPO, GRPO, and coupled-GRPO alike. The problem is
-therefore a property of the reward landscape rather than of any estimator in
-Table~\ref{tab:diffusion-rl-estimators}.
+Execution nevertheless provides the most direct semantic signal. DiffuCoder uses an online
+sandbox service, while Dream-Coder deploys parallel sandboxes for snippet verification
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. The limiting case is a rollout group
+in which every program fails. Any group-normalised estimator then assigns equal rewards and
+produces zero relative advantage. In a controlled coupled-GRPO run with ten rollouts per
+prompt, the Beyond Execution study observes format reward saturating while execution reward
+remains near zero \citep{OuyangETAL2026StaticRewards}. Hard-example selection partly
+addresses this problem: DiffuCoder trains on 21K verifiable AceCoder prompts, and
+Dream-Coder removes prompts solved in all eight samples by its filtering model and retains
+problems with at least five unit tests
+\citep{GongETAL2025DiffuCoder,ZengETAL2025AceCoder,XieETAL2025DreamCoder}. These filters
+improve the opportunity for reward variation, but they do not remove false positives from
+incomplete test suites.
 
-Both released models address this by data selection rather than algorithm design.
-DiffuCoder trains on 21K hard prompts filtered from AceCode-87K on the basis of verifiable
-test cases \citep{GongETAL2025DiffuCoder,ZengETAL2025AceCoder}. Dream-Coder curates 17K
-prompts, discarding those an autoregressive instruction model already solves in all eight
-attempts, and removing prompts with fewer than five unit tests specifically to limit reward
-hacking \citep{XieETAL2025DreamCoder}. The second filter is a statement about the verifier
-rather than the policy: a reward computed from a thin test suite is exploitable, which ties
-the stability of diffusion RL to the test-adequacy question raised in
-Section~\ref{subsec:verification-execution}.
+\paragraph{Static analysis and proxy rewards.}
+The Beyond Execution preprint provides the clearest controlled reward comparison for
+diffusion code RL.
+It holds the trainer, optimisation settings, rollout configuration, and data format fixed
+for the supervised fine-tuning checkpoints of DiffuCoder and Dream-Coder, then separately
+optimises format extraction, abstract-syntax-tree parsing, normalised Pylint score,
+token-and-tree similarity, or test execution \citep{OuyangETAL2026StaticRewards}. Under its
+all-of-three evaluation, which samples three completions at temperature $0.1$ with 256
+denoising steps and counts a task only when all three pass, static checking raises
+DiffuCoder from $53.9\%$ to $67.1\%$ on HumanEval and from $14.9\%$ to $15.5\%$ on
+LiveCodeBench relative to the semantic-reward run \citep{OuyangETAL2026StaticRewards}.
+It also removes test execution and saves $2.8$ seconds per rollout, or $9.4\%$
+\citep{OuyangETAL2026StaticRewards}.
 
-\paragraph{Static analysis as an execution-free reward.}
-The Beyond Execution study is the only controlled comparison of reward functions for
-diffusion code models that we identify. It fixes the trainer, optimisation hyperparameters,
-rollout configuration, and data formatting, varying only the reward, across the supervised
-fine-tuning checkpoints of DiffuCoder and Dream-Coder \citep{OuyangETAL2026StaticRewards}.
-Five rewards are compared: a format indicator on successful code extraction, a syntax
-indicator on successful abstract syntax tree parsing, a static-checking reward given by a
-Pylint score normalised to $[0,1]$ under a pinned version and ruleset and gated on the
-syntax indicator, a similarity reward mixing token-level and tree-structural cosine
-similarity to a reference solution at weights $0.3$ and $0.7$, and a semantic reward
-computed by test execution. The study describes this semantic reward as binary in its
-introduction while defining it as the test pass rate in its appendix, so the density of the
-execution signal underlying Table~\ref{tab:diffusion-rl-rewards} is itself ambiguous.
-
-\begin{table}[H]
-\centering
-\footnotesize
-\caption{Standalone reward functions compared under a fixed trainer, optimiser settings,
-and rollout configuration on the supervised fine-tuning checkpoints of two diffusion code
-models \citep{OuyangETAL2026StaticRewards}. Values are percentages under that study's
-protocol, in which three samples are drawn per task at temperature $0.1$ with 256 denoising
-steps and a task counts as solved only if all three pass the full suite. The rows are
-therefore internally comparable but not comparable to the pass@1 figures reported elsewhere
-in this survey.}
-\label{tab:diffusion-rl-rewards}
-\begin{tabular}{@{}llcccccc@{}}
-\toprule
- & & \multicolumn{3}{c}{DiffuCoder} & \multicolumn{3}{c}{Dream-Coder} \\
-\cmidrule(lr){3-5} \cmidrule(lr){6-8}
-Reward & Execution & HumanEval & MBPP & LiveCodeBench & HumanEval & MBPP & LiveCodeBench \\
-\midrule
-Semantic (test execution) & required & 53.9 & 60.8 & 14.9 & 69.1 & 61.9 & 3.6 \\
-Format                    & none     & 65.2 & 57.7 & 14.0 & 68.3 & 60.9 & 8.1 \\
-Syntax                    & none     & 52.0 & 58.3 & 7.3  & 67.5 & 61.9 & 7.7 \\
-Static checking           & none     & 67.1 & 61.7 & 15.5 & 70.9 & 61.8 & 4.0 \\
-Similarity                & none     & 65.7 & 60.2 & 13.8 & 70.3 & 62.5 & 7.5 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The conclusion is qualified rather than general. For DiffuCoder, static checking is the
-strongest standalone reward on all three benchmarks and removes test execution from the
-rollout, saving about $2.8$ seconds per rollout, or $9.4\%$. For Dream-Coder it gives the
-best HumanEval score but $4.0$ on LiveCodeBench, below the format reward at $8.1$ and the
-similarity reward at $7.5$, so the ordering of execution-free rewards reverses between the
-two models on the hardest benchmark. The authors state that the advantage of static
-checking is substantial but not universal. Two further results bear on reward design in
-general. A format-only reward improves HumanEval while leaving LiveCodeBench roughly
-unchanged, which the authors read as evidence that rewarding well-formedness alone produces
-syntactically valid but semantically incorrect programs. And the preferred reward shifts
-with task difficulty, with similarity strongest on easier partitions and static checking
-most reliable on harder ones, while some composite rewards mainly lengthen generations
-without improving accuracy. The analysers supplying these signals are treated in
+The result does not generalise across checkpoints. For Dream-Coder, static checking obtains
+$4.0\%$ on LiveCodeBench, below format at $8.1\%$ and similarity at $7.5\%$
+\citep{OuyangETAL2026StaticRewards}. Composite
+rewards can also be dominated by easy proxy components: some combinations increase output
+length while producing little accuracy gain. The paper itself is inconsistent about the
+semantic reward, calling it binary in the overview but defining test pass rate in the
+appendix, so the density of that baseline cannot be determined unambiguously. Static
+analysis should therefore be treated as a cheap shaping signal, not as a replacement for
+semantic verification. The underlying analysers are discussed in
 Section~\ref{subsec:verification-static}.
 
-The same study evaluates hint-conditioned sampling, in which a fraction of
-reference-solution tokens is revealed during rollouts only, selected as a contiguous
-prefix, independently at random, or by abstract syntax tree node group. Its effect is
-non-monotonic. Under the static-checking reward, tree-based hinting at a ratio of $0.5$
-raises LiveCodeBench from $15.5$ to $16.5$, the highest value in the study, whereas random
-hinting at the same ratio reduces HumanEval from $67.1$ to $40.4$. Because evaluation is
-performed without hints, hinting is best read as a training scaffold for exploration rather
-than a property of the resulting model.
+The same study tests reference-solution hints during training. Abstract-syntax-tree hints at
+a $0.5$ ratio raise DiffuCoder LiveCodeBench from $15.5\%$ to $16.5\%$ under static reward,
+whereas random hints at the same ratio reduce HumanEval from $67.1\%$ to $40.4\%$
+\citep{OuyangETAL2026StaticRewards}. Because evaluation uses no hints, the improvement is
+evidence for a training scaffold that changes exploration and credit assignment. It is not
+evidence that additional context is available at inference time.
 
 \paragraph{Optimisation stability.}
-Practice diverges on regularisation. DiffuCoder retains a KL penalty against a periodically
-resynchronised reference policy \citep{GongETAL2025DiffuCoder}. Dream-Coder removes both
-the entropy and the KL term, reporting that entropy loss induced instability and that the
-KL term suppressed exploration while requiring an additional reference-policy computation
-\citep{XieETAL2025DreamCoder}. Both report gains over their own baselines, so the evidence
-does not settle whether reference-anchored regularisation is necessary for diffusion
-policies, and no study ablates it on a shared configuration.
+Regularisation practice is contradictory. DiffuCoder retains a KL penalty to a periodically
+resynchronised reference policy and reports unstable reward learning for d1, full-mask, and
+decoupled estimator variants under its training configuration
+\citep{GongETAL2025DiffuCoder}. Dream-Coder removes both KL and entropy terms, uses an
+asymmetric upper clipping bound, and replaces zero-advantage samples within a batch with
+high-advantage samples \citep{XieETAL2025DreamCoder}. Its paper motivates these choices as
+supporting exploration and avoiding instability, but reports neither a KL or entropy
+ablation nor a pre-RL checkpoint. Consequently, the recipe does not establish that removing
+those terms caused the final model's performance.
 
-Estimator choice is itself a stability property rather than only an efficiency one.
-DiffuCoder reports that the d1 estimator, a full-mask completion variant, and a decoupled
-sampling variant all exhibit unstable reward learning under its configuration, whereas
-coupled sampling does not \citep{GongETAL2025DiffuCoder}. Within d1 the analogous
-sensitivity is the prompt masking probability: values of $0.1$ and $0.3$ train stably,
-while $0.5$ and $0.7$ destabilise later training, with $0.7$ degrading sharply after
-roughly 3000 steps, and disabling masking entirely performs slightly worse than light
-masking \citep{ZhaoETAL2025D1}. VRPO expresses the same concern analytically by bounding
-the gradient variance that these choices control \citep{ZhuETAL2026LLaDA15}.
+Variance control, reward variation, and rollout diversity must be separated. VRPO and GDPO
+target estimator variance \citep{ZhuETAL2026LLaDA15,RojasETAL2026GDPO}; BGPO targets the
+memory constraint on Monte Carlo accuracy \citep{LinETAL2026BGPO}; and DGA, PADRE, and LFPO
+avoid explicit sequence ratios \citep{FanETAL2026DGA,Shankar2026PADRE,WeiETAL2026LFPO}.
+DARE supplies a shared-executor stability comparison: d1, coupled-GRPO, and CJ-GRPO usually
+have smoother reward curves, whereas several ELBO-based runs collapse, including SPG on
+Dream code \citep{YangETAL2026DARE}. These curves compare observed training behaviour, not
+per-update gradient variance, and use one shared hyperparameter recipe. Similarly, d1 reports
+that light prompt masking is more stable than heavy masking, but the relevant ablation is on
+GSM8K rather than code \citep{ZhaoETAL2025D1}. It should not be presented as direct code
+evidence.
 
-Two further mechanisms target degenerate updates rather than variance. Dream-Coder raises
-the upper clipping bound asymmetrically to keep low-probability tokens explorable, and
-substitutes samples carrying non-zero advantage for those yielding zero advantage within a
-batch, so that every batch supplies signal \citep{XieETAL2025DreamCoder}. The second
-mechanism responds to the low-signal regime at the batch level, where the Beyond Execution
-study responds to it at the reward level; the two are complementary and have not been
-evaluated together.
+Sampling temperature is another coupled variable. DiffuCoder uses temperature $1.2$ for RL
+rollouts and reports sensitivity to this choice; after training, the temperature that
+maximises evaluation accuracy shifts from $0.2$ to the $0.3$--$0.4$ range
+\citep{GongETAL2025DiffuCoder}. Because temperature changes both token choice and denoising
+order, stability and final accuracy cannot be interpreted independently of the rollout and
+evaluation decoders.
 
-Sampling temperature is a further coupled variable. DiffuCoder generates rollouts at
-temperature $1.2$, having established that raising temperature diversifies generation order
-as well as token choice and increases pass@10, and reports that coupled-GRPO is sensitive
-to this setting \citep{GongETAL2025DiffuCoder}. After training, the temperature maximising
-evaluation accuracy moves from $0.2$ to between $0.3$ and $0.4$, and the global
-autoregressiveness of decoding falls. Gains from diffusion RL are therefore not separable
-from the decoding configuration used to obtain them, and evaluations that fix one
-temperature across systems will misstate them.
+\paragraph{Evidence and limitations.}
+The most interpretable gains are within-system deltas. Coupled-GRPO raises
+DiffuCoder-Instruct from $63.6\%$ to $67.9\%$ on EvalPlus, from $72.0\%$ to $73.2\%$ on
+HumanEval, and from $75.1\%$ to $78.6\%$ on MBPP, but BigCodeBench-Hard falls from $12.2\%$
+to $10.8\%$ \citep{GongETAL2025DiffuCoder}. d1 improves MBPP at all three reported
+generation lengths but reduces HumanEval by $3.0$ points at length 512 for one
+initialisation \citep{ZhaoETAL2025D1}. VRPO reports positive changes on HumanEval
+and MBPP, but it optimises offline preferences rather than an execution reward
+\citep{ZhuETAL2026LLaDA15}. Dream-Coder reports only the final model after supervised and RL
+stages, so its RL contribution cannot be isolated \citep{XieETAL2025DreamCoder}.
 
-\paragraph{What the reported gains establish.}
-Improvements are reported against each system's own pre-RL checkpoint. Coupled-GRPO raises
-DiffuCoder-Instruct from $63.6$ to $67.9$ on EvalPlus, with HumanEval moving from $72.0$ to
-$73.2$, MBPP from $75.1$ to $78.6$, and the BigCodeBench completion split from $35.7$ to
-$40.4$, using 21K training samples \citep{GongETAL2025DiffuCoder}. Over the same run the
-BigCodeBench hard subset falls from $12.2$ to $10.8$, which the aggregate does not show.
-VRPO reports HumanEval rising from $49.4$ to $52.4$ and MBPP from $41.0$ to $42.8$ on
-LLaDA-8B-Instruct \citep{ZhuETAL2026LLaDA15}. d1 reports mixed coding outcomes: MBPP
-improves at all three generation lengths tested from both initialisations, while HumanEval
-falls by $3.0$ points at length 512 when diffu-GRPO is applied to the base instruction model
-\citep{ZhaoETAL2025D1}. These are within-system deltas over different base models, rewards,
-datasets, and decoding budgets, and they cannot be read across rows.
-
-Three limits bound what can currently be claimed. First, none of these studies reports a
-diffusion RL result against an autoregressive baseline trained with matched reward, data,
-and compute, so the value of reinforcement learning specific to diffusion is not isolated.
-That question is sharpened by Stable-DiffCoder, which reuses the architecture, data, and
-training pipeline of an autoregressive counterpart and reports competitive results using
-continual pretraining and supervised fine-tuning alone, with no reinforcement learning
-stage \citep{FanETAL2026StableDiffCoder}. Second, the setting is narrow: the code results
-above are Python and function-level, rollouts are short, with d1 capping online generation
-at 256 tokens and the Beyond Execution study using 256-token completions over 256 denoising
-steps, and fixed generation length is an acknowledged constraint that block-diffusion
-formulations are proposed to relax
-\citep{ZhaoETAL2025D1,ArriolaETAL2025BlockDiffusion}. No repository-level or agentic
-diffusion RL result is available. Third, protocols differ enough to block cross-study
-reading: the reward comparison in Table~\ref{tab:diffusion-rl-rewards} uses supervised
-fine-tuning checkpoints scored by an all-of-three criterion, whereas the model reports use
-instruction-tuned checkpoints scored by pass@1.
+None of the reviewed studies compares a diffusion policy with an autoregressive policy
+trained under matched reward, data, rollout budget, and compute. The Stable-DiffCoder
+preprint further shows that a competitive
+code diffusion model can be trained with continued pretraining and supervised fine-tuning,
+without RL, although this is not a counterfactual evaluation of RL
+\citep{FanETAL2026StableDiffCoder}. Existing RL evaluations are also dominated by Python
+function synthesis, short fixed completions, and incompatible metrics such as pass@1 and an
+all-of-three criterion. The reviewed studies do not report repository-level, multilingual,
+long-context, or agentic diffusion code RL. These limitations preclude claims that RL is more
+effective for diffusion than for autoregressive code generation.
 
 \paragraph{Takeaway.}
-Reinforcement learning for diffusion code models is shaped by a constraint that
-autoregressive post-training does not face, namely that the policy cannot cheaply score its
-own samples, and the field has converged on antithetic or complementary mask sampling as
-the practical response while leaving ratio-free and trajectory-level alternatives largely
-untested on code. Reward design is less settled: execution reward is the natural objective
-but carries almost no signal on the tasks where improvement is sought, and the one
-controlled study available finds an execution-free static-analysis reward preferable for
-one model and not for another. Regularisation practice is openly contradictory, with one
-released model retaining a KL penalty and another removing it together with the entropy
-term as a stability measure. Because no result is reported under matched compute against an
-autoregressive policy trained with the same reward, the present evidence supports the claim
-that reinforcement learning improves diffusion code models relative to their own
-checkpoints, and not yet the claim that diffusion changes what reinforcement learning can
-achieve for code. Verifier integration during training is revisited in
-Section~\ref{subsec:open-verifier-training}.
+Diffusion code RL currently improves individual checkpoints, but the source of each gain is
+confounded by estimator, reward, data filtering, and decoding configuration. Execution is
+semantically direct but often sparse and expensive; static analysis supplies cheaper credit
+but can optimise proxies; and no regularisation recipe is supported by a matched ablation
+across models. The strongest conclusion is therefore limited: RL can improve a diffusion
+code model relative to its own checkpoint, while DARE indicates that the preferred estimator
+depends on the backbone. Any diffusion-specific advantage over matched autoregressive
+training remains unresolved. Verifier-integrated training is revisited
+in Section~\ref{subsec:open-verifier-training}.
 
 \subsection{Synthesis: Does Diffusion Enable Global Planning?}
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
