@@ -486,6 +486,38 @@ raising final performance, and yields lower pass@$k$ at larger $k$ than a binary
 \citep{LiETAL2026PassRate}. Taken together, the reward stage is better described as
 contingent than as a settled component of the recipe.
 
+\paragraph{Preference optimisation.}
+This is the least developed stage in the diffusion code pipeline. No released code
+diffusion model reviewed here reports a preference-optimisation stage. The autoregressive
+comparator does: Qwen2.5-Coder assembles preference data by executing self-contained
+snippets in a multilingual sandbox that synthesises unit tests per language, falls back to
+model-based judgement for snippets that cannot be executed, and combines the resulting code
+preference data with general data for offline direct preference optimisation
+\citep{HuiETAL2024Qwen25Coder}. The nearest diffusion equivalent is not code-specific.
+LLaDA 1.5 applies preference optimisation to a masked diffusion model and reports HumanEval
+rising from $49.4$ to $52.4$ and MBPP from $41.0$ to $42.8$ over its supervised predecessor
+\citep{ZhuETAL2026LLaDA15}. Whether the execution-grounded preference construction used in
+autoregressive code pipelines transfers to a denoiser is untested.
+
+\paragraph{Alignment beyond functional correctness.}
+Security is the only non-correctness property for which code models have been aligned at
+scale, and the two available approaches disagree about the cost. SVEN keeps the model
+weights frozen and trains property-specific continuous prefixes, using security fixes drawn
+from version-control history as paired programs and applying separate loss terms to the
+edited and unedited regions on the observation that only the edited region is decisive. It
+reports the secure-generation ratio of a 2.7B autoregressive model rising from $59.1\%$ to
+$92.3\%$ under hardening and falling to $36.8\%$ under the adversarial setting, with
+functional correctness closely matching the original model
+\citep{HeVechev2023SVEN}. SecCoderX instead performs online reward optimisation against a
+vulnerability reward model conditioned on weakness categories, paired with a
+functionality-preservation reward that avoids the cost of unit-test execution, and reports
+an improvement of roughly ten percentage points in effective safety rate while stating that
+prior approaches often degrade that measure by between $14\%$ and $54\%$
+\citep{WuETAL2026SecCoderX}. The two claims are not directly comparable, since they use
+different models, measures and threat settings, but the disagreement about whether security
+alignment costs correctness is unresolved and neither result has been reproduced on a
+diffusion model.
+
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
