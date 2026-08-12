@@ -440,6 +440,52 @@ we identify for a code diffusion recipe. The structural analysis supplying the l
 described in Section~\ref{subsec:verification-static} and the two-network parametrisation in
 Section~\ref{subsec:models-architecture}.
 
+\paragraph{Instruction tuning and the autoregressive comparator.}
+The instruction stage is where diffusion recipes borrow most directly. Qwen2.5-Coder, the
+checkpoint from which both DiffuCoder and Dream-Coder are adapted, describes a two-stage
+coarse-to-fine procedure: tens of millions of low-quality but diverse instruction samples
+to fine-tune the base model, then millions of high-quality samples with rejection sampling,
+generating multiple candidates per query and scoring them to select one for supervised
+fine-tuning. Because instruction data is mostly short, it additionally constructs
+instruction pairs in fill-in-the-middle format to preserve long-context capability
+\citep{HuiETAL2024Qwen25Coder}. The diffusion recipes report the dataset and its size but
+not a comparable account of curation, so the extent to which their instruction stages
+inherit this practice cannot be established from the papers.
+
+\paragraph{Reward optimisation as a stage.}
+Both reward-optimised diffusion code models place the stage last and run it on a small,
+heavily filtered prompt set rather than the instruction corpus. DiffuCoder selects 21K hard
+samples with verifiable test cases from AceCode-87K
+\citep{GongETAL2025DiffuCoder,ZengETAL2025AceCoder}. Dream-Coder curates 17K prompts,
+discarding those an autoregressive instruction model already solves in all eight attempts,
+deduplicating by embedding similarity, and removing prompts with fewer than five unit tests
+specifically to limit reward hacking \citep{XieETAL2025DreamCoder}. The last filter is a
+statement about the verifier rather than the policy, and it ties the viability of this
+stage to the test-adequacy question treated in
+Section~\ref{subsec:verification-execution}. Which reward is attached also matters more
+than the stage's presence: holding the trainer and hyperparameters fixed across the
+supervised checkpoints of both models, an execution-free static-analysis reward outperforms
+an execution reward on the model where the execution signal is weakest, and the ordering of
+execution-free rewards reverses between the two models on the hardest benchmark
+\citep{OuyangETAL2026StaticRewards}. The analysers involved are described in
+Section~\ref{subsec:verification-static}.
+
+\paragraph{What the reward stage contributes.}
+DiffuCoder is the only released code diffusion model that reports a before-and-after
+comparison for this stage. It raises EvalPlus from $63.6$ to $67.9$, HumanEval from $72.0$
+to $73.2$, MBPP from $75.1$ to $78.6$ and BigCodeBench completion from $35.7$ to $40.4$,
+while the BigCodeBench hard subset falls from $12.2$ to $10.8$, a regression the aggregate
+conceals \citep{GongETAL2025DiffuCoder}. Dream-Coder reports only final figures, so the
+marginal contribution of its reward stage cannot be recovered from the paper
+\citep{XieETAL2025DreamCoder}. Against both, Stable-DiffCoder omits reward optimisation
+entirely and reports competitive results using continual pretraining and supervised
+fine-tuning alone, under the architecture and data of its autoregressive counterpart
+\citep{FanETAL2026StableDiffCoder}. Evidence from autoregressive code models points the
+same way about the ceiling: a denser pass-rate reward accelerates early learning without
+raising final performance, and yields lower pass@$k$ at larger $k$ than a binary reward
+\citep{LiETAL2026PassRate}. Taken together, the reward stage is better described as
+contingent than as a settled component of the recipe.
+
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
