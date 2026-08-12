@@ -331,6 +331,115 @@ Auxiliary anchor supervision weighted by syntax-tree depth, applied throughout t
 \end{tabular}
 \end{table}
 
+\paragraph{Fine-tuning on a fixed canvas.}
+LLaDA establishes the protocol the code models inherit. Each instance concatenates a prompt
+with its reference response, prompt tokens stay visible, and masks are applied within the
+response region. Because a mini-batch must be rectangular, short pairs are padded with
+end-of-sequence tokens, which are treated as ordinary maskable tokens during training and
+discarded at sampling. The paper presents this as the mechanism by which the model learns
+to control response length at all, and reports that instruction-following ability appears
+specifically after this stage \citep{NieETAL2025LLaDA}. Both DiffuCoder and Dream-Coder
+adopt the same shape at larger scale, on 436K and 5M code instruction samples respectively
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}.
+
+\paragraph{The padding pathology.}
+That same mechanism produces the most consistently reported defect in diffusion
+post-training. When training responses are much shorter than the padded length, the padding
+token dominates the loss and the model learns to emit it early. Dream-Coder states the
+symptom directly, reporting low sample efficiency and generation instability caused by
+excessive loss from padding tokens, together with a tendency to emit padding prematurely at
+high temperature \citep{XieETAL2025DreamCoder}. Rainbow Padding names the behaviour and
+attributes it to the dual role of the end-of-sequence token as both terminator and filler,
+which inflates its probability and destabilises decoding
+\citep{KimETAL2025RainbowPadding}. The consequence is counter-intuitive: allocating a
+longer generation budget makes termination earlier rather than later.
+Table~\ref{tab:posttraining-padding} quantifies this on code.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{HumanEval pass@1 for LLaDA-8B-Base after low-rank supervised fine-tuning under
+three padding schemes, swept over the decoding block size, as reported by
+\citep{LiuETAL2026VoidPadding}. The three rows share a base model, fine-tuning procedure
+and evaluation protocol, so they are internally comparable. They are not comparable to
+figures reported elsewhere in this survey for instruction-tuned checkpoints.}
+\label{tab:posttraining-padding}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Padding scheme & 32 & 64 & 128 & 256 & 512 & Mean \\
+\midrule
+End-of-sequence padding & 37.20 & 26.83 & 15.85 & 13.41 & 12.20 & 21.10 \\
+Rainbow Padding        & 38.41 & 39.02 & 38.41 & 38.41 & 38.41 & 38.53 \\
+VoidPadding            & 37.80 & 37.20 & 37.80 & 38.41 & 38.41 & 37.92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Four responses, and a disagreement about where the fix belongs.}
+Dream-Coder splits its remedy across training and decoding, truncating each response during
+fine-tuning to the length of a randomly chosen example in the same batch, and separately
+applying a decaying penalty to the padding logits at inference
+\citep{XieETAL2025DreamCoder}. Rainbow Padding and VoidPadding change the padding
+vocabulary instead: the former reserves a single terminator and fills the remainder with a
+cyclic palette of distinct tokens, reporting that three tokens are insufficient and that
+gains plateau beyond seven, and that the change can be applied to an already
+instruction-tuned model with a brief fine-tuning phase; the latter introduces a dedicated
+padding symbol so that the terminator carries only semantic termination
+\citep{KimETAL2025RainbowPadding,LiuETAL2026VoidPadding}. DreamOn changes the vocabulary in
+a different direction, adding expansion and deletion sentinels and fine-tuning on an
+auxiliary sequence in which spans are randomly merged into the expansion state and deletion
+states are randomly inserted, so that length becomes something the model denoises rather
+than something it is given \citep{WuETAL2026DreamOn}. Against all of these, LR-DLLM reports
+that the underlying bias can be corrected at inference without modifying the model or its
+training procedure, reaching $51.3\%$ pass@1 on HumanEval-Infilling under fully unknown
+lengths, $13.4$ points above DreamOn, and it presents itself as the only method in its
+comparison that is simultaneously training-free, model-agnostic and applicable to both
+infilling and left-to-right completion \citep{ChengETAL2026LRDLLM}.
+
+The published numbers do not order these cleanly. In VoidPadding's own block-size sweep on
+HumanEval, Rainbow Padding attains the higher mean, $38.53$ against $37.92$, even though
+VoidPadding reports the stronger aggregate over its wider task suite
+\citep{LiuETAL2026VoidPadding}. What the evidence does establish is narrower and more
+useful for this survey: the fixed-length canvas converts response length into a
+post-training design variable that has no autoregressive counterpart, and the question of
+whether it should be resolved in the objective, in the vocabulary, or in the decoder
+remains open. The inference-side treatments are discussed further in
+Section~\ref{sec:infilling}.
+
+\paragraph{Fine-tuning that repairs the pretraining objective.}
+A second class of post-training stage targets a different inherited defect. Parallel
+decoding degrades because a token-level training objective does not enforce joint
+consistency across positions decoded simultaneously. ME-DLM adds a stage that teaches
+replacement, deletion and insertion edits conditioned on the full sequence after an initial
+parallel generation, with supervision derived from edit distance under a fixed
+canonicalisation scheme, and reports gains of $11.6$ points on HumanEval over its LLaDA
+baseline while using one eighth of the diffusion steps \citep{RenETAL2026MEDLM}. Planned
+Diffusion fine-tunes a model to emit an autoregressive plan of structural control tags that
+partitions the response into independently denoised spans, and reports that
+instruction-following quality continues to improve with additional fine-tuning compute
+where its autoregressive baseline plateaus, although its evaluation is on general
+instruction following rather than code \citep{IsraelETAL2026PlannedDiffusion}. Both are
+instances of the same pattern: a supervised stage introduced not to add knowledge but to
+compensate for a property of the generation process.
+
+\paragraph{Auxiliary supervision inside the training objective.}
+A third position modifies the objective itself rather than adding a stage. AnCoder
+supplements the standard denoising bound with an auxiliary term that supervises an
+intermediate prediction of structurally salient tokens, weighting each position by an
+indicator over keywords and identifiers multiplied by a schedule that decays exponentially
+with syntax-tree depth, so that positions nearer the root of the parse tree receive stronger
+supervision \citep{XueETAL2026AnCoder}. The weighting is applied throughout adaptation,
+mid-training and supervised fine-tuning, and it carries a preparation cost absent from the
+other recipes: anchor labels must be assigned by a preprocessing pass before training
+begins. The strength of that supervision requires calibration rather than defaulting to a
+convenient value. Sweeping it on HumanEval, the paper reports a unimodal response for its
+depth-weighted scheme, selecting $0.03$, while its two hard-anchoring comparators are best
+at $0.1$ and $0.01$ respectively, and for one of them syntactic validity and functional
+correctness peak at different settings. This is the only stage-level hyperparameter ablation
+we identify for a code diffusion recipe. The structural analysis supplying the labels is
+described in Section~\ref{subsec:verification-static} and the two-network parametrisation in
+Section~\ref{subsec:models-architecture}.
+
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
