@@ -543,6 +543,42 @@ hinting at the same ratio reduces HumanEval from $67.1$ to $40.4$. Because evalu
 performed without hints, hinting is best read as a training scaffold for exploration rather
 than a property of the resulting model.
 
+\paragraph{Optimisation stability.}
+Practice diverges on regularisation. DiffuCoder retains a KL penalty against a periodically
+resynchronised reference policy \citep{GongETAL2025DiffuCoder}. Dream-Coder removes both
+the entropy and the KL term, reporting that entropy loss induced instability and that the
+KL term suppressed exploration while requiring an additional reference-policy computation
+\citep{XieETAL2025DreamCoder}. Both report gains over their own baselines, so the evidence
+does not settle whether reference-anchored regularisation is necessary for diffusion
+policies, and no study ablates it on a shared configuration.
+
+Estimator choice is itself a stability property rather than only an efficiency one.
+DiffuCoder reports that the d1 estimator, a full-mask completion variant, and a decoupled
+sampling variant all exhibit unstable reward learning under its configuration, whereas
+coupled sampling does not \citep{GongETAL2025DiffuCoder}. Within d1 the analogous
+sensitivity is the prompt masking probability: values of $0.1$ and $0.3$ train stably,
+while $0.5$ and $0.7$ destabilise later training, with $0.7$ degrading sharply after
+roughly 3000 steps, and disabling masking entirely performs slightly worse than light
+masking \citep{ZhaoETAL2025D1}. VRPO expresses the same concern analytically by bounding
+the gradient variance that these choices control \citep{ZhuETAL2026LLaDA15}.
+
+Two further mechanisms target degenerate updates rather than variance. Dream-Coder raises
+the upper clipping bound asymmetrically to keep low-probability tokens explorable, and
+substitutes samples carrying non-zero advantage for those yielding zero advantage within a
+batch, so that every batch supplies signal \citep{XieETAL2025DreamCoder}. The second
+mechanism responds to the low-signal regime at the batch level, where the Beyond Execution
+study responds to it at the reward level; the two are complementary and have not been
+evaluated together.
+
+Sampling temperature is a further coupled variable. DiffuCoder generates rollouts at
+temperature $1.2$, having established that raising temperature diversifies generation order
+as well as token choice and increases pass@10, and reports that coupled-GRPO is sensitive
+to this setting \citep{GongETAL2025DiffuCoder}. After training, the temperature maximising
+evaluation accuracy moves from $0.2$ to between $0.3$ and $0.4$, and the global
+autoregressiveness of decoding falls. Gains from diffusion RL are therefore not separable
+from the decoding configuration used to obtain them, and evaluations that fix one
+temperature across systems will misstate them.
+
 \subsection{Synthesis: Does Diffusion Enable Global Planning?}
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
 Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
