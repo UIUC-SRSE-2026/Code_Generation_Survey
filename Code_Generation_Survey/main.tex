@@ -316,7 +316,121 @@ Analyze methods that combine autoregressive global structure with parallel or it
 \subsection{Reinforcement Learning for Diffusion Code Models}
 \label{subsec:planning-rl}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
-Cover reward design, execution feedback, static analysis, credit assignment, and stability.
+
+Policy-gradient post-training assumes that a model can score the samples it draws. An
+autoregressive policy satisfies this by construction: the chain rule turns a single forward
+pass into every per-token log-probability that an importance ratio requires. A masked
+diffusion policy does not. Sampling composes many denoising calls, the sequence
+log-likelihood is available only through a variational bound
+(Section~\ref{subsec:foundations-objectives}), and the per-token terms entering a clipped
+surrogate objective must therefore be estimated. Each method reviewed here is characterised
+by two decisions: how it approximates those terms, and which reward it optimises. The first
+is specific to diffusion and constitutes the credit-assignment problem of this subsection.
+The second is largely inherited from autoregressive code generation, whose verifier
+interface is treated in Section~\ref{subsec:verification-execution}; here we examine how
+reward choice behaves when the policy is a denoiser. Where each released model places
+reinforcement learning within its wider pipeline is recorded in
+Section~\ref{subsec:models-posttraining}.
+
+On the survey taxonomy, reinforcement learning modifies neither the corruption process nor
+the denoising target. It acts on conditioning and on the training objective. It
+nevertheless interacts with generation order, because the timesteps and masks visited
+during an update determine which positions receive gradient signal.
+
+\paragraph{Estimating a policy that does not factorise.}
+The obstacle is concrete. Group relative policy optimisation requires a per-token ratio
+between current and previous policies and, when regularised, a sequence-level divergence
+from a reference policy. LLaDA supplies a Monte Carlo likelihood estimator
+\citep{NieETAL2025LLaDA}, but d1 reports that its sample size of 128 builds a computational
+graph of hundreds of forward passes and is impractical inside an online loop
+\citep{ZhaoETAL2025D1}. d1 substitutes a mean-field decomposition of the sequence
+log-probability into independent per-token terms, each obtained from one unmasking step
+applied to a randomly perturbed prompt and a fully masked completion. The perturbation is
+presented as regularisation rather than approximation: because every gradient update sees a
+different masking pattern, the number of inner updates per batch can be raised to 12 or 24
+rather than the conventional 2, reducing the online generations required.
+
+DiffuCoder identifies a bias in this construction. Its entropy-sink analysis shows that
+high-entropy positions concentrate on the left of the sequence, so an estimator evaluated at
+the fully masked state updates early tokens more aggressively than later ones
+\citep{GongETAL2025DiffuCoder}. Coupled-GRPO instead draws $\lambda$ timestep pairs
+$(t,\hat{t})$ with $t+\hat{t}=T$ and samples two complementary completion masks whose union
+covers all completion tokens, so that each token is unmasked in exactly one of two forward
+passes. The paper reports two consequences: every token receives a non-zero learning
+signal, and each log-probability is evaluated in a partially masked context rather than an
+all-masked one. The construction applies antithetic variates, for which the paper gives a
+variance-reduction proof. Dream-Coder adopts complementary-mask sampling for the same stated
+purpose \citep{XieETAL2025DreamCoder}.
+
+Three further positions exist. VRPO retains an explicit likelihood and attacks its variance
+directly, showing that the bias and variance of the preference-optimisation loss and
+gradient are governed by a score-estimator variance, then allocating the whole Monte Carlo
+budget to timesteps with one masked sample each and sharing timesteps and masks between the
+policy and the reference model \citep{ZhuETAL2026LLaDA15}. The latter two techniques carry
+no additional cost. wd1 removes the ratio altogether, rewriting the objective as a weighted
+log-likelihood that requires only one approximation of the current policy, and interprets
+the result as energy-guided discrete diffusion combined with negative-sample unlearning
+\citep{TangETAL2026WD1}. TraceRL changes what is credited rather than how it is estimated,
+aggregating token-level quantities into per-denoising-step values, computing step
+advantages by temporal-difference estimation, and returning them to the tokens decoded at
+that step, supported by a diffusion value model \citep{WangETAL2026TraceRL}.
+Table~\ref{tab:diffusion-rl-estimators} summarises these choices.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Policy-gradient and preference-optimisation methods for masked diffusion language
+models, organised by the quantity each update estimates. The rows describe estimator
+constructions, not a ranking. The methods differ in base model, reward, training data, and
+evaluation protocol, so their reported gains are not directly comparable.}
+\label{tab:diffusion-rl-estimators}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    >{\raggedright\arraybackslash}p{0.32\linewidth}
+                    >{\raggedright\arraybackslash}p{0.22\linewidth}
+                    >{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
+\toprule
+Method & Quantity estimated for the update & Reference policy and regularisation &
+Primary reported domain \\
+\midrule
+diffu-GRPO \citep{ZhaoETAL2025D1} &
+Mean-field product of per-token terms from one unmasking step on a randomly masked prompt &
+Reverse KL to a reference policy &
+Mathematics and planning; coding as an extension \\
+Coupled-GRPO \citep{GongETAL2025DiffuCoder} &
+$\lambda$ complementary timestep pairs $(t,\hat{t})$ with $t+\hat{t}=T$; each token scored
+once across two passes &
+KL to a periodically resynchronised reference policy &
+Python function-level code \\
+Dream-Coder RLVR \citep{XieETAL2025DreamCoder} &
+Complementary masks sampled per batch &
+None; entropy and KL terms removed &
+Python code \\
+VRPO \citep{ZhuETAL2026LLaDA15} &
+Evidence lower bound with the sampling budget placed on timesteps, one mask each; timesteps
+and masks shared with the reference &
+Direct preference optimisation against a reference &
+General suite including HumanEval and MBPP \\
+wd1 \citep{TangETAL2026WD1} &
+Weighted log-likelihood; one approximation of the current policy only &
+No ratio and no reference likelihood &
+Mathematical reasoning \\
+TraceRL \citep{WangETAL2026TraceRL} &
+Per-denoising-step values with temporal-difference advantages returned to the tokens
+decoded at that step &
+Diffusion value model &
+Mathematics and coding \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The evidential position of this literature deserves emphasis. Of the six methods in
+Table~\ref{tab:diffusion-rl-estimators}, only coupled-GRPO and the Dream-Coder recipe are
+developed and evaluated with code as the primary task. d1 reports coding as an extension,
+VRPO reports HumanEval and MBPP within a general benchmark suite, and wd1 and TraceRL are
+evaluated principally on mathematical reasoning, although TraceRL also reports
+LiveCodeBench. The estimator design space is therefore established largely on non-code
+tasks, and no study isolates estimator choice by holding the code model, reward, and data
+fixed while varying only the likelihood approximation.
 
 \subsection{Synthesis: Does Diffusion Enable Global Planning?}
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
