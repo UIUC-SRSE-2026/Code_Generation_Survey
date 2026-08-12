@@ -432,6 +432,117 @@ LiveCodeBench. The estimator design space is therefore established largely on no
 tasks, and no study isolates estimator choice by holding the code model, reward, and data
 fixed while varying only the likelihood approximation.
 
+\paragraph{Reward design.}
+Released code diffusion models disagree on the most basic reward choice. DiffuCoder
+optimises a verified reward combining a code-format term with the execution pass rate over
+test cases, a continuous signal \citep{GongETAL2025DiffuCoder}. Dream-Coder uses a binary
+reward granted only when the output is correctly formatted and passes all unit tests
+\citep{XieETAL2025DreamCoder}. d1 also uses the fraction of unit tests passed in its coding
+runs, combined with a structure reward and a zero reward for programs importing blocked
+modules \citep{ZhaoETAL2025D1}. No diffusion study varies this choice while holding
+everything else fixed, so the difference remains confounded with base model, data, and
+estimator.
+
+Controlled evidence from autoregressive models advises caution. Under GRPO and RLOO across
+two base models, a pass-rate reward accelerates early learning but does not raise the final
+ceiling: at convergence it yields a marginal pass@1 gain and lower pass@$k$ at larger $k$,
+with LiveCodeBench pass@16 falling from $48.6\%$ under binary reward to $46.3\%$ under
+pass-rate reward \citep{LiETAL2026PassRate}. The two runs solve almost the same problems,
+agreeing on $97\%$ of the training set. The authors attribute this to direction rather than
+density: partial-pass rollouts supply gradient that does not consistently move probability
+mass toward full-pass solutions. Whether the finding transfers to a denoising policy is
+untested, and it is not obvious that it should, because the failure mode reported in
+diffusion RL is the opposite one of too little signal rather than misdirected signal.
+
+\paragraph{Execution feedback and the low-signal regime.}
+Executing candidate programs inside the training loop requires sandboxed infrastructure and
+dominates rollout cost. DiffuCoder runs test execution through a hosted sandbox service and
+Dream-Coder through deployed sandboxes that verify snippets in parallel
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. The more consequential difficulty is
+that execution reward is uninformative precisely where improvement is wanted. Applying
+coupled-GRPO to the DiffuCoder supervised fine-tuning checkpoint with ten rollouts per
+prompt, the Beyond Execution study observes the format reward saturating near one while the
+execution-based reward remains near zero throughout training
+\citep{OuyangETAL2026StaticRewards}. Because group-relative advantages are differences
+within a sampled group, a group whose rollouts all score zero contributes no gradient, and
+the authors note that this holds for PPO, GRPO, and coupled-GRPO alike. The problem is
+therefore a property of the reward landscape rather than of any estimator in
+Table~\ref{tab:diffusion-rl-estimators}.
+
+Both released models address this by data selection rather than algorithm design.
+DiffuCoder trains on 21K hard prompts filtered from AceCode-87K on the basis of verifiable
+test cases \citep{GongETAL2025DiffuCoder,ZengETAL2025AceCoder}. Dream-Coder curates 17K
+prompts, discarding those an autoregressive instruction model already solves in all eight
+attempts, and removing prompts with fewer than five unit tests specifically to limit reward
+hacking \citep{XieETAL2025DreamCoder}. The second filter is a statement about the verifier
+rather than the policy: a reward computed from a thin test suite is exploitable, which ties
+the stability of diffusion RL to the test-adequacy question raised in
+Section~\ref{subsec:verification-execution}.
+
+\paragraph{Static analysis as an execution-free reward.}
+The Beyond Execution study is the only controlled comparison of reward functions for
+diffusion code models that we identify. It fixes the trainer, optimisation hyperparameters,
+rollout configuration, and data formatting, varying only the reward, across the supervised
+fine-tuning checkpoints of DiffuCoder and Dream-Coder \citep{OuyangETAL2026StaticRewards}.
+Five rewards are compared: a format indicator on successful code extraction, a syntax
+indicator on successful abstract syntax tree parsing, a static-checking reward given by a
+Pylint score normalised to $[0,1]$ under a pinned version and ruleset and gated on the
+syntax indicator, a similarity reward mixing token-level and tree-structural cosine
+similarity to a reference solution at weights $0.3$ and $0.7$, and a semantic reward
+computed by test execution. The study describes this semantic reward as binary in its
+introduction while defining it as the test pass rate in its appendix, so the density of the
+execution signal underlying Table~\ref{tab:diffusion-rl-rewards} is itself ambiguous.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Standalone reward functions compared under a fixed trainer, optimiser settings,
+and rollout configuration on the supervised fine-tuning checkpoints of two diffusion code
+models \citep{OuyangETAL2026StaticRewards}. Values are percentages under that study's
+protocol, in which three samples are drawn per task at temperature $0.1$ with 256 denoising
+steps and a task counts as solved only if all three pass the full suite. The rows are
+therefore internally comparable but not comparable to the pass@1 figures reported elsewhere
+in this survey.}
+\label{tab:diffusion-rl-rewards}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{DiffuCoder} & \multicolumn{3}{c}{Dream-Coder} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+Reward & Execution & HumanEval & MBPP & LiveCodeBench & HumanEval & MBPP & LiveCodeBench \\
+\midrule
+Semantic (test execution) & required & 53.9 & 60.8 & 14.9 & 69.1 & 61.9 & 3.6 \\
+Format                    & none     & 65.2 & 57.7 & 14.0 & 68.3 & 60.9 & 8.1 \\
+Syntax                    & none     & 52.0 & 58.3 & 7.3  & 67.5 & 61.9 & 7.7 \\
+Static checking           & none     & 67.1 & 61.7 & 15.5 & 70.9 & 61.8 & 4.0 \\
+Similarity                & none     & 65.7 & 60.2 & 13.8 & 70.3 & 62.5 & 7.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The conclusion is qualified rather than general. For DiffuCoder, static checking is the
+strongest standalone reward on all three benchmarks and removes test execution from the
+rollout, saving about $2.8$ seconds per rollout, or $9.4\%$. For Dream-Coder it gives the
+best HumanEval score but $4.0$ on LiveCodeBench, below the format reward at $8.1$ and the
+similarity reward at $7.5$, so the ordering of execution-free rewards reverses between the
+two models on the hardest benchmark. The authors state that the advantage of static
+checking is substantial but not universal. Two further results bear on reward design in
+general. A format-only reward improves HumanEval while leaving LiveCodeBench roughly
+unchanged, which the authors read as evidence that rewarding well-formedness alone produces
+syntactically valid but semantically incorrect programs. And the preferred reward shifts
+with task difficulty, with similarity strongest on easier partitions and static checking
+most reliable on harder ones, while some composite rewards mainly lengthen generations
+without improving accuracy. The analysers supplying these signals are treated in
+Section~\ref{subsec:verification-static}.
+
+The same study evaluates hint-conditioned sampling, in which a fraction of
+reference-solution tokens is revealed during rollouts only, selected as a contiguous
+prefix, independently at random, or by abstract syntax tree node group. Its effect is
+non-monotonic. Under the static-checking reward, tree-based hinting at a ratio of $0.5$
+raises LiveCodeBench from $15.5$ to $16.5$, the highest value in the study, whereas random
+hinting at the same ratio reduces HumanEval from $67.1$ to $40.4$. Because evaluation is
+performed without hints, hinting is best read as a training scaffold for exploration rather
+than a property of the resulting model.
+
 \subsection{Synthesis: Does Diffusion Enable Global Planning?}
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
 Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
