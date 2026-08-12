@@ -13,6 +13,8 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
 
@@ -217,6 +219,7 @@ Explain foundational formulations and their relationship to masked language mode
 Compare full-sequence denoising with block diffusion and discuss the latency--dependency trade-off.
 
 \subsection{Training Objectives and Parameterizations}
+\label{subsec:foundations-objectives}
 \assignment{Shema Boris Benimana}{Xiangyu Peng, Kalkidan Mengistu, Nazmus Sakib}
 Discuss variational objectives, denoising cross-entropy, score-based formulations, continuous-time limits, and practical simplifications.
 
@@ -252,6 +255,7 @@ Compare pretraining corpora, language coverage, deduplication, tokenizer design,
 Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
 
 \subsection{Post-Training and Alignment}
+\label{subsec:models-posttraining}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
 
@@ -310,6 +314,7 @@ Discuss chain-of-thought-like reasoning, latent planning, self-refinement, searc
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{subsec:planning-rl}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
@@ -338,10 +343,12 @@ Introduce a hierarchy:
 Review structure-aware corruption, tree-based generation, and constrained token selection.
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
+\label{subsec:verification-static}
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
 Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
 
 \subsection{Compiler-, Execution-, and Test-Guided Generation}
+\label{subsec:verification-execution}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
 Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
 
@@ -460,6 +467,7 @@ How should diffusion models represent cross-file dependencies, build systems, AP
 How should denoising computation be allocated adaptively, and how does it interact with search and verification?
 
 \subsection{Verifier-Integrated Training}
+\label{subsec:open-verifier-training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
 How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
 
