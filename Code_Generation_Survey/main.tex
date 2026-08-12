@@ -579,6 +579,53 @@ autoregressiveness of decoding falls. Gains from diffusion RL are therefore not 
 from the decoding configuration used to obtain them, and evaluations that fix one
 temperature across systems will misstate them.
 
+\paragraph{What the reported gains establish.}
+Improvements are reported against each system's own pre-RL checkpoint. Coupled-GRPO raises
+DiffuCoder-Instruct from $63.6$ to $67.9$ on EvalPlus, with HumanEval moving from $72.0$ to
+$73.2$, MBPP from $75.1$ to $78.6$, and the BigCodeBench completion split from $35.7$ to
+$40.4$, using 21K training samples \citep{GongETAL2025DiffuCoder}. Over the same run the
+BigCodeBench hard subset falls from $12.2$ to $10.8$, which the aggregate does not show.
+VRPO reports HumanEval rising from $49.4$ to $52.4$ and MBPP from $41.0$ to $42.8$ on
+LLaDA-8B-Instruct \citep{ZhuETAL2026LLaDA15}. d1 reports mixed coding outcomes: MBPP
+improves at all three generation lengths tested from both initialisations, while HumanEval
+falls by $3.0$ points at length 512 when diffu-GRPO is applied to the base instruction model
+\citep{ZhaoETAL2025D1}. These are within-system deltas over different base models, rewards,
+datasets, and decoding budgets, and they cannot be read across rows.
+
+Three limits bound what can currently be claimed. First, none of these studies reports a
+diffusion RL result against an autoregressive baseline trained with matched reward, data,
+and compute, so the value of reinforcement learning specific to diffusion is not isolated.
+That question is sharpened by Stable-DiffCoder, which reuses the architecture, data, and
+training pipeline of an autoregressive counterpart and reports competitive results using
+continual pretraining and supervised fine-tuning alone, with no reinforcement learning
+stage \citep{FanETAL2026StableDiffCoder}. Second, the setting is narrow: the code results
+above are Python and function-level, rollouts are short, with d1 capping online generation
+at 256 tokens and the Beyond Execution study using 256-token completions over 256 denoising
+steps, and fixed generation length is an acknowledged constraint that block-diffusion
+formulations are proposed to relax
+\citep{ZhaoETAL2025D1,ArriolaETAL2025BlockDiffusion}. No repository-level or agentic
+diffusion RL result is available. Third, protocols differ enough to block cross-study
+reading: the reward comparison in Table~\ref{tab:diffusion-rl-rewards} uses supervised
+fine-tuning checkpoints scored by an all-of-three criterion, whereas the model reports use
+instruction-tuned checkpoints scored by pass@1.
+
+\paragraph{Takeaway.}
+Reinforcement learning for diffusion code models is shaped by a constraint that
+autoregressive post-training does not face, namely that the policy cannot cheaply score its
+own samples, and the field has converged on antithetic or complementary mask sampling as
+the practical response while leaving ratio-free and trajectory-level alternatives largely
+untested on code. Reward design is less settled: execution reward is the natural objective
+but carries almost no signal on the tasks where improvement is sought, and the one
+controlled study available finds an execution-free static-analysis reward preferable for
+one model and not for another. Regularisation practice is openly contradictory, with one
+released model retaining a KL penalty and another removing it together with the entropy
+term as a stability measure. Because no result is reported under matched compute against an
+autoregressive policy trained with the same reward, the present evidence supports the claim
+that reinforcement learning improves diffusion code models relative to their own
+checkpoints, and not yet the claim that diffusion changes what reinforcement learning can
+achieve for code. Verifier integration during training is revisited in
+Section~\ref{subsec:open-verifier-training}.
+
 \subsection{Synthesis: Does Diffusion Enable Global Planning?}
 \assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
 Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
