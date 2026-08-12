@@ -259,6 +259,78 @@ Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid arc
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
 
+Post-training for a diffusion code model borrows its vocabulary from autoregressive
+practice but not its mechanics. Supervised fine-tuning, instruction tuning, preference
+optimisation, and reward optimisation all appear in the published recipes, yet each acts on
+a generation process with no fixed left-to-right order and no intrinsic stopping rule. This
+subsection records what the released models do after pretraining, which stages carry the
+reported gains, and which parts of a recipe exist only because the model is a denoiser.
+Architectures are covered in Section~\ref{subsec:models-architecture} and the question of
+which choices are genuinely code-specific in
+Section~\ref{subsec:models-synthesis}. Reinforcement learning appears below as a pipeline
+stage; the policy-gradient estimators that make it tractable are treated separately in
+Section~\ref{subsec:planning-rl}.
+
+Table~\ref{tab:posttraining-stages} sets out the stages each released model reports. Two
+features of the table matter more than any individual cell. First, the pipelines converge
+on the same shape, namely adaptation from an autoregressive checkpoint, then supervised
+fine-tuning, then an optional reward-optimised stage, which means the diffusion-specific
+content is not in the ordering but inside the stages. Four of the five adapt from an
+autoregressive code checkpoint rather than training from scratch, and three of those adapt
+from the same model family at scales from $0.5$B to $7$B. Second, several cells could be
+filled only from a project page or repository rather than the paper, and two models omit
+the reward stage entirely, which bears on how much of the reported progress should be
+attributed to that stage at all.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Reported post-training stages of released code diffusion models. Cells give the
+data and scale as stated by each source. Entries marked with a dagger were available only
+from an official project page or repository and not from the paper itself. The models
+differ in base checkpoint, corpus, and evaluation protocol, so the rows describe pipelines
+rather than a comparison.}
+\label{tab:posttraining-stages}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}
+                    >{\raggedright\arraybackslash}p{0.22\linewidth}
+                    >{\raggedright\arraybackslash}p{0.20\linewidth}
+                    >{\raggedright\arraybackslash}p{0.17\linewidth}
+                    >{\raggedright\arraybackslash}p{0.18\linewidth}@{}}
+\toprule
+Model & Adaptation and mid-training & Supervised fine-tuning & Reward-optimised stage &
+Diffusion-specific mechanic \\
+\midrule
+LLaDA \citep{NieETAL2025LLaDA} &
+Pretrained from scratch, 2.3T tokens &
+4.5M prompt-response pairs &
+None &
+Maskable \texttt{|EOS|} padding; masks confined to the response \\
+DiffuCoder \citep{GongETAL2025DiffuCoder} &
+Adapted from Qwen2.5-Coder on a 400B-token corpus; 16B tokens of annealing data &
+436K samples from OpenCoder &
+Coupled-GRPO on 21K verifiable samples from AceCode-87K \citep{ZengETAL2025AceCoder} &
+Coupled mask sampling during the reward stage \\
+Dream-Coder \citep{XieETAL2025DreamCoder} &
+Adapted from Qwen2.5-Coder, 322B tokens &
+5M examples from Ling-Coder-SFT &
+Reward optimisation with verifiable tests on 17K curated prompts &
+Random truncation in fine-tuning; decaying padding-logit penalty at inference \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} &
+Block-diffusion continual pretraining from an autoregressive checkpoint, 1.3T tokens,
+block size 4 &
+Reuses the autoregressive counterpart's fine-tuning set &
+None &
+Block-wise clipped noise schedule with a tailored warmup \\
+AnCoder \citep{XueETAL2026AnCoder} &
+Adaptation from Qwen2.5-Coder-0.5B on 49.49B tokens; mid-training on 10.33B tokens of
+annealing data &
+3.35M Python examples, 1.1B tokens, 8 epochs &
+None &
+Auxiliary anchor supervision weighted by syntax-tree depth, applied throughout training \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
