@@ -518,6 +518,54 @@ different models, measures and threat settings, but the disagreement about wheth
 alignment costs correctness is unresolved and neither result has been reproduced on a
 diffusion model.
 
+\paragraph{What the recipes establish.}
+Three limits bound what can be read from Table~\ref{tab:posttraining-stages}. First, stage
+ablations are almost entirely absent. Only DiffuCoder reports performance before and after
+its reward stage, and only AnCoder ablates a stage-level hyperparameter, so the attribution
+of gains across stages rests on two comparisons drawn from different models at different
+scales. No model reports the contribution of its supervised stage separately from
+adaptation. Second, the recipes are not equally documented. Several mechanics that this
+subsection treats as load-bearing, including the truncation and padding-penalty pair, are
+described in project material rather than in the papers, and the instruction-data curation
+that autoregressive reports describe in detail is given for the diffusion models only as a
+dataset name and a count. Third, the comparisons that would settle the open questions are
+missing: the padding schemes have been compared to one another but not against the
+truncation and penalty approach, and no code diffusion model has been trained with and
+without a reward stage under matched data and compute.
+
+A fourth observation cuts across all three. Where a recipe is reported in full alongside a
+matched autoregressive reference, the gap that post-training closes is smaller than the
+aggregate figures suggest. AnCoder documents each of its three stages and evaluates against
+the very model used to initialise it. At $2048$ denoising steps its best configuration
+reaches $74.72\%$ syntactic validity and $5.45\%$ pass@1 on HumanEval, against $93.90\%$ and
+$26.83\%$ for the $494$M autoregressive model under the authors' own re-evaluation, despite
+the diffusion model having $809$M parameters \citep{XueETAL2026AnCoder}. The paper states
+that all of its diffusion configurations fall short of the autoregressive baseline on both
+benchmarks. Its within-family decomposition is also instructive: most of the improvement
+over the unanchored baseline at the same scale is attributed by the authors to a remasking
+rate applied during denoising rather than to the training objective, and that rate is
+acknowledged not to be reflected in the training loss weighting. The authors further note
+that their pipeline is deliberately minimal and that data selection and optimiser
+configuration are known to affect results, so the comparison should be read as an isolation
+of one objective rather than as a scaling claim.
+
+\paragraph{Takeaway.}
+Post-training for diffusion code models has converged on a common pipeline shape inherited
+from autoregressive practice, and the diffusion-specific content lies inside the stages
+rather than in their ordering. The clearest such content is the fixed-length canvas, which
+turns response length into a supervised design variable with no autoregressive counterpart
+and for which the field has produced four incompatible remedies without agreeing whether
+the fix belongs in the objective, the vocabulary or the decoder. Preference optimisation,
+named in most autoregressive code recipes, is absent from every released code diffusion
+model, and security alignment has been demonstrated only autoregressively. Because stage
+ablations are largely unreported, because two of the five models omit reward optimisation
+altogether, and because the one recipe reported against its own autoregressive initialiser
+does not reach it, the present evidence supports the claim that these pipelines produce
+working code diffusion models, and not yet a claim about which stage is responsible or about
+parity with autoregressive post-training at matched scale. The efficient integration of
+verifiers into these stages is revisited in
+Section~\ref{subsec:open-verifier-training}.
+
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
