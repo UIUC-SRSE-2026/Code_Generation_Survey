@@ -171,7 +171,7 @@ A second possibility is \textbf{uniform replacement}, where a corrupted token is
 	Q_t = (1-\beta_t) I + \beta_t \frac{\mathbf{1}\mathbf{1}^{\top}}{k},
 \end{equation}
 
-which approaches a uniform distribution over the vocabulary as noise increases. This formulation is useful for defining the broader discrete-diffusion design space, although it is not represented in the code-generation models considered in this survey.
+which approaches a uniform distribution over the vocabulary as noise increases. This formulation is useful for defining the broader discrete-diffusion design space.
 
 \paragraph{Blockwise diffusion}
 A different formulation changes not only how tokens are corrupted, but also how the sequence is factorized during generation. In blockwise diffusion, the sequence is divided into blocks,
@@ -189,7 +189,7 @@ The model learns a reverse process
 
 that reconstructs less-corrupted sequences from their noisy versions. In masked diffusion, this is typically implemented with a Transformer that can attend to the entire corrupted sequence rather than using a causal mask. The model therefore predicts masked positions using bidirectional context, and multiple positions can be denoised in the same step.
 
-Training optimizes a diffusion likelihood objective, commonly expressed through a variational lower bound or an equivalent denoising objective. For blockwise diffusion, the objctive is applied to the masked positions of the current block while conditioning on the preceding clean blocks.
+Training optimizes a diffusion likelihood objective, commonly expressed through a variational lower bound or an equivalent denoising objective. For blockwise diffusion, the objective applied to the masked positions of the current block while conditioning on the preceding clean blocks.
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
 Cover:
