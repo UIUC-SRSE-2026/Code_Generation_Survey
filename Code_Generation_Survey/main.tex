@@ -155,6 +155,41 @@ and summarize its strengths and limitations for code generation.
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
+\paragraph{Forward corruption process.}
+Discrete diffusion defines generation by gradually corrupting a clean token sequence $x_0 = (x_1,\dots, x_N)$ and learning to reverse this process. Unlike continuous diffusion, which typically adds Gaussian noise, discrete diffusion operates directly over the vocabulary. A forward transition can be written as
+\begin{equation}
+	q(x_t \mid x_{t-1}) = \prod_{i=1}^{N} Q_t(x_{t,i} \mid x_{t-1,i}),
+\end{equation}
+
+where $Q_t$ is a token-level transition matrix at noise level $t$. The choice of $Q_t$ determines how information is removed from the sequence and is therefore one of the main differences among discrete diffusion formulations. At low noise levels, most of the original sequence is preserved; as $t$ increases, progressively less information remains.
+
+\paragraph{Corruption strategies.}
+The most common formulation uses \textbf{absorbing-mask corruption}, in which each token is either left unchanged or replaced by a special mask token. The mask state is absorbing, so at maximum noise the sequence consists entirely of masked positions. This formulation is closely related to masked language modeling and underlies much of the current discrete diffusion language-model literature.
+
+A second possibility is \textbf{uniform replacement}, where a corrupted token is replaced by another vocabulary token rather than by a dedicated mask state. The transition matrix can be written as 
+\begin{equation}
+	Q_t = (1-\beta_t) I + \beta_t \frac{\mathbf{1}\mathbf{1}^{\top}}{k},
+\end{equation}
+
+which approaches a uniform distribution over the vocabulary as noise increases. This formulation is useful for defining the broader discrete-diffusion design space.
+
+\paragraph{Blockwise diffusion}
+A different formulation changes not only how tokens are corrupted, but also how the sequence is factorized during generation. In blockwise diffusion, the sequence is divided into blocks,
+\begin{equation}
+	x=(x^1, \dots, x^K),
+\end{equation}
+
+Earlier blocks remain clean while the current block is denoised. This combines autoregressive structure across blocks with parallel or iterative refinement within each block. It is therefore better viewed as a hybrid of \textbf{generation-order design and diffusion corruption}, rather than simply as another token-level corruption matrix.
+
+\paragraph{Reverse process and training.}
+The model learns a reverse process
+\begin{equation}
+	p_\theta(x_{t-1} \mid x_t)
+\end{equation}
+
+that reconstructs less-corrupted sequences from their noisy versions. In masked diffusion, this is typically implemented with a Transformer that can attend to the entire corrupted sequence rather than using a causal mask. The model therefore predicts masked positions using bidirectional context, and multiple positions can be denoised in the same step.
+
+Training optimizes a diffusion likelihood objective, commonly expressed through a variational lower bound or an equivalent denoising objective. For blockwise diffusion, the objective applied to the masked positions of the current block while conditioning on the preceding clean blocks.
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
 Cover:
@@ -242,6 +277,16 @@ Review the earliest applications of diffusion or denoising generation to code an
 \subsection{Modern Code-Specialized Models}
 \assignment{Shema Boris Benimana}{Ahtashamul Haque, Xiangyu Peng, Rahul Bharti}
 Organize major systems by model family rather than presenting isolated paper summaries.
+
+Current code-specialized diffusion models can be broadly grouped by how diffusion training is introduced: from-scratch models, which learn under a diffusion objective from initialization, and AR-converted models, which adapt a pretrained autoregressive checkpoint through continual pretraining.
+
+\paragraph{From-scratch models.}
+These models are trained directly with a diffusion objective rather than starting from an autoregressive model. DiffuCoder, for example, is trained from scratch on 130B code tokens using masked denoising diffusion. Mercury follows the same general approach, training a standard Transformer from initialization to predict multiple tokens in parallel, with Mercury Coder providing a code-focused version. In this setting, the model does not need to adapt representations that were originally learned for left-to-right generation.
+
+\paragraph{AR-converted models.}
+A second line of work starts from a pretrained autoregressive code model and adapts it to diffusion. Dream-Coder 7B initiates from Qwen2.5-Coder-7B and uses shift operations to adapt the pretrained weights to the diffusion formulation, followed by continual training with weighted masking and context-adaptive noise rescheduling. Stable-DiffCoder similarly starts from an autoregressive model and introduces block-diffusion continual pretraining with a block-wise noise schedule and tailored warmup. These methods therefore focus not only on learning diffusion behavior, but also on adapting representations and training procedures inherited from autoregressive pretraining.
+
+The distinction between the two approaches is ultimately a trade-off between diffusion-native learning and pretrained initialization. From-scratch models have greater freedom to learn representations and training dynamics suited to diffusion, but must acquire these capabilities without an existing pretrained checkpoint. AR conversion provides strong initialization and can retain knowledge acquired during autoregressive pretraining, but requires additional adaptation to a different generation and training paradigm. The choice of initialization therefore affects not only how training begins, but also how much of the transitionfrom autoregressive to diffusion generation must be learned during continual pretraining.
 
 \subsection{Code Data and Tokenization}
 \assignment{Asif Zubayer Palak}{Sumaiya Sinha, Derya Atasoy, Naman Jha}
