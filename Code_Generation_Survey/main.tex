@@ -263,6 +263,17 @@ Compare parameter counts, training compute, openness of weights and code, and re
 \assignment{Shema Boris Benimana}{Tanishka Randive, Devansh Upadhyay}
 Identify design choices that are genuinely code-specific rather than inherited from general language diffusion.
 
+Code-specialized diffusion models do not require a fundamentally different diffusion architecture. Most of the underlying machinery: Transformer backbones, denoising, iterative sampling, generation order, and general scaling techniques; comes directly from diffusion language modeling. What makes a model code-specific is how this machinery is adapted to the properties of programs.
+
+The clearest difference is the training data and representation. Code models are trained primarily on source code and may use preprocessing, tokenization, and context construction designed around programming languages. Their training is also centered on tasks such as code completion, infilling, repair, and synthesis. These choices expose the model to properties that are central to programming, including syntax, identifiers, scope, and dependencies between different parts of a program.
+
+
+A second distinction is the use of program-specific structure and verification. Syntax, types, program structure, static analysis, compilation, execution, and tests can provide constraints or feedback that are directly tied to program correctness. These mechanisms are introduced because the model generates programs but are not part of the general diffusion framework.Likewise, reinforcement learning is not code-specific, but rewards derived from program correctness provide code-specific supervision
+
+Other characteristics of diffusion should therefore be viewed as general capabilities that become particularly useful for code. For example, diffusion can revise multiple positions during denoising, but this ability is not unique to code. It becomes especially relevant for programs because a change in one part of a program can require corresponding changes elsewhere. The model can therefore use iterative refinement to improve global consistency. This also affects compute: more denoising steps provide more opportunities for revision, but increase inference cost. 
+
+Overall, the genuinely code-specific choices are mainly code-centered data and representation, programming-specific tasks, program structure and constraints, and program-level verification. The diffusion process itself is largely inherited from general-language diffusion. The important interaction is that these general diffusion capabilities can be adapted to programs, where structural dependencies and functional correctness impose constraints that are much stronger than those typically encountered in open-ended language generation.
+
 \section{Infilling, Editing, and Variable-Length Generation}
 \label{sec:infilling}
 
