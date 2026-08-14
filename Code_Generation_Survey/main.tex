@@ -538,6 +538,43 @@ subsection, and it is plausibly approachable, since incremental type checking, r
 static analysis, and speculative compilation are established ideas in program analysis that
 have not been connected to denoising trajectories.
 
+\paragraph{Surrogates stand in for verifiers, with unmeasured fidelity.}
+Where a real verifier cannot be called cheaply or at all, the prevailing response is to
+approximate it. \citet{ShaoETAL2026CDC} state the motivation precisely: functional
+correctness is ultimately a hard constraint because the final program must pass the required
+tests, but during denoising that constraint is not differentiable, so an auxiliary surrogate
+trained in advance on execution-derived labels is used in its place while the diffusion
+model itself stays frozen. The same substitution appears in autoregressive post-training,
+where a learned vulnerability model and a functionality proxy replace a static analyser and
+a test suite in order to avoid the cost of constructing and running comprehensive tests
+\citep{WuETAL2026SecCoderX}. What no study reports is how faithful these surrogates are to
+the tools they replace, or what speedup the substitution buys. Both quantities are
+prerequisites for treating amortisation as a design option rather than an expedient, and
+\citet{ShaoETAL2026CDC} acknowledge the exposure directly, noting that the surrogate may
+give noisy or misleading estimates of correctness while the analyser may miss vulnerabilities
+or raise false positives.
+
+\paragraph{A cheaper verifier is not automatically a worse one, and a stronger signal is not
+automatically better.}
+Efficiency arguments assume that fidelity to the real tool is what matters, but the evidence
+complicates this. An execution-free static-analysis reward outperforms a test-execution
+reward on one diffusion code model while the ordering of execution-free rewards reverses on
+another, and the execution signal itself remains near zero on the tasks where improvement is
+most wanted \citep{OuyangETAL2026StaticRewards}. Increasing the resolution of the test
+signal does not reliably help either: a continuous pass-rate reward does not consistently
+outperform a binary one under controlled comparison \citep{LiETAL2026PassRate}. Verifier
+integration must therefore be evaluated on the learning signal it induces, not only on its
+agreement with ground truth.
+
+\paragraph{The oracle is gameable, and the field treats this as a data problem.}
+Test suites are proxies for specifications, and thin suites can be satisfied without
+correctness. The available response is curation rather than verification: Dream-Coder
+excludes prompts with fewer than five unit tests specifically to limit reward hacking
+\citep{XieETAL2025DreamCoder}, and generated tests are used at inference to filter
+candidates by agreement rather than by trusted judgement \citep{ChenETAL2023CodeT}. Both are
+admissions that the verifier's own adequacy is unverified. How to certify a verifier before
+optimising against it, and how to detect when a policy has begun to exploit it, are open.
+
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
 What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
