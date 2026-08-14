@@ -316,10 +316,10 @@ mechanisms compared below; they do not imply a chronology or dominance ordering.
     not measured data; cf. Table~\ref{tab:length-control}). (b) DreamOn's
     controlled ablation on Dream-Coder-7B shows insertion and deletion are
     complementary: removing either operation degrades single- and multi-line
-    HumanEval-Infilling pass@1 \citep{wu2026dreamon}. (c) FlexMDM's native
+    HumanEval-Infilling pass@1 \citep{WuETAL2026DreamOn}. (c) FlexMDM's native
     variable-length modeling improves zero-shot single-line pass@1 over its
     LLaDA-8B comparison under matched decoding settings
-    \citep{kim2026flexmdm}. Panels (b) and (c) are within-paper results, not a
+    \citep{KimETAL2026FlexMDM}. Panels (b) and (c) are within-paper results, not a
     cross-paper ranking.}
     \label{fig:length-control}
 \end{figure}
@@ -327,30 +327,30 @@ mechanisms compared below; they do not imply a chronology or dominance ordering.
 Length prediction makes the earliest and cheapest commitment.  SmartCrop derives
 a prompt-dependent suffix length from a pretrained model, while DIA predicts a
 movable end anchor for format-constrained infilling
-\citep{rossi2026lengthaware,han2026dia}.  Both reduce uniform over-allocation,
+\citep{RossiETAL2026LengthAware,HanETAL2026DIA}.  Both reduce uniform over-allocation,
 but neither can repair underestimation after denoising begins.  Padding-based
 DDOT instead reserves a maximum canvas and jointly denoises token values and
 continuous positions, so unused slots can become \texttt{[PAD]}
-\citep{zhang2025flexible}.  This tolerates overestimation, but retains
+\citep{ZhangETAL2025FlexibleInfilling}.  This tolerates overestimation, but retains
 fixed-canvas computation and cannot grow beyond the reserved maximum.  Learned
 stopping avoids a final-length prediction: dLLM-Var appends masked blocks until
 EOS, preserving parallel denoising within each block but introducing causal
 dependence between blocks and restricting revision to the tail
-\citep{yang2025dllmvar}.
+\citep{YangETAL2025DLLMVariableLength}.
 
 Dynamic resizing defers the decision further.  DAEDAL expands the suffix or
 inserts masks at low-confidence positions using EOS confidence, without
-retraining, but cannot contract \citep{li2026beyond}.  LR-DLLM instead obtains
+retraining, but cannot contract \citep{LiETAL2026BeyondFixed}.  LR-DLLM instead obtains
 bidirectional length correction by probing larger and smaller candidate canvases
 during inference, rather than through learned internal edit transitions; this
 avoids retraining but costs additional forward evaluations
-\citep{cheng2026lengthregularization}.  Learned topology transitions move the
+\citep{ChengETAL2026LengthRegularization}.  Learned topology transitions move the
 cost into training.  DreamOn implements both operations through
 \texttt{[EXPAND]} and \texttt{[DELETE]} states, and its ablation in
 Figure~\ref{fig:length-control}(b) shows that removing either reduces infilling
-pass@1 \citep{wu2026dreamon}.  FlexMDM, by contrast, grows a sequence from empty
+pass@1 \citep{WuETAL2026DreamOn}.  FlexMDM, by contrast, grows a sequence from empty
 through native insertion, removing a preset maximum but providing no deletion
-transition; it also requires substantial adaptation \citep{kim2026flexmdm}.
+transition; it also requires substantial adaptation \citep{KimETAL2026FlexMDM}.
 Its matched within-paper result is shown in
 Figure~\ref{fig:length-control}(c).
 
