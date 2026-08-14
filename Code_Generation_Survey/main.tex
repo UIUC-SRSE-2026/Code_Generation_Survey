@@ -468,15 +468,15 @@ dimensional sequences may still have finite context, memory, or inference caps.
 Existing canvas-control methods mainly relocate the bound.  Training-free
 LR-DLLM searches over candidate span lengths and corrects a length-dependent
 confidence bias, but pays additional forward evaluations and searches only
-within a configured range \citep{cheng2026lengthregularization}.  DreamOn learns
+within a configured range \citep{ChengETAL2026LengthRegularization}.  DreamOn learns
 internal expansion and deletion states and provides direct code evidence that
 both operations matter, yet its HumanEval-Infilling and SantaCoder-FIM
 experiments cap expansion at $L_{\max}=128$ and use a 1024-token training context
-\citep{wu2026dreamon}.  Native variable-dimensional processes remove the master
+\citep{WuETAL2026DreamOn}.  Native variable-dimensional processes remove the master
 canvas more fundamentally.  FlexMDM starts from an empty sequence and learns
 both token unmasking and mask insertion; DID instead defines a forward deletion
 process and a reverse insertion process without processing placeholder masks or
-padded positions \citep{kim2026flexmdm,ding2026did}.  Their theoretical state
+padded positions \citep{KimETAL2026FlexMDM,DingETAL2026DID}.  Their theoretical state
 spaces support variable length, but reverse generation does not provide general
 insertion--deletion editing: FlexMDM and DID insert while generating rather than
 reliably deleting already committed content.  Moreover, FlexMDM's code evidence
@@ -490,12 +490,12 @@ conditions on completed blocks causally, denoises the active block
 bidirectionally, and caches the completed prefix; a 110M-parameter model trained
 with context length 1024
 generated OpenWebText samples beyond 2000 tokens, demonstrating extension beyond
-its training horizon \citep{arriola2025blockdiffusion}.  This result is not long-
+its training horizon \citep{ArriolaETAL2025BlockDiffusion}.  This result is not long-
 code evidence, and the same study required an entropy guard for degenerate
 run-on samples.  EOS-led dLLM-Var and Truncated Block Generation similarly append
 masked blocks as needed, but reported code evaluations use finite generation
 caps or task-specific block, truncation, and continuation thresholds
-\citep{yang2025dllmvar,zhou2026truncated}.  Autoregression across blocks thus
+\citep{YangETAL2025DLLMVariableLength,ZhouETAL2026TruncatedBlocks}.  Autoregression across blocks thus
 supplies recurrence and cacheability, while diffusion supplies parallel or
 iterative refinement inside the active region.  It also creates an irrevocable
 commitment boundary: a completed block can contain a delimiter, declaration, or
@@ -503,7 +503,7 @@ data-flow error that becomes the premise for every later block.  Flexible token
 sets, concurrent multi-block denoising, and reopening selected blocks weaken
 this boundary, respectively, but retain bounded active sets or editing windows
 and currently lack long executable-code validation
-\citep{arriola2026setdiffusion,jin2026multiblock,mou2026multiblockediting}.
+\citep{ArriolaKuleshovETAL2026SetDiffusion,JinETAL2026MultiBlockDiffusion,MouETAL2026MultiBlockEditing}.
 
 \begin{figure}[t]
     \centering
@@ -518,7 +518,7 @@ and currently lack long executable-code validation
     a committed error; flexible or concurrent blocks recover bounded revision,
     not unrestricted global editing.  The boxed Block Diffusion result is
     boundary evidence for general-text extrapolation, not reliable long-code
-    generation \citep{arriola2025blockdiffusion}.}
+    generation \citep{ArriolaETAL2025BlockDiffusion}.}
     \label{fig:unbounded-length}
 \end{figure}
 
