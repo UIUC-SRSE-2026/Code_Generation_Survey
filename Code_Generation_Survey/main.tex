@@ -288,7 +288,7 @@ positions when its initial length is wrong.  In the notation of
 Section~\ref{subsec:discrete-diffusion}, a conventional trajectory
 $\vx_T,\ldots,\vx_0$ changes token values while preserving $L$ positions.
 Initializing $\vx_T$ with $L$ masks therefore commits space before content
-\citep{nie2025large,zhang2025flexible,kim2026flexmdm}.  Canvas length is distinct
+\citep{NieETAL2025LLaDA,ZhangETAL2025FlexibleInfilling,KimETAL2026FlexMDM}.  Canvas length is distinct
 from the context window and from visible output after end-of-sequence (EOS) or
 padding is removed.
 
@@ -302,7 +302,7 @@ padding is removed.
     Dream-Coder-7B sweep on HumanEval-Infilling shows single-line pass@1 peaking
     at $L=16$ and declining thereafter; multi-line pass@1 continues to rise but
     remains below its reference-length oracle.  Enlarging the canvas is
-    therefore not a sufficient remedy \citep{wu2026dreamon}.}
+    therefore not a sufficient remedy \citep{WuETAL2026DreamOn}.}
     \label{fig:fixed-canvas}
 \end{figure}
 
@@ -316,7 +316,7 @@ allocation.
 Figure~\ref{fig:fixed-canvas}(b) supplies the most direct controlled code
 evidence: DreamOn holds Dream-Coder-7B fixed and varies only the initial canvas.
 Evaluation used the official Python scripts, temperature $0.2$, and top-$p$
-$0.9$ \citep{wu2026dreamon}.  This design avoids cross-model confounds, but the
+$0.9$ \citep{WuETAL2026DreamOn}.  This design avoids cross-model confounds, but the
 paper does not report the benchmark revision, contamination analysis,
 repeated-run uncertainty, or an isolated denoising budget.  Its oracle also uses
 the reference completion's length, not the length of every functionally correct
@@ -324,7 +324,7 @@ solution.
 
 EOS trimming supplies a boundary condition: LLaDA-8B Base reports relatively
 stable mixed-suite scores across canvases of $256$, $512$, and $1024$
-\citep{nie2025large}.  This evidence is only \emph{partially comparable} because
+\citep{NieETAL2025LLaDA}.  This evidence is only \emph{partially comparable} because
 it studies prefix-conditioned responses and does not isolate code.  A safely
 oversized canvas with well-learned EOS need not reduce visible quality, but EOS
 cannot exceed $L$, and denoising still processes allocated positions before
