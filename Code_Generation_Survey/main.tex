@@ -13,6 +13,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{xcolor}
 
@@ -468,6 +469,23 @@ How should denoising computation be allocated adaptively, and how does it intera
 \label{subsec:open-verifier-training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
 How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
+
+Verifiers already appear throughout this survey: as training rewards
+(Section~\ref{subsec:models-posttraining}), as decoding constraints
+(Section~\ref{subsec:verification-grammar}), and as inference-time filters
+(Section~\ref{subsec:verification-execution}). The open question is therefore not whether
+verification helps, but what it costs and where in the pipeline it should act. We treat
+that as the research problem: integrating compilers, tests, static analysers, symbolic
+tools, and formal methods at a price that a training or inference budget can absorb.
+
+Diffusion sharpens this question rather than settling it. Because generation proceeds by
+iterative denoising, a full intermediate program state is available before any output is
+committed, which \citet{ShaoETAL2026CDC} characterise as a natural intervention point for
+enforcing program-level constraints during generation rather than after it. An
+autoregressive decoder offers no equivalent handle, since a prefix can be inspected but the
+program it will become cannot. The same property creates the cost problem: a verifier
+consulted at every denoising step is invoked as many times as there are steps, and the
+step count is itself a tunable parameter of the sampler.
 
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
