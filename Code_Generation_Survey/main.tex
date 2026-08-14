@@ -279,8 +279,90 @@ Discuss non-monotonic editing, localized repair, test-driven repair, and iterati
 Explain why fixed sequence length is problematic for realistic code generation.
 
 \subsection{Length Prediction and Dynamic Length Control}
+\label{subsec:dynamic-length}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
-Compare length prediction, padding-based canvases, dynamic expansion and contraction, insertion--deletion mechanisms, and learned stopping.
+
+Length-control methods differ along three axes: when they choose length, whether
+they can revise an underestimated length, and whether revision moves only the
+output boundary or edits internal positions.  These axes distinguish the five
+mechanisms compared below; they do not imply a chronology or dominance ordering.
+
+\begin{table}[b!]
+  \centering
+  \caption{Comparison of length-control mechanisms.  Rows differ in when and
+  where length changes; they are neither chronological nor a quantitative
+  ranking.  $\dagger$ denotes work cited as an arXiv preprint in the bibliography.}
+  \label{tab:length-control}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lllll}
+    \toprule
+    Mechanism & Examples & Decision time & Length operation & Remaining limit \\
+    \midrule
+    Length prediction & SmartCrop$^\dagger$, DIA & before & choose $\hat L$ or end anchor & no revision \\
+    Padding-based & DDOT & during & content/\texttt{[PAD]} allocation & fixed maximum $L$ \\
+    Dynamic resize/search & DAEDAL, LR-DLLM$^\dagger$ & during & insert masks or probe $\hat L$ & one-way or extra inference \\
+    Insertion/deletion transitions & DreamOn (both), FlexMDM (insert only) & during & learned topology edits & retraining; deletion varies \\
+    Learned stopping & dLLM-Var$^\dagger$ & between blocks & append masks until EOS & tail only \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[p!]
+    \centering
+    \includegraphics[width=\linewidth]{figures/length_control_figure.png}
+    \caption{Length-control mechanisms compared. (a) Conceptual trajectories of
+    sequence length over denoising time, illustrating when each mechanism
+    commits to a length and whether it can later expand or contract (schematic,
+    not measured data; cf. Table~\ref{tab:length-control}). (b) DreamOn's
+    controlled ablation on Dream-Coder-7B shows insertion and deletion are
+    complementary: removing either operation degrades single- and multi-line
+    HumanEval-Infilling pass@1 \citep{wu2026dreamon}. (c) FlexMDM's native
+    variable-length modeling improves zero-shot single-line pass@1 over its
+    LLaDA-8B comparison under matched decoding settings
+    \citep{kim2026flexmdm}. Panels (b) and (c) are within-paper results, not a
+    cross-paper ranking.}
+    \label{fig:length-control}
+\end{figure}
+
+Length prediction makes the earliest and cheapest commitment.  SmartCrop derives
+a prompt-dependent suffix length from a pretrained model, while DIA predicts a
+movable end anchor for format-constrained infilling
+\citep{rossi2026lengthaware,han2026dia}.  Both reduce uniform over-allocation,
+but neither can repair underestimation after denoising begins.  Padding-based
+DDOT instead reserves a maximum canvas and jointly denoises token values and
+continuous positions, so unused slots can become \texttt{[PAD]}
+\citep{zhang2025flexible}.  This tolerates overestimation, but retains
+fixed-canvas computation and cannot grow beyond the reserved maximum.  Learned
+stopping avoids a final-length prediction: dLLM-Var appends masked blocks until
+EOS, preserving parallel denoising within each block but introducing causal
+dependence between blocks and restricting revision to the tail
+\citep{yang2025dllmvar}.
+
+Dynamic resizing defers the decision further.  DAEDAL expands the suffix or
+inserts masks at low-confidence positions using EOS confidence, without
+retraining, but cannot contract \citep{li2026beyond}.  LR-DLLM instead obtains
+bidirectional length correction by probing larger and smaller candidate canvases
+during inference, rather than through learned internal edit transitions; this
+avoids retraining but costs additional forward evaluations
+\citep{cheng2026lengthregularization}.  Learned topology transitions move the
+cost into training.  DreamOn implements both operations through
+\texttt{[EXPAND]} and \texttt{[DELETE]} states, and its ablation in
+Figure~\ref{fig:length-control}(b) shows that removing either reduces infilling
+pass@1 \citep{wu2026dreamon}.  FlexMDM, by contrast, grows a sequence from empty
+through native insertion, removing a preset maximum but providing no deletion
+transition; it also requires substantial adaptation \citep{kim2026flexmdm}.
+Its matched within-paper result is shown in
+Figure~\ref{fig:length-control}(c).
+
+The comparison is therefore one of error recoverability versus cost.  Prediction
+is inexpensive but irreversible; padding absorbs excess capacity but not an
+undersized maximum; learned stopping extends only at the tail; dynamic search
+recovers length without retraining but adds inference; and learned edits provide
+the most local control while requiring adaptation and, depending on the model,
+may still omit contraction.  Reported evidence is concentrated on short Python
+infilling and uses incompatible metrics---DDOT reports CodeBLEU and prompt
+preservation, whereas DreamOn and FlexMDM report HumanEval-Infilling pass@1---so
+it does not establish a cross-paper winner for repository-scale editing.
 
 \subsection{Evaluation of Infilling and Editing}
 \assignment{Arushi Waddepalli}{Grace Theresa, Sumaiya Sinha, Naol Taye Dibaba}
