@@ -487,6 +487,33 @@ program it will become cannot. The same property creates the cost problem: a ver
 consulted at every denoising step is invoked as many times as there are steps, and the
 step count is itself a tunable parameter of the sampler.
 
+\paragraph{The cost of verification is largely unmeasured.}
+Very few studies report what verification consumes. The clearest measurement in the code
+diffusion literature is negative in form: replacing a test-execution reward with a
+static-analysis reward removes execution from the rollout and reduces rollout time by
+$9.4\%$, from $29.3$ to $26.5$ seconds \citep{OuyangETAL2026StaticRewards}. Both released
+reward-optimised diffusion code models execute candidate programs in sandboxes during
+training, but neither reports the share of training time this consumes
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. On the inference side, the two
+grammar-constrained decoding methods for diffusion models characterise their overhead as
+practical and negligible respectively \citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE},
+but both constrain syntax alone, which is the cheapest of the five verifier classes. No
+study we review reports the cost of consulting a compiler, a test suite, or a symbolic tool
+at denoising time.
+
+\paragraph{Placement is unresolved.}
+The same verification budget can be spent during training, where it shapes the policy once,
+or during inference, where it is paid on every sample. Neither placement has been compared
+against the other under a fixed budget for a diffusion code model. Evidence from
+autoregressive models suggests the comparison would not be trivial:
+\citet{OlaussonETAL2024SelfRepair} report that the gains from execution-guided self-repair
+become modest once the cost of performing the repair is accounted for, and
+\citet{HuangETAL2024SelfCorrect} find that correction without an external oracle can degrade
+accuracy. A verifier that is cheap enough to invoke repeatedly at inference may therefore
+still be the wrong place to spend the budget. Adaptive allocation of denoising computation
+is treated in Section~\ref{subsec:planning-rl} from the optimisation side; what is missing
+is an account of the verifier as a priced interface rather than as a free oracle.
+
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
 What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
