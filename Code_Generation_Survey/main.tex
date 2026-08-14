@@ -488,16 +488,16 @@ Flexible generation order is useful when some program positions provide more
 information than their textual predecessors.  Dream-Coder-7B displays
 sketch-first, left-to-right, and interleaved trajectories on different code
 tasks, but these visualizations do not isolate the contribution of ordering
-from its training data and post-training recipe \citep{xie2025dreamcoder}.
+from its training data and post-training recipe \citep{XieETAL2025DreamCoder}.
 Controlled evidence is narrower and more informative.  At 809M parameters,
 AnCoder's AST-guided AnchorTree ordering increased HumanEval syntactic validity
 from $65.58\%$ to $74.72\%$ and pass@1 from $3.29\%$ to $5.45\%$ relative to a
 matched masked-diffusion baseline at 2,048 denoising steps
-\citep{xue2026ancoder}.  Lookahead Unmasking instead searches alternative
+\citep{XueETAL2026AnCoder}.  Lookahead Unmasking instead searches alternative
 unmasking paths without retraining; with LLaDA-8B and output length 128, it
 raised HumanEval pass@1 from $19.5\%$ under confidence ordering to $27.4\%$ at
 approximately two to three times the model-evaluation cost
-\citep{lee2026lookum}.  Together, these results support choosing \emph{where}
+\citep{LeeETAL2026LookUM}.  Together, these results support choosing \emph{where}
 to commit as a meaningful inference variable, while their low or
 model-dependent absolute scores do not show that arbitrary order is universally
 preferable to causal decoding.
@@ -509,11 +509,11 @@ removing the fixed-length confound.  On HumanEval-Infilling, adding its learned
 expansion and deletion states to DreamCoder-7B raised single-line and multi-line
 pass@1 from $55.5\%$ and $43.2\%$ to $92.1\%$ and $63.8\%$, respectively;
 the models used the official evaluation scripts, temperature $0.2$, and
-top-$p$ $0.9$ \citep{wu2026dreamon}.  These gains show that bidirectional
+top-$p$ $0.9$ \citep{WuETAL2026DreamOn}.  These gains show that bidirectional
 conditioning becomes practically useful when the generated span can also
 change length.  They do not make suffix access exclusive to diffusion:
 autoregressive systems such as InCoder learn fill-in-the-middle transformations
-that move a hole after its visible context \citep{fried2023incoder}.  The
+that move a hole after its visible context \citep{FriedETAL2023InCoder}.  The
 distinction is therefore whether multiple positions remain directly open to
 prediction and revision, rather than whether the model can observe code on both
 sides of a hole.
@@ -524,13 +524,13 @@ ME-DLM first constructs a parallel draft and then predicts minimal replacement,
 deletion, and insertion operations from the complete sequence.  At one eighth
 of the full diffusion-step budget, its edit stage improved HumanEval pass@1 by
 $11.6$ points over the matched mask-diffusion stage
-\citep{ren2026medlm}.  Broader editing results are mixed.  Relative to its
+\citep{RenETAL2026MeDLM}.  Broader editing results are mixed.  Relative to its
 Seed-Coder-8B-Instruct autoregressive counterpart, Stable-DiffCoder reported
 $60.0\%$ versus $50.5\%$ pass@1 on CanItEdit, but $54.9\%$ versus $57.1\%$ on
-the longer-context Aider benchmark \citep{fan2026stablediffcoder}.  Moreover,
+the longer-context Aider benchmark \citep{FanETAL2026StableDiffCoder}.  Moreover,
 Speculative Refinement reduced HumanEval pass@1 from $44.51\%$ for its
 autoregressive draft to $25.61\%$ after 64 diffusion refinement steps
-\citep{gupta2026speculative}.  Iterative editability thus helps when coupled to
+\citep{GuptaETAL2026SpeculativeRefinement}.  Iterative editability thus helps when coupled to
 localization, acceptance, and rollback; repeated global revision alone can
 destabilize an already useful program.
 
@@ -539,12 +539,12 @@ dependency depth.  They also expose a code-specific failure mode: independently
 plausible token marginals may jointly violate syntax, identifier agreement, or
 control flow.  ME-DLM's increasing gains under aggressive low-step decoding
 make this consistency problem visible, while its edit stage shows one way to
-repair it \citep{ren2026medlm}.  D2F instead pipelines overlapping, partially
+repair it \citep{RenETAL2026MeDLM}.  D2F instead pipelines overlapping, partially
 resolved blocks.  In its reported A100 evaluation with Dream-Base-7B,
 HumanEval throughput increased from $20.2$ to $73.2$ tokens/s while pass@1
 moved from $54.3\%$ to $55.5\%$; MBPP throughput increased from $10.4$ to
 $105$ tokens/s while pass@1 moved from $56.2\%$ to $56.4\%$
-\citep{wang2025d2f}.  This is strong within-system evidence that parallel
+\citep{WangETAL2025D2F}.  This is strong within-system evidence that parallel
 updates can translate into wall-clock gains, but D2F obtains them through
 asymmetric distillation, blockwise autoregression, confidence thresholds, and
 pipeline scheduling.  It therefore supports a hybrid implementation, not the
@@ -554,15 +554,15 @@ matched autoregressive decoder.
 The globally visible intermediate state also creates intervention points for
 verification.  Context-free-grammar decoding can reject an update whenever the
 remaining holes can no longer be completed into a valid program and extends
-this decision to multiple infilling regions \citep{muendler2025constrained}.
+this decision to multiple infilling regions \citep{MuendlerETAL2025ConstrainedDLLM}.
 LAVE combines lookahead proposals with this feasibility test; with Dream-7B at
 32 diffusion steps, it raised CPP-Bench functional@1 from $25.6\%$ to $33.5\%$
 while syntactic@1 rose from $76.2\%$ to $96.0\%$
-\citep{zhang2026lave}.  For non-grammatical properties, the recent CDC preprint
+\citep{ZhangETAL2026LAVE}.  For non-grammatical properties, the recent CDC preprint
 maps surrogate-execution or static-analysis feedback to regions that are then
 remasked, expanded, or otherwise corrected.  It reports Dream-Coder-7B
 functional accuracy increasing from $34.1\%$ to $65.2\%$ on HumanEval-X C++
-and from $27.7\%$ to $59.2\%$ on MBPP-C++ \citep{shao2026cdc}.  These results
+and from $27.7\%$ to $59.2\%$ on MBPP-C++ \citep{ShaoETAL2026CDC}.  These results
 show the promise of verifier-guided local repair, but evidence is most mature
 for syntax and explicit constraints; CDC's larger semantic gains remain
 preprint evidence and depend on the coverage and calibration of its analyzers
@@ -573,10 +573,10 @@ computation: the number of steps, positions resolved per step, remasking or edit
 budget, candidate paths, and stopping threshold.  Their usefulness comes from
 changing \emph{how} computation is allocated, not merely increasing it.
 Lookahead Unmasking reaches most of its gains with two to four candidate paths
-and then plateaus or degrades on some tasks \citep{lee2026lookum}; in AnCoder,
+and then plateaus or degrades on some tasks \citep{LeeETAL2026LookUM}; in AnCoder,
 raising the budget from 256 to 2,048 steps improved AnchorTree's HumanEval
 pass@1 from $3.14\%$ to $5.45\%$, whereas matched diffusion baselines remained
-nearly flat \citep{xue2026ancoder}.  Diffusion therefore provides a native
+nearly flat \citep{XueETAL2026AnCoder}.  Diffusion therefore provides a native
 quality--cost control surface, but useful scaling requires a structural,
 uncertainty, or verifier signal that determines where extra computation should
 act.  Overall, present evidence supports diffusion most clearly for
