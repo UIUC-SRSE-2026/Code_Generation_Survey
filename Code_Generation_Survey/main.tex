@@ -550,7 +550,7 @@ design space, including axes for which matched quantitative evidence is absent.
     nor arrow magnitudes are cross-panel comparable.  Length control and openness
     are omitted because the cited evidence does not provide a matched benefit--cost
     pair suitable for plotting
-    \citep{wang2025d2f,gupta2026speculative,zhang2026lave,ouyang2026beyond}.}
+    \citep{WangETAL2025D2F,GuptaETAL2026SpeculativeRefinement,ZhangETAL2026LAVE,OuyangETAL2026StaticAnalysisRewards}.}
     \label{fig:core-tradeoffs}
 \end{figure}
 
@@ -558,7 +558,7 @@ Parallelism reduces sequential dependency depth, but not necessarily the number
 or cost of model evaluations.  Committing several positions from token-wise
 marginals can combine individually plausible predictions into an invalid
 multi-token structure, a failure isolated for code by CoDiLA and ME-DLM
-\citep{hersche2026codila,ren2026medlm}.  CoDiLA restores local joint dependence
+\citep{HerscheETAL2026CoDiLa,RenETAL2026MeDLM}.  CoDiLA restores local joint dependence
 with a small autoregressive decoder; ME-DLM instead applies learned sequence-level
 edits after producing a parallel draft and reports HumanEval and GSM8K gains of
 $11.6$ and $33.6$ points, respectively, with one eighth of the baseline diffusion
@@ -568,7 +568,7 @@ for post-generation correction.  D2F exposes a third option by overlapping
 partially resolved blocks.  On its reported Dream-Base-7B setup, HumanEval
 throughput rose from $20.2$ to $73.2$ tokens/s and MBPP throughput from $10.4$
 to $105$ tokens/s, while pass@1 moved from $54.3$ to $55.5$ and from $56.2$ to
-$56.4$, respectively \citep{wang2025d2f}.  This within-paper comparison adds
+$56.4$, respectively \citep{WangETAL2025D2F}.  This within-paper comparison adds
 distillation, confidence thresholds, and dependence on an unsettled prefix.
 The relevant efficiency object is therefore a
 quality--latency frontier measured with model calls, accepted tokens, hardware,
@@ -579,13 +579,13 @@ Global access likewise should not be conflated with reliable global revision.
 In conventional absorbing-mask diffusion, a revealed token is fixed; ReMDM
 changes the sampling process to permit remasking and shows on mostly non-code
 generation and control tasks that additional inference steps can improve quality
-\citep{wang2025remdm}.  A larger revision radius, however, increases the chance
+\citep{WangETAL2025ReMDM}.  A larger revision radius, however, increases the chance
 of disturbing correct code.  Speculative Refinement provides direct negative
 evidence: after $64$ refinement steps, its HumanEval pass@1 was $25.61$, below
 the autoregressive draft's $44.51$, even though refinement improved over the
-standalone diffusion baseline \citep{gupta2026speculative}.  Localized methods
+standalone diffusion baseline \citep{GuptaETAL2026SpeculativeRefinement}.  Localized methods
 such as CDC and ME-DLM reduce this risk by editing constraint-relevant regions
-or minimal edit sets \citep{shao2026cdc,ren2026medlm}, but their localization
+or minimal edit sets \citep{ShaoETAL2026CDC,RenETAL2026MeDLM}, but their localization
 signals, edit training, and external analyzers become new failure points.
 Revisability is consequently useful only when paired with detection, acceptance,
 and rollback policies that protect already-correct syntax and semantics.
@@ -596,7 +596,7 @@ space before the implementation is known; Section~\ref{sec:infilling} shows how
 both under- and over-allocation can damage code infilling.  DreamOn learns local
 expansion and deletion states, LR-DLLM performs training-free search over span
 length, and FlexMDM makes insertion part of the reverse process
-\citep{wu2026dreamon,cheng2026lengthregularization,kim2026flexmdm}.  These
+\citep{WuETAL2026DreamOn,ChengETAL2026LengthRegularization,KimETAL2026FlexMDM}.  These
 methods remove different restrictions, not the same restriction at increasing
 levels of completeness: learned editing pays retraining cost, search pays extra
 forward calls and depends on confidence calibration, and native insertion still
@@ -612,16 +612,16 @@ solutions remain reachable, and distributional fidelity measures whether their
 relative probabilities follow the base model conditioned on validity.  Naive
 grammar masking can distort the latter even when every output is grammatical;
 Grammar-Aligned Decoding formalizes this problem for autoregressive models
-\citep{park2024grammaraligned}.  DINGO shows that regular constraints can be
+\citep{ParkETAL2024GrammarAlignedDecoding}.  DINGO shows that regular constraints can be
 enforced in diffusion decoding while preserving the modeled distribution under
-its assumptions \citep{suresh2025dingo}, and CFG-constrained diffusion extends
+its assumptions \citep{SureshETAL2025DINGO}, and CFG-constrained diffusion extends
 syntactic control to arbitrary-order and multi-region infilling
-\citep{muendler2025constrained}.  Yet syntactic membership leaves types,
+\citep{MuendlerETAL2025ConstrainedDLLM}.  Yet syntactic membership leaves types,
 behavior, security, and user intent unverified.  LAVE's controlled $32$-step
 Dream-7B experiment illustrates both benefit and cost: on JSON-Bench it raised
 syntactic@1 from $21.0$ to $91.7$ and functional@1 from $7.4$ to $32.2$, while
 average inference time increased from $2.92$ to $3.76$ seconds
-\citep{zhang2026lave}.  Existing studies thus provide strong validity evidence
+\citep{ZhangETAL2026LAVE}.  Existing studies thus provide strong validity evidence
 and partial evidence about distributional fidelity, but rarely report support
 coverage or semantic solution diversity.  A constraint--diversity frontier
 cannot be located without all three.
@@ -632,11 +632,11 @@ sandboxes observe behavior but add setup and security costs; formal verification
 requires specifications and proof machinery.  S* shows that execution-grounded
 comparison and iterative debugging can improve code generation through test-time
 scaling, while spending compute on candidates, tests, and selection
-\citep{li2025sstar}.  CDC instead injects localized surrogate or static-analysis
-signals during denoising \citep{shao2026cdc}.  The Beyond Execution study reports
+\citep{LiETAL2025SStar}.  CDC instead injects localized surrogate or static-analysis
+signals during denoising \citep{ShaoETAL2026CDC}.  The Beyond Execution study reports
 that a static-analysis reward reduced rollout time by $9.4\%$ while improving
 DiffuCoder's HumanEval pass@1 from $53.9$ to $67.1$
-\citep{ouyang2026beyond}.  Static analysis is not a substitute for execution:
+\citep{OuyangETAL2026StaticAnalysisRewards}.  Static analysis is not a substitute for execution:
 cheaper signals can be incomplete, whereas sparse test rewards may under-guide
 difficult tasks.  A conditional cascade can escalate uncertain candidates from
 syntax to static analysis, execution, and stronger tools only when needed.
@@ -662,37 +662,37 @@ syntax to static analysis, execution, and stronger tools only when needed.
         \midrule
         Parallelism--iterations
         & Fewer serial commitments; adaptive compute
-        & D2F$^\dagger$, CoDiLA, ME-DLM \citep{wang2025d2f,hersche2026codila,ren2026medlm}
+        & D2F$^\dagger$, CoDiLA, ME-DLM \citep{WangETAL2025D2F,HerscheETAL2026CoDiLa,RenETAL2026MeDLM}
         & Joint inconsistency, repeated full-model calls, auxiliary decoding
         & Strong within papers; systems results not cross-paper comparable \\
 
         Revision--stability
         & Correct earlier or non-local decisions
-        & ReMDM, Speculative Refinement, CDC$^\dagger$ \citep{wang2025remdm,gupta2026speculative,shao2026cdc}
+        & ReMDM, Speculative Refinement, CDC$^\dagger$ \citep{WangETAL2025ReMDM,GuptaETAL2026SpeculativeRefinement,ShaoETAL2026CDC}
         & Correct-token overwrite, oscillation, localization errors
         & Direct negative code evidence exists; positive remasking evidence is mostly non-code \\
 
         Fixed--dynamic length
         & Fit unknown spans; support insertion or contraction
-        & DreamOn, LR-DLLM$^\dagger$, FlexMDM \citep{wu2026dreamon,cheng2026lengthregularization,kim2026flexmdm}
+        & DreamOn, LR-DLLM$^\dagger$, FlexMDM \citep{WuETAL2026DreamOn,ChengETAL2026LengthRegularization,KimETAL2026FlexMDM}
         & Retraining, search calls, calibration, unstable topology
         & Controlled short-infill evidence; little multi-file evidence \\
 
         Constraints--diversity
         & Eliminate invalid regions of the output space
-        & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{suresh2025dingo,muendler2025constrained,zhang2026lave}
+        & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{SureshETAL2025DINGO,MuendlerETAL2025ConstrainedDLLM,ZhangETAL2026LAVE}
         & Distribution distortion, false rejection, incomplete semantics
         & Strong validity evidence; limited support-coverage or semantic-diversity measurement \\
 
         Verification--cost
         & Stronger functional, security, or formal assurance
-        & S*, CDC$^\dagger$, Beyond Execution$^\dagger$ \citep{li2025sstar,shao2026cdc,ouyang2026beyond}
+        & S*, CDC$^\dagger$, Beyond Execution$^\dagger$ \citep{LiETAL2025SStar,ShaoETAL2026CDC,OuyangETAL2026StaticAnalysisRewards}
         & Tool latency, sandboxing, sparse or unsound feedback
         & Mostly function-level code and paper-specific budgets \\
 
         Openness--performance
         & Access enables audit, adaptation, and reproduction
-        & BigCodeBench; Transparency Index$^\dagger$ \citep{zhuo2025bigcodebench,bommasani2025fmti}
+        & BigCodeBench; Transparency Index$^\dagger$ \citep{ZhuoETAL2025BigCodeBench,WanETAL2025FMTI}
         & Benchmark scores do not expose provenance; access does not ensure documentation
         & Evidence-quality modifier, not an architectural Pareto axis \\
         \bottomrule
@@ -706,9 +706,9 @@ not by themselves disclose training data, contamination, compute, prompts, or
 evaluation code; conversely, an API can expose strong performance while
 preventing inspection or stable reproduction.  BigCodeBench provides an
 execution-based measure of practical code generation across model release
-strategies \citep{zhuo2025bigcodebench}, whereas the Foundation Model
+strategies \citep{ZhuoETAL2025BigCodeBench}, whereas the Foundation Model
 Transparency Index separately measures upstream, model, and downstream
-disclosures \citep{bommasani2025fmti}.  Neither establishes that release
+disclosures \citep{WanETAL2025FMTI}.  Neither establishes that release
 strategy causes benchmark performance: no cited study holds architecture,
 parameter scale, training data, and inference budget fixed while varying model
 openness.  Reported rankings therefore cannot identify an
