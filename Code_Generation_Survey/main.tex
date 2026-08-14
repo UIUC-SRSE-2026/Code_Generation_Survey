@@ -514,6 +514,30 @@ still be the wrong place to spend the budget. Adaptive allocation of denoising c
 is treated in Section~\ref{subsec:planning-rl} from the optimisation side; what is missing
 is an account of the verifier as a priced interface rather than as a free oracle.
 
+\paragraph{Most verifiers cannot read an unfinished program.}
+The intervention point that diffusion exposes is only useful if something can be checked at
+it, and a partially masked program is usually neither parseable, compilable, nor
+executable. Every method that verifies during denoising must therefore first construct a
+checkable object from an incomplete one, and the three available approaches all do this
+syntactically. \citet{MundlerETAL2025CFGDiffusion} reduce constrained decoding to an
+additive infilling problem that asks whether a partial output can be completed to a valid
+word of the target language, and decide it by testing whether the intersection of that
+language with a regular language is empty. \citet{ZhangETAL2026LAVE} instead use the
+parallel per-position predictions of a diffusion model to extend an incomplete prefix into
+a set of complete prefixes that a conventional parser can validate.
+\citet{ShaoETAL2026CDC} go furthest, building a partial program graph from the intermediate
+state so that a static analyser can return vulnerability witnesses before generation
+finishes.
+
+These are meaningful results, but they share a boundary. Grammars, parsers, and
+analysers tolerate incompleteness because they reason over structure. Tests, compilers, and
+symbolic tools do not, since each requires a program that is whole enough to run, link, or
+constrain. No work we review executes a test suite, invokes a compiler, or calls a solver on
+a partially masked program. Closing that gap is the central technical problem of this
+subsection, and it is plausibly approachable, since incremental type checking, resumable
+static analysis, and speculative compilation are established ideas in program analysis that
+have not been connected to denoising trajectories.
+
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
 What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
