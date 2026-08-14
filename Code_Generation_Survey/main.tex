@@ -575,6 +575,69 @@ candidates by agreement rather than by trusted judgement \citep{ChenETAL2023Code
 admissions that the verifier's own adequacy is unverified. How to certify a verifier before
 optimising against it, and how to detect when a policy has begun to exploit it, are open.
 
+\paragraph{Coverage is uneven across the five verifier classes.}
+Table~\ref{tab:open-verifier-coverage} records where each class named in this subsection has
+actually been integrated for diffusion code models. Grammars and static analysers are
+integrated at both training and inference and are the only classes demonstrated on partial
+programs. Tests are well integrated as a training reward but are consulted only on complete
+programs. Compilers appear only through their front end, as parsers and grammars; type
+checking is not integrated into any diffusion code pipeline we review. Symbolic tools and
+formal methods do not appear at all in this literature, and what exists for autoregressive
+models is surveyed in Section~\ref{subsec:verification-formal}. The two classes named last
+in the research question are therefore the two with no evidence behind them.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Integration of each verifier class into diffusion code generation, as evidenced by
+the work reviewed in this survey. Entries record whether an integration has been
+demonstrated, not how well it performs. ``Partial programs'' indicates that the verifier is
+applied to an intermediate denoising state rather than a completed program.}
+\label{tab:open-verifier-coverage}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    >{\raggedright\arraybackslash}p{0.25\linewidth}
+                    >{\raggedright\arraybackslash}p{0.25\linewidth}
+                    >{\raggedright\arraybackslash}p{0.20\linewidth}@{}}
+\toprule
+Verifier class & During training & During inference & Partial programs \\
+\midrule
+Grammars and parsers &
+Syntax reward \citep{OuyangETAL2026StaticRewards} &
+Constrained decoding \citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE} &
+Demonstrated \\
+Tests and execution &
+Verified reward \citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder} &
+Candidate filtering \citep{ChenETAL2023CodeT} &
+Not demonstrated \\
+Static analysis &
+Analyser reward \citep{OuyangETAL2026StaticRewards} &
+Feedback injection \citep{ShaoETAL2026CDC} &
+Demonstrated \\
+Compilers and type systems &
+Not demonstrated &
+Front end only, through grammars &
+Not demonstrated \\
+Symbolic and formal tools &
+Not demonstrated &
+Not demonstrated &
+Not demonstrated \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Takeaway.}
+Verifier integration for diffusion code models is limited less by capability than by price
+and by what a verifier can read. The denoising trajectory offers an intervention point that
+autoregressive decoding lacks, and three lines of work exploit it, but all of them reason
+over structure because tests, compilers, and solvers cannot act on an unfinished program.
+The cost of verification is almost never reported, the fidelity of the surrogates that
+replace it is never reported, and no study compares spending a fixed verification budget
+during training against spending it at inference. A useful agenda follows directly:
+measure the cost, establish surrogate fidelity against the tools being replaced, extend
+incremental and resumable analyses to partially masked programs so that the remaining three
+verifier classes become reachable, and certify the adequacy of a verifier before optimising
+a policy against it.
+
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
 What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
