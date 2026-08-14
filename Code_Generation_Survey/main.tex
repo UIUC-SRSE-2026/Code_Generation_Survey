@@ -468,175 +468,143 @@ How should denoising computation be allocated adaptively, and how does it intera
 \subsection{Verifier-Integrated Training}
 \label{subsec:open-verifier-training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
-How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
+Verification can filter training data, define a reward, constrain generation, or select and
+repair completed candidates. Sections~\ref{subsec:models-posttraining},
+\ref{subsec:verification-grammar}, and \ref{subsec:verification-execution} review these
+uses. The open problem is to choose a verifier and placement whose gain justifies both its
+latency and its failure modes.
 
-Verifiers already appear throughout this survey: as training rewards
-(Section~\ref{subsec:models-posttraining}), as decoding constraints
-(Section~\ref{subsec:verification-grammar}), and as inference-time filters
-(Section~\ref{subsec:verification-execution}). The open question is therefore not whether
-verification helps, but what it costs and where in the pipeline it should act. We treat
-that as the research problem: integrating compilers, tests, static analysers, symbolic
-tools, and formal methods at a price that a training or inference budget can absorb.
+Diffusion changes the interface but does not make intermediate checking unique to
+diffusion. CDC exploits an editable whole-sequence denoising state to impose global
+constraints before commitment \citep{ShaoETAL2026CDC}, whereas PICARD incrementally
+parses an autoregressive prefix and rejects inadmissible next tokens
+\citep{ScholakETAL2021PICARD}. Diffusion instead offers repeated revision of noncontiguous
+positions under program-level feedback, with the risk that step-wise verification
+multiplies cost.
 
-Diffusion sharpens this question rather than settling it. Because generation proceeds by
-iterative denoising, a full intermediate program state is available before any output is
-committed, which \citet{ShaoETAL2026CDC} characterise as a natural intervention point for
-enforcing program-level constraints during generation rather than after it. An
-autoregressive decoder offers no equivalent handle, since a prefix can be inspected but the
-program it will become cannot. The same property creates the cost problem: a verifier
-consulted at every denoising step is invoked as many times as there are steps, and the
-step count is itself a tunable parameter of the sampler.
+\paragraph{Placement and cost.}
+DiffuCoder and Dream-Coder evaluate generated programs in sandboxes to obtain verifiable rewards
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. At a larger agentic scale,
+Qwen3-Coder-Next constructs executable tasks, filters supervised trajectories with
+compiler and runtime feedback, and co-locates rollout and execution containers to reduce
+communication overhead \citep{QwenTeam2026Qwen3CoderNext}. SWE-Universe similarly treats
+environment construction, self-verification, and hacking detection as part of the training
+data pipeline, and reports 807,693 automatically constructed environments
+\citep{ChenETAL2026SWEUniverse}.
 
-\paragraph{The cost of verification is largely unmeasured.}
-Very few studies report what verification consumes. The clearest measurement in the code
-diffusion literature is negative in form: replacing a test-execution reward with a
-static-analysis reward removes execution from the rollout and reduces rollout time by
-$9.4\%$, from $29.3$ to $26.5$ seconds \citep{OuyangETAL2026StaticRewards}. Both released
-reward-optimised diffusion code models execute candidate programs in sandboxes during
-training, but neither reports the share of training time this consumes
-\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. On the inference side, the two
-grammar-constrained decoding methods for diffusion models characterise their overhead as
-practical and negligible respectively \citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE},
-but both constrain syntax alone, which is the cheapest of the five verifier classes. No
-study we review reports the cost of consulting a compiler, a test suite, or a symbolic tool
-at denoising time.
+The available measurements also show that verifier overhead is highly method-specific.
+Replacing a semantic execution reward with static checking reduces the reported
+DiffuCoder rollout time from 29.3 to 26.5 seconds, or approximately 9.4\%, in the evaluated
+setup \citep{OuyangETAL2026StaticRewards}. For context-free grammar constraints,
+\citet{MundlerETAL2025CFGDiffusion} report a median per-token runtime overhead of 125\%
+and a median completion-level overhead of 30\%, with variation by model size and number of
+infilling regions. LAVE reports approximately 2\% overhead for LLaDA-1.5 on JSON-Bench
+and 9\% for LLaDA-8B on CPP-Bench \citep{ZhangETAL2026LAVE}. Since these studies use
+different models, tasks, constraints, and accounting units, future comparisons should
+report verifier calls, verifier wall time, failures, end-to-end latency, and quality at a
+matched total budget.
 
-\paragraph{Placement is unresolved.}
-The same verification budget can be spent during training, where it shapes the policy once,
-or during inference, where it is paid on every sample. Neither placement has been compared
-against the other under a fixed budget for a diffusion code model. Evidence from
-autoregressive models suggests the comparison would not be trivial:
-\citet{OlaussonETAL2024SelfRepair} report that the gains from execution-guided self-repair
-become modest once the cost of performing the repair is accounted for, and
-\citet{HuangETAL2024SelfCorrect} find that correction without an external oracle can degrade
-accuracy. A verifier that is cheap enough to invoke repeatedly at inference may therefore
-still be the wrong place to spend the budget. Adaptive allocation of denoising computation
-is treated in Section~\ref{subsec:planning-rl} from the optimisation side; what is missing
-is an account of the verifier as a priced interface rather than as a free oracle.
+\paragraph{Making intermediate states checkable.}
+Most whole-program tools require a sufficiently complete artifact, while a masked
+denoising state is usually neither compilable nor executable. Existing diffusion methods
+bridge this mismatch in three ways. Grammar-constrained diffusion checks whether a partial
+output remains extendable to a word in the target context-free language
+\citep{MundlerETAL2025CFGDiffusion}. LAVE samples complete lookahead assignments from the
+model's per-position predictions and accepts an update only when at least one assignment
+remains grammar-extendable \citep{ZhangETAL2026LAVE}. CDC instead evaluates reconstructed
+clean-state proposals; for security constraints, it applies a static analyzer at selected
+checkpoints, builds a partial program graph, and localizes reported witnesses to relevant
+structural neighborhoods \citep{ShaoETAL2026CDC}. This is not equivalent to running an
+arbitrary analyzer directly on the raw masked sequence.
 
-\paragraph{Most verifiers cannot read an unfinished program.}
-The intervention point that diffusion exposes is only useful if something can be checked at
-it, and a partially masked program is usually neither parseable, compilable, nor
-executable. Every method that verifies during denoising must therefore first construct a
-checkable object from an incomplete one, and the three available approaches all do this
-syntactically. \citet{MundlerETAL2025CFGDiffusion} reduce constrained decoding to an
-additive infilling problem that asks whether a partial output can be completed to a valid
-word of the target language, and decide it by testing whether the intersection of that
-language with a regular language is empty. \citet{ZhangETAL2026LAVE} instead use the
-parallel per-position predictions of a diffusion model to extend an incomplete prefix into
-a set of complete prefixes that a conventional parser can validate.
-\citet{ShaoETAL2026CDC} go furthest, building a partial program graph from the intermediate
-state so that a static analyser can return vulnerability witnesses before generation
-finishes.
-
-These are meaningful results, but they share a boundary. Grammars, parsers, and
-analysers tolerate incompleteness because they reason over structure. Tests, compilers, and
-symbolic tools do not, since each requires a program that is whole enough to run, link, or
-constrain. No work we review executes a test suite, invokes a compiler, or calls a solver on
-a partially masked program. Closing that gap is the central technical problem of this
-subsection, and it is plausibly approachable, since incremental type checking, resumable
-static analysis, and speculative compilation are established ideas in program analysis that
-have not been connected to denoising trajectories.
-
-\paragraph{Surrogates stand in for verifiers, with unmeasured fidelity.}
-Where a real verifier cannot be called cheaply or at all, the prevailing response is to
-approximate it. \citet{ShaoETAL2026CDC} state the motivation precisely: functional
-correctness is ultimately a hard constraint because the final program must pass the required
-tests, but during denoising that constraint is not differentiable, so an auxiliary surrogate
-trained in advance on execution-derived labels is used in its place while the diffusion
-model itself stays frozen. The same substitution appears in autoregressive post-training,
-where a learned vulnerability model and a functionality proxy replace a static analyser and
-a test suite in order to avoid the cost of constructing and running comprehensive tests
-\citep{WuETAL2026SecCoderX}. What no study reports is how faithful these surrogates are to
-the tools they replace, or what speedup the substitution buys. Both quantities are
-prerequisites for treating amortisation as a design option rather than an expedient, and
-\citet{ShaoETAL2026CDC} acknowledge the exposure directly, noting that the surrogate may
-give noisy or misleading estimates of correctness while the analyser may miss vulnerabilities
-or raise false positives.
-
-\paragraph{A cheaper verifier is not automatically a worse one, and a stronger signal is not
-automatically better.}
-Efficiency arguments assume that fidelity to the real tool is what matters, but the evidence
-complicates this. An execution-free static-analysis reward outperforms a test-execution
-reward on one diffusion code model while the ordering of execution-free rewards reverses on
-another, and the execution signal itself remains near zero on the tasks where improvement is
-most wanted \citep{OuyangETAL2026StaticRewards}. Increasing the resolution of the test
-signal does not reliably help either: a continuous pass-rate reward does not consistently
-outperform a binary one under controlled comparison \citep{LiETAL2026PassRate}. Verifier
-integration must therefore be evaluated on the learning signal it induces, not only on its
-agreement with ground truth.
-
-\paragraph{The oracle is gameable, and the field treats this as a data problem.}
-Test suites are proxies for specifications, and thin suites can be satisfied without
-correctness. The available response is curation rather than verification: Dream-Coder
-excludes prompts with fewer than five unit tests specifically to limit reward hacking
-\citep{XieETAL2025DreamCoder}, and generated tests are used at inference to filter
-candidates by agreement rather than by trusted judgement \citep{ChenETAL2023CodeT}. Both are
-admissions that the verifier's own adequacy is unverified. How to certify a verifier before
-optimising against it, and how to detect when a policy has begun to exploit it, are open.
-
-\paragraph{Coverage is uneven across the five verifier classes.}
-Table~\ref{tab:open-verifier-coverage} records where each class named in this subsection has
-actually been integrated for diffusion code models. Grammars and static analysers are
-integrated at both training and inference and are the only classes demonstrated on partial
-programs. Tests are well integrated as a training reward but are consulted only on complete
-programs. Compilers appear only through their front end, as parsers and grammars; type
-checking is not integrated into any diffusion code pipeline we review. Symbolic tools and
-formal methods do not appear at all in this literature, and what exists for autoregressive
-models is surveyed in Section~\ref{subsec:verification-formal}. The two classes named last
-in the research question are therefore the two with no evidence behind them.
+Evidence from autoregressive repair clarifies what remains to be transferred. RustAssistant
+iteratively returns Rust compiler diagnostics to a model that repairs completed programs
+\citep{DeligiannisETAL2023RustAssistant}. A recent preprint combines GCC, CodeQL, and
+KLEE feedback in a repair loop over completed C and C++ programs
+\citep{SriramETAL2026MultiTool}. Its restricted tasks, bounded harnesses, and repeated
+tool calls do not establish scalability or soundness. Within the reviewed diffusion-code
+papers, no study compiles, executes tests on, or symbolically explores a partially masked
+program. Candidate interfaces include checkpoint selection, dependency-limited speculative
+completion, incremental analysis caches, and early stopping after decisive violations.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Integration of each verifier class into diffusion code generation, as evidenced by
-the work reviewed in this survey. Entries record whether an integration has been
-demonstrated, not how well it performs. ``Partial programs'' indicates that the verifier is
-applied to an intermediate denoising state rather than a completed program.}
+\caption{Representative verifier integration in the reviewed inventory. D denotes a
+diffusion model and AR denotes an autoregressive model. Grammar membership is a
+formal-language guarantee, not semantic formal verification.}
 \label{tab:open-verifier-coverage}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}
                     >{\raggedright\arraybackslash}p{0.25\linewidth}
-                    >{\raggedright\arraybackslash}p{0.25\linewidth}
-                    >{\raggedright\arraybackslash}p{0.20\linewidth}@{}}
+                    >{\raggedright\arraybackslash}p{0.26\linewidth}
+                    >{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
 \toprule
-Verifier class & During training & During inference & Partial programs \\
+Signal & Training or data integration & Inference integration & Main unresolved issue \\
 \midrule
-Grammars and parsers &
-Syntax reward \citep{OuyangETAL2026StaticRewards} &
-Constrained decoding \citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE} &
-Demonstrated \\
-Tests and execution &
-Verified reward \citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder} &
-Candidate filtering \citep{ChenETAL2023CodeT} &
-Not demonstrated \\
-Static analysis &
-Analyser reward \citep{OuyangETAL2026StaticRewards} &
-Feedback injection \citep{ShaoETAL2026CDC} &
-Demonstrated \\
-Compilers and type systems &
-Not demonstrated &
-Front end only, through grammars &
-Not demonstrated \\
-Symbolic and formal tools &
-Not demonstrated &
-Not demonstrated &
-Not demonstrated \\
+Grammar or parser & Parsing-gated static rewards (D)
+\citep{OuyangETAL2026StaticRewards} & Incremental prefix parsing (AR)
+\citep{ScholakETAL2021PICARD}; constrained denoising (D)
+\citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE} & Cost under many masks and
+the gap from syntax to semantics \\
+Tests or execution & Sandbox rewards (D)
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}; executable environment
+construction for agentic training \citep{QwenTeam2026Qwen3CoderNext,ChenETAL2026SWEUniverse} &
+Generated-test candidate ranking (AR) \citep{ChenETAL2023CodeT} & Test adequacy,
+sandbox failures, and reward exploitation \\
+Static or learned analysis & Static rewards (D)
+\citep{OuyangETAL2026StaticRewards}; vulnerability reward model (AR)
+\citep{WuETAL2026SecCoderX} & Static-analysis guidance (D)
+\citep{ShaoETAL2026CDC}; CodeQL-guided repair (AR)
+\citep{SriramETAL2026MultiTool} & False results, surrogate calibration, and
+joint security and functionality \\
+Compiler or type system & Compiler and runtime filtering of trajectories (AR)
+\citep{QwenTeam2026Qwen3CoderNext} & Compiler-guided repair (AR)
+\citep{DeligiannisETAL2023RustAssistant,SriramETAL2026MultiTool} & Partial-state
+interfaces, build reproducibility, and repeated compilation cost \\
+Symbolic execution & No direct training integration in the reviewed inventory &
+KLEE-guided repair of completed programs (AR) \citep{SriramETAL2026MultiTool} &
+Harness quality, path explosion, and resource bounds \\
+Semantic formal methods & No direct integration in the reviewed diffusion-code
+inventory & No direct integration in the reviewed diffusion-code inventory &
+Specification acquisition, proof cost, and sound interaction with partial programs \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\paragraph{Fidelity, credit, and verifier validity.}
+Replacing a costly tool with a denser or learned signal does not preserve the original
+objective automatically. In the experiments of \citet{OuyangETAL2026StaticRewards},
+static checking is the strongest standalone execution-free reward overall, but the best
+reward varies by model and benchmark, and combining signals can reduce performance.
+Likewise, fractional test-pass rewards provide denser feedback than all-tests-pass rewards
+but do not reliably improve final performance in the critic-free RL configurations studied
+by \citet{LiETAL2026PassRate}; partial-pass samples can induce gradients that conflict with
+full correctness. SecCoderX instead trains a reasoning-based vulnerability reward model
+for online RL \citep{WuETAL2026SecCoderX}, but combines it with structural reward
+components and does not establish equivalence to a complete analysis and test pipeline.
+Surrogates should be calibrated against held-out tool outcomes and evaluated for both
+speed and correctness.
+
+The verifier itself must also be audited. EvalPlus expands HumanEval's tests by a factor of
+80 and reports pass@k reductions of up to 19.3\% and 28.9\% in its augmented evaluations,
+including changes in model ranking \citep{LiuETAL2023EvalPlus}. This establishes that a
+thin test suite can label incorrect programs as correct. For security, an adversarial audit
+reports that static analyzers overestimate security by factors of 7 to 21 in its evaluated
+settings and that 37 to 60\% of outputs labeled secure are nonfunctional
+\citep{TessaETAL2026SecureAudit}. Dream-Coder's five-test threshold is therefore a
+test-quality filter, not a guarantee against reward exploitation
+\citep{XieETAL2025DreamCoder}. Qwen3-Coder-Next filters nonfunctional verifiers and
+blocks observed attempts to recover hidden fixes, while SWE-Universe uses self-verification
+and in-loop hacking detection
+\citep{QwenTeam2026Qwen3CoderNext,ChenETAL2026SWEUniverse}. Verifier construction and
+adversarial validation must therefore be treated as part of the learning system.
+
 \paragraph{Takeaway.}
-Verifier integration for diffusion code models is limited less by capability than by price
-and by what a verifier can read. The denoising trajectory offers an intervention point that
-autoregressive decoding lacks, and three lines of work exploit it, but all of them reason
-over structure because tests, compilers, and solvers cannot act on an unfinished program.
-The cost of verification is almost never reported, the fidelity of the surrogates that
-replace it is never reported, and no study compares spending a fixed verification budget
-during training against spending it at inference. A useful agenda follows directly:
-measure the cost, establish surrogate fidelity against the tools being replaced, extend
-incremental and resumable analyses to partially masked programs so that the remaining three
-verifier classes become reachable, and certify the adequacy of a verifier before optimising
-a policy against it.
+Verifier-integrated generation needs a priced interface specifying when a tool acts, what
+state it receives, how feedback is assigned, and how the tool is validated. Diffusion offers
+a mutable global state, but efficient compiler, symbolic, and semantic formal verification
+during denoising remains untested in the reviewed corpus. Future comparisons should hold
+total computation fixed and report verifier fidelity with end-to-end utility.
 
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
