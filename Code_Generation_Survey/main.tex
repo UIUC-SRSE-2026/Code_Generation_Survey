@@ -15,6 +15,9 @@
 \usepackage{multirow}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+\usepackage{placeins}
 
 \title{Discrete Diffusion Models for Code Generation:\\
 A Survey of Foundations, Capabilities, Verification, and Evaluation}
@@ -148,6 +151,7 @@ Discuss fast-moving preprint literature, incomplete reporting, proprietary syste
 Present the standard left-to-right factorization
 \begin{equation}
     p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+    \label{eq:ar}
 \end{equation}
 and summarize its strengths and limitations for code generation.
 
@@ -294,22 +298,160 @@ Separate conceptual advantages from empirical evidence and identify conditions u
 \label{sec:planning}
 
 \subsection{Generation Order as an Algorithmic Choice}
+\label{sec:generation_order}
 \assignment{Akib Laam}{Jisan Ahmed, Rahul Bharti}
 Contrast left-to-right, confidence-based, arbitrary-order, sketch-first, and interleaved generation.
 
 \subsection{Plan-Then-Denoise Methods}
+\label{sec:plan_then_denoise}
 \assignment{Akib Laam}{Jyot Bhuptani, Kriish Chheda, Amirkia Rafiei Oskooei}
-Review systems that first generate plans, sketches, signatures, tests, or structural outlines before denoising code.
+
+Section~\ref{sec:generation_order} established \emph{when} program structure is resolved relative to implementation detail; this subsection asks a different question, and does not re-derive that one. Dream-Coder's sketch-first decoding pattern and the independent DiffusionGemma ``skeleton-first'' observation (Section~\ref{sec:generation_order}) already show that some code diffusion models resolve structure before detail. What remains open is \emph{what the intermediate artifact actually is, how it is produced, and whether its presence as an explicit target -- distinct from the model's own token-level confidence -- provides an incremental benefit beyond the underlying generation mechanism.} We use the term \textbf{planning artifact} throughout this subsection to mean, operationally: any intermediate representation, generated or selected before the final program is complete, that explicitly constrains, organizes, or specifies subsequent generation. This definition is deliberately broad enough to cover an AST-selected anchor set, a natural-language strategy, and a test suite without asserting that these are the same kind of thing. We further distinguish planning artifacts by \textbf{role} -- \emph{structural} (an artifact built from the code's own vocabulary, such as a signature or an anchor set), \emph{semantic} (a separate natural-language or tag-based description of content or strategy), and \emph{executable} (a specification the final program must satisfy, such as a test suite) -- and by two axes that organize the rest of this subsection: \textbf{locus} (is the artifact a subset of the code's own tokens, generated within the same denoising canvas, or a separate, non-code artifact generated first) and \textbf{production} (is the artifact jointly trained with the denoiser, or attached training-free). In the literature we reviewed, role and locus track each other closely but are not identical by definition: same-canvas artifacts are structural in every instance we found, while external artifacts split between semantic and executable roles, the latter being, as discussed below, an identified gap rather than a populated category. Figure~\ref{fig:plan_taxonomy} summarizes this structure. What is generated \emph{after} an explicit plan -- iterative reasoning, search, and self-refinement -- is addressed separately in Section~\ref{sec:reasoning_test_time}; how autoregressive planning and diffusion denoising are combined at the architectural level is addressed in Section~\ref{sec:hybrid_architectures}; and the grammar- and AST-level mechanisms that same-canvas scaffolds rely on are addressed in Section~\ref{sec:verification}.
+
+A methodological caveat applies to every absence claim in this subsection -- ``we did not find,'' ``no diffusion-specific system identified,'' and similar phrasing below and in Figure~\ref{fig:plan_taxonomy} and Table~\ref{tab:plan_evidence}. These reflect a set of targeted searches conducted specifically for this subsection, not an exhaustive systematic review, and are best read as our current knowledge as of the time of writing rather than a proof of non-existence. We flag this limitation explicitly rather than implying a level of search comprehensiveness this subsection alone cannot establish, and we would welcome correction from readers aware of counterexamples.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={font=\small},
+  root/.style={draw, rounded corners, align=center, minimum height=0.9cm, minimum width=3.2cm, font=\bfseries\small, fill=blue!8},
+  branch/.style={font=\bfseries\small, align=center},
+  leaf/.style={draw, rounded corners, align=center, minimum height=0.8cm, minimum width=2.9cm, fill=blue!4, font=\small},
+  sysbox/.style={draw, rounded corners, align=center, minimum height=1.0cm, minimum width=2.9cm, fill=green!5, font=\scriptsize},
+  gapbox/.style={draw, dashed, rounded corners, align=center, minimum height=1.0cm, minimum width=2.9cm, fill=gray!8, font=\scriptsize},
+  qbox/.style={font=\bfseries\small, align=center},
+  markbox/.style={draw, rounded corners, align=center, minimum height=0.8cm, minimum width=2.6cm, font=\small},
+  arr/.style={-{Latex[length=2mm]}, thick, gray!60}
+]
+
+  % --- Row 0: root ---
+  \node[root] at (0, 0) {Planning Artifact};
+
+  % --- Row 1: locus branches ---
+  \node[branch] at (-3.6, -1.6) (samecanvas) {Same-canvas};
+  \node[branch] at (3.6, -1.6) (external) {External};
+  \draw[arr] (0,-0.45) -- (samecanvas);
+  \draw[arr] (0,-0.45) -- (external);
+
+  % --- Row 2: artifact kind (leaves under each branch) ---
+  \node[leaf] at (-5.4, -3.1) (sketch) {Sketch};
+  \node[leaf] at (-1.8, -3.1) (astanchor) {AST anchors};
+  \node[leaf] at (1.8, -3.1) (nlplan) {NL plan};
+  \node[leaf, dashed] at (5.4, -3.1) (tests) {Tests};
+  \draw[arr] (samecanvas) -- (sketch);
+  \draw[arr] (samecanvas) -- (astanchor);
+  \draw[arr] (external) -- (nlplan);
+  \draw[arr] (external) -- (tests);
+
+  % --- Row 3: systems instantiating each kind ---
+  \node[sysbox] at (-5.4, -4.6) (sysdc) {Dream-Coder};
+  \node[sysbox] at (-1.8, -4.6) (sysast) {AnCoder\\TreeDiff};
+  \node[sysbox] at (1.8, -4.6) (sysnl) {Plan Conditioning\\Planned Diffusion};
+  \node[gapbox] at (5.4, -4.6) (systest) {\emph{No diffusion-specific}\\\emph{system identified}};
+  \draw[arr] (sketch) -- (sysdc);
+  \draw[arr] (astanchor) -- (sysast);
+  \draw[arr] (nlplan) -- (sysnl);
+  \draw[arr] (tests) -- (systest);
+
+  % --- Row 4: converge to evidence level ---
+  \node[branch] at (0, -6.6) (evidlevel) {Evidence Level};
+  \draw[arr] (sysdc) -- (evidlevel);
+  \draw[arr] (sysast) -- (evidlevel);
+  \draw[arr] (sysnl) -- (evidlevel);
+  \draw[arr] (systest) -- (evidlevel);
+
+  % --- Row 5: the three evidence questions from the synthesis ---
+  \node[qbox] at (-3.6, -8.0) (exists) {Existence};
+  \node[qbox] at (0, -8.0) (improves) {Effectiveness};
+  \node[qbox] at (3.6, -8.0) (necessity) {Necessity};
+  \draw[arr] (evidlevel) -- (exists);
+  \draw[arr] (evidlevel) -- (improves);
+  \draw[arr] (evidlevel) -- (necessity);
+
+  % --- Row 6: qualitative markers, matching the prose synthesis exactly ---
+  \node[markbox, fill=green!10] at (-3.6, -9.3) {Demonstrated\\(unevenly)};
+  \node[markbox, fill=yellow!12] at (0, -9.3) {Partial\\(conditional)};
+  \node[markbox, draw=gray!50, dashed, fill=gray!8] at (3.6, -9.3) {Open};
+  \draw[arr] (exists) -- (-3.6,-8.9);
+  \draw[arr] (improves) -- (0,-8.9);
+  \draw[arr] (necessity) -- (3.6,-8.9);
+
+\end{tikzpicture}%
+}
+\caption{Planning artifacts for code diffusion, from taxonomy (top) to the survey's own evidence assessment (bottom). The top half organizes systems by locus (same-canvas vs.\ external) and artifact kind; the dashed ``Tests'' branch is not a system but an identified gap (Section~\ref{sec:plan_then_denoise}). The bottom half is a visual compression of the existence/effectiveness/necessity synthesis below, not an independent quantitative score -- ``Demonstrated (unevenly)'' reflects that existence holds for same-canvas and semantic-external artifacts but not yet for executable ones; ``Partial (conditional)'' reflects that reported effectiveness is not established to be causal and is conditional on planner quality where directly tested; ``Open'' reflects that no work surveyed compares a same-canvas and an external-plan approach under matched compute. Full nuance and citations are in the prose and in Table~\ref{tab:plan_evidence}.}
+\label{fig:plan_taxonomy}
+\end{figure}
+
+\paragraph{Same-canvas scaffolds.}
+Same-canvas artifacts are included as a boundary case of this taxonomy: the structural artifact is embedded directly in the code canvas rather than generated separately, which means it is simultaneously an instance of Section~\ref{sec:generation_order}'s ordering question (which tokens are resolved first) and of this subsection's artifact question (what those tokens jointly specify about program structure before the rest is filled in). We do not attempt to resolve this overlap by definition; the operational definition above is intended to make the boundary case explicit rather than to argue it away. Dream-Coder's sketch-first pattern is one instance of this, already discussed in Section~\ref{sec:generation_order} and not repeated here. \textbf{AnCoder}, built on the AnchorTree framework, provides a second, independent instance specific to code: it uses the abstract syntax tree to prioritize resolving syntactically and semantically salient tokens -- keywords such as \texttt{if} and \texttt{while}, and identifiers such as variable names -- ahead of the remaining tokens, explicitly establishing what the authors call a structural scaffold that guides the rest of generation \citep{xue2026ancoder}. AnCoder is a direct, code-specific descendant of the general-domain \textbf{Anchored Diffusion Language Model (ADLM)}, which established the underlying anchoring mechanism -- keeping important tokens unmasked longer in the forward process so that they are revealed earlier in the reverse process -- and validated it on general language-modeling perplexity and MAUVE score, not code \citep{rout2025adlm}. We note this lineage explicitly because it clarifies what AnCoder actually contributes: not the anchoring mechanism itself, but its adaptation to a code-specific salience signal (the AST) in place of a general-domain importance signal. As of this writing, AnCoder is available only as a preprint; we are not aware of independent replication. TreeDiff similarly integrates the abstract syntax tree directly into the diffusion process to operationalize global constraint satisfaction, and is a further instance of this same-canvas, structural pattern \citep{zeng2025treediff}; we discuss its structural-guidance mechanism in full in Section~\ref{sec:verification} and note it here only as a second data point for the same-canvas category. The AST-based mechanism common to AnCoder and TreeDiff is itself a matter of structural guidance, treated in full in Section~\ref{sec:verification}.
+
+\paragraph{External plan artifacts.}
+A second family of systems generates a planning artifact that is not code at all -- a separate representation, produced first, that conditions the subsequent denoising of the actual program or response. Two recent systems instantiate the semantic role of this category in different ways, and we present them side by side because the contrast between them is itself informative.
+
+\textbf{Planned diffusion} trains a single model that alternates between autoregressive and diffusion-based generation: in an autoregressive planning stage, the model produces a short plan composed of structural control tags that partitions the output into semantically independent chunks and concisely describes each chunk's content; the runtime then translates this plan into a scaffold by initializing each chunk with the corresponding number of mask tokens, and a diffusion stage denoises all chunks in parallel \citep{israel2026planneddiffusion}. The authors frame the contribution explicitly as letting the model determine its own denoising order by planning it, rather than relying on a hand-designed confidence heuristic of the kind discussed in Section~\ref{sec:generation_order}. Reported results are on AlpacaEval, a general instruction-following benchmark: a 1.27--1.81$\times$ speedup over autoregressive generation at a 0.87--5.4\% drop in win rate, and instruction-following quality that continues to improve with additional fine-tuning compute where an autoregressive baseline plateaus. We did not find a code-specific evaluation of planned diffusion in the paper or in subsequent work at the time of writing; its relevance to code generation is, at present, architectural rather than evidentiary.
+
+\textbf{Plan conditioning}, by contrast, is training-free: a short natural-language plan generated by an autoregressive model is prepended to a diffusion model's prompt as a frozen scaffold -- context that every position can attend to from the first denoising step, with no change to the diffusion model's weights \citep{stsauver2026thinkfirst}. Unlike planned diffusion, the plan does not define chunk boundaries or otherwise restructure the denoising order; it supplies global coordination context that the model is free to use or ignore at each position. This method reports evaluation on both a reasoning benchmark and a code benchmark: on GSM8K, plan conditioning improves LLaDA-8B-Instruct from 75.6\% to 87.2\%, matching a similarly sized autoregressive model despite a weaker unconditioned baseline; on HumanEval, it reports a gain from 37.2\% to 50.0\%. The same plans applied to an autoregressive model yield substantially smaller gains on both benchmarks, which the author interprets as evidence that diffusion models benefit disproportionately from external plans because, unlike autoregressive models, they must coordinate all positions simultaneously rather than building coherence token-by-token. Reported ablations indicate that the model's gains track the plan's \emph{strategy} more than its specific stated values, and -- a limitation we consider important enough to elevate rather than leave as a minor caveat -- that plan quality has a sharp threshold: plans from smaller or weaker autoregressive models are reported to reduce accuracy relative to no plan at all, and only plans from stronger models provide a net benefit. This work is, at the time of writing, a preprint by a single author with no listed venue, and we treat its evidentiary status accordingly, distinct from the peer-reviewed status of planned diffusion.
+
+This threshold effect is, in our reading, the most consequential finding in this subsection, because it changes the shape of the question worth asking. External planning introduces a dependency absent from same-canvas or unconditioned generation: generation quality becomes jointly determined by the code denoiser \emph{and} the quality of the intermediate plan, and a weak planner is reported to actively cost accuracy rather than simply failing to help. This reframes ``does planning help'' as a question with no single answer -- it depends on a planner-quality variable that none of the same-canvas approaches in the previous paragraph need to contend with at all.
+
+Read together, planned diffusion and plan conditioning present a genuine evidentiary tension rather than a converging picture: the system with the stronger evidentiary status (planned diffusion, a peer-reviewed conference paper) reports no code-specific evaluation, while the system with direct and comparatively large code-specific evidence (plan conditioning) is an unreviewed preprint whose benefit is reported to be conditional on planner quality rather than unconditional. CodeFusion's targeted corruption of identifier and keyword tokens, discussed in Section~\ref{sec:generation_order}, is the closest precedent to an external-plan effect within this survey's earlier coverage, though it does not generate a separate artifact and is included here only to mark the boundary of this category, not as an instance of it.
+
+\paragraph{Test-first and specification-guided generation.}
+A natural extension of plan-then-denoise gives the planning artifact an executable role: a test suite rather than a natural-language description. This pattern is comparatively well studied for autoregressive code generation but, to our knowledge, has not yet been demonstrated for discrete diffusion code models specifically, and the evidence below is included only to establish that gap precisely, not as a survey of test-driven generation in its own right. On the autoregressive side, one experimental observation within a broader theoretical analysis of test-driven generation -- whose primary contribution is a probabilistic framework for post-generation selection heuristics and backprompting, not a dedicated study of generation order -- reports that test-first factorizations, generating a test suite before conditioning implementation on it, outperform code-first or independent generation \citep{menet2026testdriven}; we cite this as a suggestive data point rather than as established primary evidence, since the comparison was not the paper's central focus. A separate line of work develops a pipeline around incorporating tests into autoregressive code generation and investigates whether doing so improves correctness \citep{mathews2024tdd}. On the diffusion side, the closest work we identified runs in the opposite direction: DiffuTester accelerates \emph{unit test generation} by a diffusion model, using AST-derived structural patterns shared across tests targeting the same method to decode more tokens per step without a loss in test quality \citep{yang2025diffutester} -- a diffusion model producing tests, not a diffusion model conditioned on tests. The ingredients for a diffusion-specific test-first system therefore exist separately without yet having been combined; this is the gap depicted as the dashed cell in Figure~\ref{fig:plan_taxonomy}.
+
+\paragraph{Evidence.}
+Table~\ref{tab:plan_evidence} summarizes the systems discussed above. Rows above the rule report code-specific evidence; rows below it are either general-domain (not yet demonstrated on code) or autoregressive-only (not yet demonstrated on diffusion), and are placed there to keep that distinction visible rather than implying a uniform evidence base across the category.
+
+\begin{table}[!htbp]
+\caption{Plan-then-denoise strategies for code generation. ``Role'' follows the structural / semantic / executable distinction defined above; ``Locus'' indicates whether the artifact is a subset of code tokens in the same canvas or a separate artifact; ``Production'' indicates whether the artifact-generation mechanism is jointly trained with the denoiser or attached training-free. ``Status'' distinguishes peer-reviewed publications from preprints, based on the venue information we found for each source at the time of writing.}
+\label{tab:plan_evidence}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{1.5cm}p{1.4cm}p{1.5cm}p{1.7cm}p{2.5cm}p{1.5cm}p{2.5cm}@{}}
+\toprule
+\textbf{System} & \textbf{Role} & \textbf{Locus} & \textbf{Production} & \textbf{Code-specific evidence} & \textbf{Status} & \textbf{Main limitation} \\
+\midrule
+Dream-Coder & Structural & Same-canvas & Jointly trained & Sketch-first pattern (Section~\ref{sec:generation_order}) & Preprint & Not ablated against fixed-order baseline \\
+\addlinespace
+TreeDiff \citep{zeng2025treediff} & Structural & Same-canvas & Jointly trained & AST-integrated denoising for global constraint satisfaction & Preprint & Not benchmarked against confidence-based or arbitrary-order decoding under matched compute \\
+\addlinespace
+AnCoder / AnchorTree \citep{xue2026ancoder} & Structural & Same-canvas & Jointly trained & AST-anchored scaffold; code generation results reported by the authors & Preprint & No independent replication found; AST mechanism itself belongs to Section~\ref{sec:verification} \\
+\midrule
+\emph{Planned diffusion \citep{israel2026planneddiffusion}} & \emph{Semantic} & \emph{External} & \emph{Jointly trained} & \emph{None found -- AlpacaEval only} & \emph{Peer-reviewed (ICLR)} & \emph{Code-specific application not yet demonstrated} \\
+\addlinespace
+\emph{Plan conditioning \citep{stsauver2026thinkfirst}} & \emph{Semantic} & \emph{External} & \emph{Training-free} & \emph{HumanEval: 37.2\%$\to$50.0\%} & \emph{Preprint, single author} & \emph{Benefit conditional on planner quality; weak planners reported to hurt} \\
+\addlinespace
+\emph{Test-first conditioning \citep{menet2026testdriven,mathews2024tdd}} & \emph{Executable} & \emph{External} & \emph{n/a (AR only)} & \emph{None -- autoregressive models only} & \emph{Preprint / preprint} & \emph{No diffusion-specific instance identified} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Synthesis: does an explicit plan help?}
+We organize what this evidence supports along three levels, narrower than the four-level ladder of Section~\ref{sec:generation_order} because this literature does not yet support that many distinctions.
+
+\begin{itemize}[leftmargin=1.4em]
+\item \textbf{Existence.} Do plan-then-denoise systems exist for code? \emph{Yes for same-canvas, structural artifacts} (Dream-Coder, AnCoder, TreeDiff); \emph{yes but not code-specific for external, semantic artifacts} (planned diffusion is general-domain; plan conditioning reports code results but is a preprint); \emph{no} for external, executable artifacts, which we did not find demonstrated anywhere in the literature we reviewed.
+\item \textbf{Effectiveness.} Where a planning artifact exists, is it reported to help? \emph{Yes, with numbers}, for plan conditioning on HumanEval and GSM8K, and for planned diffusion on AlpacaEval's quality-latency frontier -- but effectiveness is reported as conditional rather than unconditional in the one case where this was directly tested: plan conditioning's benefit reverses into a cost when the planning model is weak. Whether these reported gains reflect a causal contribution of the plan itself, as opposed to confounds in model selection or evaluation, is not established by any single-system evaluation in this literature, and we do not treat it as established here.
+\item \textbf{Necessity.} Is a \emph{separate} planning artifact needed at all, or does same-canvas scaffolding already capture the available benefit more cheaply, without a second model, an extra generation pass, or a dependency on planner quality? This is, to our knowledge, open: no work surveyed here compares a same-canvas and an external-plan approach under matched compute and the same base model.
+\end{itemize}
+
+The distinction we draw from this is narrower, and we think more answerable, than Section~\ref{sec:generation_order}'s open problem. That subsection asked whether generation order itself provides a benefit over fixed order. This one asks whether an explicit, separate planning artifact provides an incremental benefit over whatever same-canvas scaffolding already provides -- a question that, unlike the order question, has not yet been posed as a controlled comparison by any work we reviewed. Our reading of the evidence is not that planning is unhelpful, but that it is not yet established to be \emph{necessary}: the literature shows that planning artifacts can be built and that at least one external, semantic artifact is associated with substantial reported gains on code, but it does not yet show that those gains exceed what same-canvas structural scaffolding achieves under matched computation, and it shows plainly that external planning trades this uncertain additional benefit for a new, empirically demonstrated dependency on planner quality. Establishing whether any of these associations are causal, and whether external planning is necessary rather than merely sufficient, remains open, and we consider it the most concrete problem this subsection identifies.
+
+\FloatBarrier
 
 \subsection{Reasoning and Test-Time Computation}
+\label{sec:reasoning_test_time}
 \assignment{Gayatri Sharma}{Evani Menon, Hridya Jain, Amirkia Rafiei Oskooei}
 Discuss chain-of-thought-like reasoning, latent planning, self-refinement, search, and adaptive denoising steps.
 
 \subsection{Block-Autoregressive and Hybrid Models}
+\label{sec:hybrid_architectures}
 \assignment{Jisan Ahmed}{Rahul Bharti, Akib Laam}
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{sec:policy_optimization}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
