@@ -379,15 +379,72 @@ Discuss pass@$k$, compilation rate, exact match, execution accuracy, test covera
 
 \subsection{Efficiency Metrics}
 \assignment{Anika Islam}{Gayatri Sharma, Shema Boris Benimana, Biruk Abza}
-Require reporting of:
-\begin{itemize}[leftmargin=*]
-    \item hardware and numerical precision;
-    \item batch size and sequence length;
-    \item number of denoising steps;
-    \item latency, throughput, and time to first token or first valid program;
-    \item memory and energy where available;
-    \item stopping criteria and sampling configuration.
-\end{itemize}
+Efficiency evaluation in code generation should characterize the computational cost of producing a valid program, rather than reporting a single speed number. This is particularly important for diffusion models because their parallel token updates change the relationship between generation length and sequential computation, while repeated denoising steps introduce an additional source of cost. Thus, efficiency measurements should be reported together with the decoding configuration and system conditions under which they were obtained. The minimum context should include hardware, numerical precision, batch size, input and output sequence lengths, and the number of denoising steps, as well as the stopping and sampling configurations used during generation.
+
+The denoising budget is a diffusion-specific efficiency variable. CodeFusion evaluates the effect of diffusion timesteps and reports that increasing the number of timesteps improves code-generation quality before the performance stabilizes; its reported average inference latency is 2318~ms, with average and maximum GPU memory usage of 928~MB and 1042~MB, respectively \citep{SinghETAL2023CodeFusion}. This illustrates that a diffusion model's inference cost cannot be characterized independently of its denoising schedule. More recent code diffusion systems expose this trade-off directly. DiffuCoder, for example, allows the number of tokens generated per diffusion step to be varied as a speed--quality control, with the total number of diffusion steps determined by the generation length and tokens-per-step setting \citep{GongETAL2025DiffuCoder}. Consequently, papers should report both the denoising budget and the generation length when presenting latency or throughput results.
+
+Latency and throughput should be reported with explicit definitions because they capture different aspects of inference cost. For a generated program containing $N_{\mathrm{out}}$ output tokens and an end-to-end generation time $T_{\mathrm{gen}}$, token throughput can be expressed as
+\begin{equation}
+    \mathrm{Throughput}
+    =
+    \frac{N_{\mathrm{out}}}{T_{\mathrm{gen}}}.
+\end{equation}
+However, this quantity is meaningful only when $T_{\mathrm{gen}}$ is measured under a specified protocol. In particular, studies should state whether prompt processing, decoding, verification, and post-processing are included, and should report latency separately when the time to the first token or first valid program is relevant. This distinction is important for code generation because a system may produce tokens at a high steady-state rate while requiring substantial initial computation or multiple refinement stages before a valid program is available.
+
+Mercury Coder illustrates the importance of reporting the evaluation environment with throughput claims. The authors report 1,109 and 737~tokens/s for Mercury Coder Mini and Small, respectively, on NVIDIA H100 GPUs \citep{KhannaETAL2025Mercury}. These measurements provide evidence about the systems' observed serving throughput, but they are tied to a particular hardware and serving configuration. They therefore should not be interpreted as hardware-independent speed advantages. Similarly, blockwise diffusion introduces a different computational structure by combining sequential generation across blocks with parallel generation within blocks. Stable-DiffCoder uses a block size of four and reuses the architecture and data pipeline of its autoregressive counterpart, illustrating that block size and decoding structure can also affect the computation being measured \citep{FanETAL2026StableDiffCoder}. Such configurations should therefore accompany reported latency and throughput.
+
+The workload and system configuration are equally important. Batch size and input/output sequence length affect both computation and memory, while numerical precision and accelerator type affect the attainable throughput and memory footprint. The same efficiency metric can consequently correspond to different computational workloads across studies. For this reason, reported efficiency results should include the accelerator and number of devices, numerical precision, batch size, and input/output lengths. These details also provide the information needed by Section~10.4 to assess whether diffusion and autoregressive measurements were obtained under sufficiently matched conditions.
+
+Memory and energy should be reported as complementary resource measures when available. Peak memory can expose costs that are hidden by token throughput, particularly for long sequences or decoding procedures that retain intermediate states. Energy can additionally characterize the system-level cost of generation. However, these quantities are not consistently reported across the code-diffusion literature. Their absence should therefore be recorded explicitly rather than inferred from latency or throughput. Where memory or energy is reported, the measurement procedure and system configuration should accompany the value.
+
+Finally, stopping criteria and sampling configuration should be reported because they determine the actual amount of computation performed. DiffuCoder exposes temperature, top-$p$, sampling algorithm, maximum generation length, and tokens-per-step as inference parameters \citep{GongETAL2025DiffuCoder}. Stable-DiffCoder similarly specifies the number of diffusion steps, generation length, block length, temperature, remasking strategy, and an optional decoding threshold \citep{FanETAL2026StableDiffCoder}. These configurations demonstrate why two reported latency or throughput values cannot be interpreted solely from model size or nominal generation length. Reporting the complete decoding configuration makes the measurement reproducible and provides the context required for the comparability analysis in Sections~10.4 and~10.6.
+
+\begin{table}[t]
+\centering
+\caption{Efficiency information that should accompany code-generation results.}
+\label{tab:efficiency_reporting}
+\small
+\begin{tabular}{p{0.20\linewidth} p{0.34\linewidth} p{0.34\linewidth}}
+\toprule
+\textbf{Efficiency dimension} &
+\textbf{Minimum information to report} &
+\textbf{Purpose} \\
+\midrule
+Hardware and precision &
+Accelerator, number of devices, and numerical precision &
+Provides the system context needed to interpret latency, throughput, and memory measurements. \\
+
+Workload &
+Batch size, input/context length, and output length &
+Defines the computational workload under which efficiency is measured. \\
+
+Diffusion computation &
+Number of denoising steps and denoising schedule; tokens-per-step or block size when applicable &
+Specifies the amount and structure of iterative computation performed during generation. \\
+
+Generation speed &
+End-to-end latency and throughput, with the measurement procedure &
+Distinguishes total generation cost from steady-state generation rate. \\
+
+Time to usable output &
+Time to first token and/or time to first valid program, when applicable &
+Captures responsiveness before the complete output is generated. \\
+
+Resource consumption &
+Peak memory and energy, where available &
+Captures resource costs that are not represented by latency or throughput alone. \\
+
+Decoding and stopping &
+Sampling configuration, stopping criterion, and maximum generation budget &
+Defines the actual inference procedure and computational budget. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Overall, efficiency should be treated as a configuration-dependent property rather than as an intrinsic scalar attached to a model. The evidence from CodeFusion, DiffuCoder, Mercury Coder, and Stable-DiffCoder shows that denoising budget, generation structure, workload, hardware, and decoding configuration can all affect the measured cost \citep{SinghETAL2023CodeFusion,GongETAL2025DiffuCoder,KhannaETAL2025Mercury,FanETAL2026StableDiffCoder}. Therefore, future evaluations should report these conditions alongside latency, throughput, memory, and energy measurements. Whether two such measurements are sufficiently matched for a diffusion--autoregressive comparison is addressed separately in Section~10.4, while Section~10.6 provides the framework for determining which reported results can be quantitatively normalized.
+
+\textbf{Key takeaway.}
+Meaningful efficiency evaluation requires more than reporting tokens per second or a single latency value. Diffusion code-generation studies should report the system, workload, denoising budget, decoding configuration, and measurement protocol alongside end-to-end latency and throughput, with memory and energy included where available. This reporting context is necessary for reproducibility and for determining whether efficiency results from different diffusion and autoregressive systems can be meaningfully compared.
 
 \subsection{Fairness of Diffusion--Autoregressive Comparisons}
 \assignment{Tanishka Randive}{Shema Boris Benimana, Rahul Bharti, Anika Islam}
