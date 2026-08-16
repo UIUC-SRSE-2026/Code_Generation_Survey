@@ -249,8 +249,93 @@ Compare pretraining corpora, language coverage, deduplication, tokenizer design,
 
 \subsection{Architectural Choices}
 \assignment{Anika Islam}{Shema Boris Benimana, Jisan Ahmed, Rahul Bharti}
-Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
+Architectural choices determine how diffusion models represent code context and balance parallel refinement, dependency modeling, and sequential computation. In contrast to autoregressive generation, where tokens are normally committed from left to right, diffusion models can revise multiple positions during denoising. The architectural question is therefore not only which Transformer backbone is used, but also how the architecture exposes context and organizes the denoising process. Across code-specialized diffusion models, these choices include decoder-only and encoder-decoder designs, blockwise architectures, different attention patterns, and hybrid mechanisms that reintroduce autoregressive structure. These distinctions are particularly relevant to code because syntactic validity and semantic dependencies can extend across tokens, statements, and larger program regions. Table~\ref{tab:code_diffusion_architectures} summarizes these architectural families before we discuss each in turn.
 
+\begin{table}[t]
+\centering
+\caption{Architectural choices in representative code-specialized diffusion models.}
+\label{tab:code_diffusion_architectures}
+\small
+\begin{tabular}{p{2.4cm} p{3.4cm} p{4.4cm} p{4.4cm}}
+\toprule
+\textbf{Architecture} & \textbf{Representative models} & \textbf{Key architectural characteristic} & \textbf{Main trade-off for code generation} \\
+\midrule
+
+\raggedright Decoder-only
+&
+\raggedright DiffuCoder, Dream-Coder, Mercury Coder
+&
+Reuse Transformer decoder-style backbones while replacing strict left-to-right generation with iterative masked denoising or parallel token prediction. Generation can therefore depart from a fixed autoregressive order.
+&
+Provides flexible generation order and parallel refinement compatible with pretrained code-model backbones, but requires a mask length to be fixed before generation; a mismatch between the mask length and the true code length degrades infilling quality (as shown for Dream-Coder), motivating dynamic length control.
+\\
+
+\raggedright Encoder-decoder
+&
+\raggedright CodeFusion
+&
+Separates the natural-language specification from the program representation: an encoder represents the conditioning input while a denoising component iteratively refines the complete code sequence.
+&
+Explicit separation of specification and generated code is suitable for NL-to-code tasks, but introduces additional architectural components and has less evidence among recent large-scale code diffusion models.
+\\
+
+\raggedright Blockwise
+&
+\raggedright Block Diffusion, Stable-DiffCoder
+&
+Block Diffusion formalizes diffusion within contiguous blocks while conditioning on previously generated blocks, with block size controlling the autoregressive-diffusion balance. Stable-DiffCoder adapts this design to code by adopting block diffusion within the Seed-Coder architecture and data pipeline.
+&
+Provides a controllable balance between parallelism and sequential dependency modeling, but generation remains sequential across blocks and block size affects the efficiency-quality trade-off.
+\\
+
+\raggedright Bidirectional context
+&
+\raggedright CodeFusion, DiffuCoder, Dream-Coder, Block Diffusion, Fast-dLLM v2
+&
+Allows denoised positions to use information beyond a strictly left-to-right causal context. DiffuCoder, Dream-Coder, and CodeFusion apply full-sequence bidirectional attention, while Block Diffusion and Fast-dLLM v2 restrict bidirectional attention to the active block.
+&
+Broader contextual access can support global code consistency and non-monotonic refinement, but full bidirectional computation complicates caching; restricting attention to a block recovers efficient KV-cache reuse at the cost of unrestricted context.
+\\
+
+\raggedright Hybrid
+&
+\raggedright ReFusion, Think First, Diffuse Fast
+&
+Combines autoregressive structure with diffusion. ReFusion performs diffusion-based slot selection followed by parallel autoregressive infilling, while Think First, Diffuse Fast uses an autoregressively generated plan to condition diffusion-based code generation.
+&
+Can preserve useful sequential structure while retaining diffusion-based parallelism, but introduces additional planning, slot-selection, or autoregressive computation.
+\\
+
+\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{Decoder-only architectures:}
+Recent code diffusion models like DiffuCoder \citep{GongETAL2025DiffuCoder}, Dream-Coder \citep{XieETAL2025DreamCoder}, and Mercury Coder \citep{KhannaETAL2025Mercury} largely retain Transformer decoder backbones but replace strict left-to-right generation with iterative denoising. This allows the model to process the entire partially generated code sequence and refine multiple positions across denoising steps, providing greater flexibility in how code is constructed. DiffuCoder \citep{GongETAL2025DiffuCoder} shows that the model can determine how closely its generation follows a causal order rather than being restricted to a fixed left-to-right sequence. Dream-Coder \citep{XieETAL2025DreamCoder} further demonstrates that the generation order can adapt to the coding task. It may first construct a high-level program sketch for complex problems, generate straightforward completions left-to-right, or interleave reasoning and code generation. Mercury Coder \citep{KhannaETAL2025Mercury} emphasizes the complementary advantage of parallelism by predicting multiple tokens simultaneously, enabling high-throughput code generation.
+
+The main advantage of this architecture is therefore its ability to combine a familiar Transformer-based code representation with flexible generation order and parallel refinement. Instead of committing to one token at a time, the model can use information from multiple parts of the incomplete program to decide what to generate next. This is particularly relevant to code, where later declarations, function structure, or surrounding context can help determine how an earlier part of the program should be completed. However, the fixed-length generation mechanism used by current decoder-only diffusion models limits their flexibility for tasks like code infilling. The required mask length must be specified before generation, and a mismatch between the mask length and the actual code length can lead to incomplete or unnecessary code. Dream-Coder, for example, shows substantial performance degradation under such length mismatches, motivating later work on dynamic length control~\citep{WuETAL2026DreamOn} and more structured architectural designs, such as blockwise and hybrid approaches discussed below.
+\paragraph{Encoder-decoder architectures.}
+Encoder-decoder architectures separate the representation of the input specification from the generation and refinement of the target program. In code-specialized diffusion models, the encoder can represent the natural-language requirement, while a separate diffusion component iteratively refines the program representation conditioned on that context. This separation allows the model to reconsider different parts of the program while preserving access to the original specification, rather than generating code strictly from left to right. CodeFusion \citep{SinghETAL2023CodeFusion} demonstrates this design for natural-language-to-code generation by combining an encoder, a diffusion denoiser, and a decoder. Its denoiser uses cross-attention to the encoded specification and full self-attention over the program representation.
+
+The main advantage of this architecture for code generation is therefore the combination of explicit input conditioning and global program refinement. Since the diffusion component can process the program as a whole, information from different code positions can be used when refining a particular position, which is useful for programs with long-range syntactic and semantic dependencies. CodeFusion's evaluation on Python, Bash, and Excel conditional-formatting generation shows that this design can achieve competitive top-1 accuracy while obtaining stronger top-3 and top-5 results than the evaluated autoregressive baselines, indicating a useful quality-diversity trade-off \citep{SinghETAL2023CodeFusion}. However, separating encoding, denoising, and decoding also introduces additional components compared with a decoder-only architecture \citep{SinghETAL2023CodeFusion}.
+\paragraph{Blockwise architectures:}
+Blockwise diffusion introduces an intermediate structure between fully autoregressive and fully parallel generation. Instead of denoising the entire program at once, the sequence is divided into blocks, with generation proceeding sequentially across blocks while multiple tokens within each block are generated or refined in parallel. This design preserves dependencies between earlier and later parts of the program while allowing local code regions to be generated simultaneously. Block Diffusion \citep{ArriolaETAL2025BlockDiffusion} formalizes this approach by performing diffusion within each block while conditioning on previously generated blocks, with the block size controlling the balance between autoregressive and diffusion behavior. For code generation, Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} adopts block diffusion while retaining the Seed-Coder architecture and data pipeline, demonstrating that blockwise any-order modeling can improve structured code generation, editing, and reasoning.
+
+The main advantage of blockwise architecture is therefore its ability to balance parallelism with code dependencies. Larger blocks expose more positions to parallel refinement, while smaller blocks impose stronger sequential structure and provide more control over generation order. This makes block size an important architectural parameter rather than simply an inference setting. Block Diffusion \citep{ArriolaETAL2025BlockDiffusion} shows that this design can support flexible-length generation, parallel sampling, and KV-cache reuse while interpolating between autoregressive and diffusion generation. In code-specific settings, Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} further shows that block diffusion can support any-order modeling for structured code tasks. However, generation remains sequential across blocks, so increasing the number of blocks can reduce the available parallelism and increase inference steps.
+\paragraph{Bidirectional context:}
+Bidirectional context is an important architectural property of diffusion-based code models rather than a separate model family. Unlike causal autoregressive decoding, diffusion models can allow a code position to use information from both earlier and later positions during denoising. DiffuCoder and Dream-Coder demonstrate this flexibility through whole-sequence denoising and emergent any-order generation, respectively~\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. CodeFusion similarly applies full self-attention to the noisy program representation while conditioning on the encoded specification~\citep{SinghETAL2023CodeFusion}. This broader context can help code generation by allowing program elements to be refined using information from other parts of the program rather than following a fixed left-to-right order.
+
+The scope of bidirectional attention can also be controlled. Block Diffusion applies bidirectional attention within the active block while maintaining causal dependencies across blocks, balancing local parallel refinement with sequential program structure~\citep{ArriolaETAL2025BlockDiffusion}. Fast-dLLM v2 follows a similar blockwise approach and combines bidirectional context within blocks with hierarchical caching for efficient decoding~\citep{WuETAL2025FastDLLMv2}. Thus, recent architectures increasingly treat bidirectionality as a controllable design choice: broader attention provides greater flexibility for refinement, while restricting it to selected regions can improve efficiency and preserve useful causal structure.
+\paragraph{Hybrid architectures:}
+Hybrid architectures combine diffusion with autoregressive computation to balance parallel generation with the sequential dependencies important for code. Rather than choosing between fully autoregressive and fully parallel diffusion generation, these approaches assign different roles to the two mechanisms. ReFusion \citep{LiETAL2026ReFusion} performs diffusion-based selection of weakly dependent code slots and then uses autoregressive decoding to generate the tokens within the selected slots in parallel. This slot-level design preserves causal dependencies within each local code region while allowing multiple regions to be generated concurrently. Think First, Diffuse Fast \citep{StSauver2026ThinkFirst} explores a different form of hybridization by using an autoregressive model to generate a short plan that is provided as fixed context to a diffusion model during code generation. On HumanEval, this plan conditioning improves LLaDA-8B-Instruct from 37.2\% to 50.0\% pass@1, providing direct evidence that autoregressive planning can help diffusion-based code generation~\citep{StSauver2026ThinkFirst}.
+
+The main advantage of hybrid designs is that they can preserve sequential structure where it is most useful while retaining diffusion-based parallelism elsewhere. ReFusion achieves this at the level of code slots, whereas Think First, Diffuse Fast introduces autoregressive structure before denoising through an external plan. These designs therefore represent different ways of controlling the trade-off between code coherence and parallel generation. The additional autoregressive component, however, introduces extra computation and design choices such as slot selection or plan generation, which can reduce some of the efficiency gains of pure diffusion.
+\paragraph{Cross-architecture comparison.}
+The architectural choices above reveal a spectrum between unrestricted parallel denoising and explicit sequential dependency modeling. Decoder-only diffusion models such as DiffuCoder and Dream-Coder retain the familiar Transformer backbone while allowing the denoising process to determine generation order dynamically~\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}. Encoder-decoder designs such as CodeFusion explicitly separate the representation of the conditioning specification from the program being denoised~\citep{SinghETAL2023CodeFusion}. Blockwise models such as Stable-DiffCoder constrain diffusion to local blocks while preserving sequential dependencies between blocks~\citep{FanETAL2026StableDiffCoder}. Hybrid approaches such as ReFusion further combine these principles by using diffusion to select regions for parallel generation while retaining autoregressive decoding within those regions~\citep{LiETAL2026ReFusion}.
+
+These designs therefore make different trade-offs among context, parallelism, and dependency control. Fully bidirectional denoising provides broad contextual access but can make efficient sequential caching more difficult. Blockwise designs restrict this flexibility to obtain greater computational structure, while hybrid designs explicitly allocate autoregressive computation to portions of generation where local dependencies are stronger. The available code-specific evidence does not establish a single architecture as universally superior; instead, the results suggest that architectural granularity is an important design variable for balancing code coherence with the efficiency advantages of diffusion.
+
+\textbf{Takeaway.}
+Code diffusion models increasingly move beyond a simple fully bidirectional Transformer design toward architectures that control where and how parallel denoising occurs. Decoder-only, encoder-decoder, blockwise, and hybrid designs represent different points in the trade-off between global context, code dependency modeling, and inference efficiency, with recent code-specific work increasingly favoring structured or hybrid forms of parallelism.
 \subsection{Post-Training and Alignment}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
