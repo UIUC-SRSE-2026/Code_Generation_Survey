@@ -275,26 +275,22 @@ Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion
 \assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
-Code is seldom written only once. Developers edit and refactor, so a code model must often revise existing text rather than generate from scratch. In this sub-section, we try to understand whether non-monotonic generation -- revising tokens at arbitrary positions in an existing sequence, rather than only appending to the right -- helps repair more than monotonic, left-to-right regeneration. Masked diffusion naturally supports iterative, non-left-to-right generation, although the ability to revise already generated content depends on the model and sampling procedure. Edit-based methods such as ME-DLM make this revisability explicit through post-denoising replacement, deletion, and insertion operations. There are two dimensions of our taxonomy relevant here: denoising target (clean tokens vs.\ edits) and conditioning (buggy code alone vs.\ buggy code plus error messages or execution traces).
+Code is seldom written only once. Developers edit and refactor, so a code model must often revise existing text rather than generate from scratch. In this sub-section, we try to understand whether non-monotonic generation -- revising tokens at arbitrary positions in an existing sequence, rather than only appending to the right -- can improve repair compared with monotonic, left-to-right regeneration. Masked diffusion naturally supports iterative, non-left-to-right generation, although the ability to revise already generated content depends on the model and sampling procedure. Edit-based methods such as ME-DLM make this revisability explicit through post-denoising replacement, deletion, and insertion operations. There are two dimensions of our taxonomy relevant here: denoising target (clean tokens vs.\ edits) and conditioning (buggy code alone vs.\ buggy code plus error messages or execution traces).
 
 There are three groups of approaches that address this. The first is \citep{ren2026medlm}, which adds a non-monotonic editing stage to masked diffusion. After an initial sequence is denoised, the model applies localized replace, delete, and insert operations at arbitrary positions in that sequence, correcting inconsistencies left by parallel token updates. Built on LLaDA, it reports a gain of 11.6 points on HumanEval using about one-eighth of the original denoising steps, while its larger reported gain of 33.6 points is on GSM8K, a math benchmark, not a code benchmark.
 
-The second group of methods uses an autoregressive generator wrapped in a repair loop. Each individual attempt is still monotonic, left-to-right regeneration; non-monotonicity, if any, comes only from re-running the whole loop with new feedback, not from revising specific tokens in place. \citep{chen2023selfdebug} has the model explain its own code and regenerate it using that explanation plus execution feedback, improving Spider by 2--3 points and TransCoder/MBPP by up to 12 points where tests exist. \citep{xia2023chatrepair} extends this to multi-turn repair, conditioning each full regeneration on prior failed and successful attempts, and reports fixing 162 of 337 bugs at \$0.42 each. Neither revises code at the token level; both change how often, and with what feedback, the model regenerates.
+The second group of methods uses an autoregressive generator wrapped in a repair loop. Each individual attempt is still monotonic, left-to-right regeneration; non-monotonicity, if any, comes only from re-running the whole loop with new feedback, not from revising specific tokens in place. \citep{chen2023selfdebug} has the model generate explanations of its own code and regenerate it using those explanations and, where available, execution or unit-test feedback, improving Spider by 2--3 points and TransCoder/MBPP by up to 12 points where tests exist. \citep{xia2023chatrepair} extends this to multi-turn repair, conditioning each full regeneration on prior failed and successful attempts, and reports fixing 162 of 337 bugs at \$0.42 each. Neither revises code at the token level; both change how often, and with what feedback, the model regenerates.
 
 The third group of methods operates at the representation level. \citep{wei2024coeditor} predicts edits to a code region conditioned on recent changes elsewhere in the codebase, using a line-diff representation. Coeditor reports 60.4\% exact-match accuracy in its single-round editing evaluation and substantially outperforms the code-completion baselines considered; the paper's abstract summarizes the improvement as 34.7\% to 60.4\%. Additional gains are obtained by conditioning on further user edits. This is closer to diffusion's iterative view than the repair loops above, though it is not a diffusion model.
 
-These groups focus on different kinds of bottlenecks: the behavior of a revision step, the number of revision steps, and what context an edit draws on; therefore, they should not be compared to each other directly. Table~\ref{tab:iterative_editing_comparison} summarizes these approaches, highlighting differences in revision mechanisms, feedback signals, evaluation settings, and the comparability of reported results. \citep{olausson2024silverbullet} check the second group directly: once repair cost is counted, gains on Code Llama, GPT-3.5, and GPT-4 are often modest, bottlenecked by the model's own feedback quality rather than by generation itself. \citep{xia2023practicalapr} evaluate 9 PLMs (125M--20B) across five datasets, finding a scaling effect and a benefit of infilling-style suffix conditioning in terms of compilation rate. The reported results differ not only in metric but also in task formulation. Coeditor's exact-match evaluation provides weaker evidence of functional correctness than execution-based repair benchmarks. ME-DLM's HumanEval result is execution-based, but remains non-directly comparable to APR results because it evaluates post-generation refinement rather than repair of pre-existing software defects. \citep{bouzenia2025repairagent} places test execution and validation inside an autonomous tool-use loop rather than a fixed repair-feedback pipeline, fixing 164 Defects4J bugs (39 novel) at roughly 14 cents per bug -- a reference point for repair with continuous rather than static or reconstructed feedback.
-
-Reported figures refer to various baselines, languages, and measures of success -- HumanEval, APPS, Spider, TransCoder, and Defects4J cannot be compared directly -- and some papers fail to report attempt budgets, which hinders cost comparisons. There is no consensus on execution feedback: Self-Debug and ChatRepair rely on it, Coeditor and ME-DLM do not, and RepairAgent regards it as just another tool.
-
-Iterative editing helps repair, but it works differently for the different groups: edit-based diffusion improves local consistency within one pass, though the code-specific evidence highlighted here is concentrated on HumanEval under the LLaDA-based setting; autoregressive self-repair helps mainly when grounded in execution feedback, with gains shrinking once cost is counted. It is uncertain whether the revisability of diffusion beats well-instrumented loops such as RepairAgent, due to the lack of comparison between the two systems under matched conditions. The next section covers fixed-length generation, which constrains how much editing a diffusion model can do within one canvas.
+These groups focus on different kinds of bottlenecks: the behavior of a revision step, the number of revision steps, and what context an edit draws on; therefore, they should not be compared to each other directly. Table~\ref{tab:iterative_editing_comparison} summarizes these approaches, highlighting differences in revision mechanisms, feedback signals, evaluation settings, and the comparability of reported results.
 
 \begin{table*}[h]
 \centering
 \caption{Comparison of iterative editing and repair approaches.}
 \label{tab:iterative_editing_comparison}
 \small
-\begin{tabular}{p{1.5cm} p{2cm} p{2.5cm} p{2.3cm} p{2.5cm} p{2.5cm}}
+\begin{tabular}{p{1.6cm} p{2.1cm} p{2.5cm} p{2.3cm} p{2.5cm} p{2.8cm}}
 \toprule
 Method & Paradigm & Revision & Feedback & Evaluation & Main Evidence \\
 \midrule
@@ -310,7 +306,7 @@ AR repair loop &
 Full regeneration &
 Explanation + feedback &
 Spider/MBPP &
-+2--12 points \\
++2--3 points (Spider); up to +12 points (TransCoder/MBPP) \\
 
 Coeditor &
 Edit model &
@@ -324,10 +320,16 @@ Agentic APR &
 Tool-mediated patches &
 Tests/tools &
 Defects4J &
-164 fixes; 39 additional fixes \\
+164 fixes; 39 novel fixes \\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\citep{olausson2024silverbullet} check the second group directly: once repair cost is counted, gains on Code Llama, GPT-3.5, and GPT-4 are often modest, bottlenecked by the model's own feedback quality rather than by generation itself. \citep{xia2023practicalapr} evaluate 9 PLMs (125M--20B) across five datasets, finding a scaling effect and a benefit of infilling-style suffix conditioning in terms of compilation rate. The reported results differ not only in metric but also in task formulation. Coeditor's exact-match evaluation provides weaker evidence of functional correctness than execution-based repair benchmarks. ME-DLM's HumanEval result is execution-based, but remains non-directly comparable to APR results because it evaluates post-generation refinement rather than repair of pre-existing software defects. \citep{bouzenia2025repairagent} places test execution and validation inside an autonomous tool-use loop rather than a fixed repair-feedback pipeline, fixing 164 Defects4J bugs (39 novel) at roughly 14 cents per bug -- a reference point for repair with continuous rather than static or reconstructed feedback.
+
+Reported figures refer to various baselines, languages, and measures of success -- HumanEval, APPS, Spider, TransCoder, and Defects4J cannot be compared directly -- and some papers fail to report attempt budgets, which hinders cost comparisons. There is no consensus on execution feedback: Self-Debug and ChatRepair rely on it, Coeditor and ME-DLM do not, and RepairAgent regards it as just another tool.
+
+Iterative editing helps repair, but it works differently for the different groups: edit-based diffusion improves local consistency within one pass, though the code-specific evidence highlighted here is concentrated on HumanEval under the LLaDA-based setting; autoregressive self-repair helps mainly when grounded in execution feedback, with gains shrinking once cost is counted. It is uncertain whether the revisability of diffusion beats well-instrumented loops such as RepairAgent, due to the lack of comparison between the two systems under matched conditions. The next section covers fixed-length generation, which constrains how much editing a diffusion model can do within one canvas.
 
 
 \subsection{The Fixed-Canvas Limitation}
