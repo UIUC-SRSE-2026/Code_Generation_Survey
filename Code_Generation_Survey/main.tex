@@ -289,22 +289,47 @@ Reported figures refer to various baselines, languages, and measures of success 
 
 Iterative editing helps repair, but it works differently for the different groups: edit-based diffusion improves local consistency within one pass, though the code-specific evidence highlighted here is concentrated on HumanEval under the LLaDA-based setting; autoregressive self-repair helps mainly when grounded in execution feedback, with gains shrinking once cost is counted. It is uncertain whether the revisability of diffusion beats well-instrumented loops such as RepairAgent, due to the lack of comparison between the two systems under matched conditions. The next section covers fixed-length generation, which constrains how much editing a diffusion model can do within one canvas.
 
-\begin{table}
+Table~\ref{tab:iterative_editing_comparison} summarizes these approaches, highlighting differences in revision mechanisms, feedback signals, evaluation settings, and the comparability of reported results.
+
+\begin{table*}[h]
 \centering
 \caption{Comparison of iterative editing and repair approaches.}
-\begin{tabular}{llllll}
-Method & Paradigm & Revision & Feedback & Evaluation & Evidence\\
-\hline
-ME-DLM & Diffusion + edit refinement & Token edits &
-Generated sequence & HumanEval & +11.6 points\\
-Self-Debug & AR repair loop & Full regeneration &
-Explanation + feedback & Spider/MBPP & +2--12 points\\
-Coeditor & Edit model & Line diffs &
-Repo context & Exact match & 60.4\% EM\\
-RepairAgent & Agentic APR & Tool-mediated patches &
-Tests/tools & Defects4J & 164 fixes
+\label{tab:iterative_editing_comparison}
+\small
+\begin{tabular}{p{1.5cm} p{2cm} p{2.5cm} p{2.3cm} p{2.5cm} p{2.5cm}}
+\toprule
+Method & Paradigm & Revision & Feedback & Evaluation & Main Evidence \\
+\midrule
+ME-DLM &
+Diffusion + edit refinement &
+Token edits &
+Generated sequence &
+HumanEval &
++11.6 points; fewer denoising steps \\
+
+Self-Debug &
+AR repair loop &
+Full regeneration &
+Explanation + feedback &
+Spider/MBPP &
++2--12 points \\
+
+Coeditor &
+Edit model &
+Line diffs &
+Repository context &
+Exact match &
+60.4\% EM \\
+
+RepairAgent &
+Agentic APR &
+Tool-mediated patches &
+Tests/tools &
+Defects4J &
+164 fixes; 39 additional fixes \\
+\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 
 \subsection{The Fixed-Canvas Limitation}
