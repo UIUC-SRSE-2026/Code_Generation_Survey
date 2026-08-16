@@ -237,7 +237,18 @@ Synthesize which foundational design choices are particularly relevant to syntax
 
 \subsection{Early Code Diffusion Systems}
 \assignment{Neevan Redkar}{Sumaiya Sinha, Sachi Rao}
-Review the earliest applications of diffusion or denoising generation to code and their task formulations.
+Conventional diffusion systems focused on continuous valued content. These conventional models followed a continuous Gaussian noise process.
+While these models demonstrated great success for image and video generation, similar success was only seen in a few cases for tasks such as code generation or natural language which involve a discrete state space \citep{zheng2024a}.
+Thus, for such tasks, masked discrete diffusion models were formulated, consisting of a forward noising and backward denoising mechanism.
+
+General purpose masked discrete diffusion models such as LLaDA \citep{nie2025large} proved that masked bidirectional denoising could scale to multi-billion parameter transformer models.
+The performance exhibited by these models was similar to, and in some cases better than, contemporary autoregressive models for code generation. Based on these general architectures, masked discrete diffusion models focusing on the domain of code generation followed, comprising of both commercial implementations like Mercury \citep{labs2025mercuryultrafastlanguagemodels} and Gemini as well as open source research efforts like DiffuCoder \citep{DBLP:journals/corr/abs-2506-20639}.
+Rather than training from scratch, early models showcased than diffusion models could be obtained after continuous pretraining on top of mature autoregressive weights. The results of such models on benchmarks like HumanEval and MBPP were comparable to contemporary autoregressive models.
+
+Despite being on par with existing models for code generation on benchmarks, early diffusion systems encountered a set of structural bottlenecks. For example, these models faced a high inference latency due to large sampling steps. 
+This affected the scalability of such models. Early systems also suffered from an “entropy sink” phenomenon, causing a strong causal bias during conditional generation \citep{DBLP:journals/corr/abs-2506-20639}. Another issue faced by these models was a fixed canvas limitation, where length of the predicted sequence had to be predetermined. 
+The lack of a mechanism for dynamic length prediction led to sequences that were incomplete or contained unnecessary tokens. 
+
 
 \subsection{Modern Code-Specialized Models}
 \assignment{Shema Boris Benimana}{Ahtashamul Haque, Xiangyu Peng, Rahul Bharti}
