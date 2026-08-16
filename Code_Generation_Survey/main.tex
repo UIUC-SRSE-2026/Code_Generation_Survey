@@ -230,7 +230,12 @@ Analyze denoising-step schedules, confidence-based token selection, adaptive com
 
 \subsection{Implications for Code}
 \assignment{Neevan Redkar}{Shema Boris Benimana, Tanishka Randive}
-Synthesize which foundational design choices are particularly relevant to syntax, semantics, and long-range code dependencies.
+While foundational discrete diffusion models perform well on arbitrary discrete sequences in  natural language\citep{nie2025large}, domain specific adaptations have to be made as code follows formal grammars with static type systems and rigid ASTs with binding syntax. Even a single token replacement in such cases will result in failure.
+
+The changes in approach are reflected in modern models. Some rely on a semi-autoregressive approach \citep{arriola2025block} while others leverage structures present in program syntax such as ASTs \citep{Xue2026AnCoderAC} It is observed that even during reverse sampling, models exhibit varying degrees of Autoregressiveness \citep{DBLP:journals/corr/abs-2506-20639}.  
+
+Thus, for the domain of code, diffusion methods cannot be used as is, they have to be modified by leveraging existing techniques like autoregression or grounded in existing structures like ASTs.
+
 
 \section{Code-Specialized Diffusion Models and Training Recipes}
 \label{sec:code_models}
