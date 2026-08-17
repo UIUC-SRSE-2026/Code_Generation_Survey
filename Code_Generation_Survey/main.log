@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.8.8)  15 AUG 2026 20:15
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.8.8)  17 AUG 2026 20:16
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -515,111 +515,111 @@ Underfull \vbox (badness 1831) has occurred while \output is active []
 
  [6]
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <9> on input line 303.
+(Font)              <9> on input line 302.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 303.
+(Font)              <6> on input line 302.
 
-Underfull \hbox (badness 10000) in paragraph at lines 307--307
+Underfull \hbox (badness 10000) in paragraph at lines 306--306
 []\T1/lmr/m/n/9 DreamCoder-7B,
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 307--307
+Underfull \hbox (badness 10000) in paragraph at lines 306--306
 []\T1/lmr/m/n/9 7B (dif-fu-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 307--307
+Underfull \hbox (badness 10000) in paragraph at lines 306--306
 []\T1/lmr/m/n/9 HumanEval-
  []
 
 
-Underfull \hbox (badness 1237) in paragraph at lines 308--308
+Underfull \hbox (badness 1237) in paragraph at lines 307--307
 []\T1/lmr/m/n/9 DreamCoder-7B +
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 308--308
+Underfull \hbox (badness 10000) in paragraph at lines 307--307
 []\T1/lmr/m/n/9 7B (dif-fu-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 308--308
+Underfull \hbox (badness 10000) in paragraph at lines 307--307
 []\T1/lmr/m/n/9 same bench-
  []
 
 
-Overfull \hbox (3.92226pt too wide) in paragraph at lines 309--309
+Overfull \hbox (3.92226pt too wide) in paragraph at lines 308--308
 []\T1/lmr/m/n/9 2024/26| 
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 309--309
+Underfull \hbox (badness 10000) in paragraph at lines 308--308
 []\T1/lmr/m/n/9 same bench-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 311--311
+Underfull \hbox (badness 10000) in paragraph at lines 310--310
 []\T1/lmr/m/n/9 DreamCoder-7B,
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 311--311
+Underfull \hbox (badness 10000) in paragraph at lines 310--310
 []\T1/lmr/m/n/9 7B (dif-fu-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 311--311
+Underfull \hbox (badness 10000) in paragraph at lines 310--310
 []\T1/lmr/m/n/9 HumanEval-
  []
 
 
-Underfull \hbox (badness 3019) in paragraph at lines 311--311
+Underfull \hbox (badness 3019) in paragraph at lines 310--310
 \T1/lmr/m/n/9 Infilling, mean of
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 311--311
+Underfull \hbox (badness 10000) in paragraph at lines 310--310
 \T1/lmr/m/n/9 single+multi-line,
  []
 
 
-Overfull \hbox (10.57356pt too wide) in paragraph at lines 311--311
+Overfull \hbox (10.57356pt too wide) in paragraph at lines 310--310
 \T1/lmr/m/n/9 MAX_LENGTH=128
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 311--311
+Underfull \hbox (badness 10000) in paragraph at lines 310--310
 \T1/lmr/m/n/9 pro-to-col ([]Cheng
  []
 
 
-Underfull \hbox (badness 1859) in paragraph at lines 311--312
+Underfull \hbox (badness 1859) in paragraph at lines 310--311
 \T1/lmr/m/n/9 be-low; par-tially com-pa-ra-
  []
 
 
-Underfull \hbox (badness 1237) in paragraph at lines 312--312
+Underfull \hbox (badness 1237) in paragraph at lines 311--311
 []\T1/lmr/m/n/9 DreamCoder-7B +
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 312--312
+Underfull \hbox (badness 10000) in paragraph at lines 311--311
 []\T1/lmr/m/n/9 7B (dif-fu-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 312--312
+Underfull \hbox (badness 10000) in paragraph at lines 311--311
 []\T1/lmr/m/n/9 same bench-
  []
 
 
-Overfull \hbox (10.3071pt too wide) in paragraph at lines 312--312
+Overfull \hbox (10.3071pt too wide) in paragraph at lines 311--311
 \T1/lmr/m/n/9 mark/protocol ([]Cheng
  []
 
 [7]
-Underfull \vbox (badness 4072) has occurred while \output is active []
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [8]
 [9] [10] [11] [12] [13] (./main.bbl
@@ -627,8 +627,8 @@ LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 1
 4.
  (/usr/share/texmf/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2009/10/30 v1.6 Font defs for Latin Modern
-)
-[14]) [15] (./main.aux)
+))
+[14] [15] (./main.aux)
 
 LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
 
@@ -657,7 +657,7 @@ re/texmf/fonts/type1/public/lm/lmr7.pfb></usr/share/texmf/fonts/type1/public/lm
 nts/type1/public/lm/lmri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmssbx10
 .pfb></usr/share/texmf/fonts/type1/public/lm/lmsy10.pfb></usr/share/texmf/fonts
 /type1/public/lm/lmsy7.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb>
-Output written on main.pdf (15 pages, 350248 bytes).
+Output written on main.pdf (15 pages, 350064 bytes).
 PDF statistics:
  651 PDF objects out of 1000 (max. 8388607)
  594 compressed objects within 6 object streams
