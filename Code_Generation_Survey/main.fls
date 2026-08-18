@@ -2,7 +2,7 @@ PWD /Users/umangaggarwal/Desktop/UIUC++/code-generation/Code_Generation_Survey/C
 INPUT /usr/local/texlive/2025basic/texmf.cnf
 INPUT /usr/local/texlive/2025basic/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2025basic/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT main.tex
+INPUT /Users/umangaggarwal/Desktop/UIUC++/code-generation/Code_Generation_Survey/Code_Generation_Survey/main.tex
 OUTPUT main.log
 INPUT /usr/local/texlive/2025basic/texmf-dist/tex/latex/base/article.cls
 INPUT /usr/local/texlive/2025basic/texmf-dist/tex/latex/base/article.cls
