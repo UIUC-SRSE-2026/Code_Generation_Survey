@@ -471,6 +471,26 @@ What methods can reduce vulnerabilities, malicious behavior, license risks, and 
 \assignment{Gayatri Sharma}{Anika Islam, Yi Wei}
 What scaling laws govern diffusion code models, and how should hardware-aware speed comparisons be standardized?
 
+The computational scaling behavior of diffusion language models introduces a dual-dimensional scaling surface that separates training-time compute allocation from inference-time sampling depth. Consequently, characterizing the efficiency of diffusion code models requires standardizing scaling frontiers and benchmarking execution speed under identical, hardware-aware deployment constraints.
+
+Unlike standard autoregressive (AR) models where test-time compute per generated token is strictly bounded by causal sequence length, discrete diffusion models decouple sequence length from the number of denoising iterations. Training-time scaling across discrete diffusion language models follows empirical power laws analogous to AR models, yet compute-optimal parameter--data allocations depend heavily on the corruption parameterization and training objective. IsoFLOP analyses on discrete diffusion models (such as MDLM, Duo, and Eso-LM) reveal that substituting conventional masked objectives with lower-variance cross-entropy formulations narrows the pretraining efficiency gap relative to AR models to approximately 12\%, while systematically shifting the compute-optimal allocation toward smaller model parameter footprints \citep{sahoo2024simple}.
+
+To capture both training compute $C_{\mathrm{train}}$ and latency bounds $B_{\mathrm{latency}}$, the compute-optimal code diffusion configuration is formalized as a joint optimization problem:
+\begin{equation}
+\left(N^*, S^*\right) = \arg\max_{N, S} Q(N, S) \quad \text{subject to} \quad C_{\mathrm{train}} \le B_{\mathrm{train}}, \quad L(N, S, H) \le B_{\mathrm{latency}},
+\end{equation}
+where $N$ denotes the parameter count, $S$ the sampling-step budget (number of function evaluations, or NFEs), $Q$ functional program correctness (such as $\text{Pass@}k$), and $L(N, S, H)$ measured wall-clock latency on hardware configuration $H$.
+
+The sampling budget $S$ functions as an explicit test-time compute trade-off. Iterative remasking and confidence-scheduled decoding allow models to refine ambiguous syntax trees, resolve variable scoping, and correct identifier bindings across steps. As demonstrated in continuous-time masked diffusion LMs, scaling sampling steps can recover the $\text{Pass@}1$ deficits of smaller parameter footprints \citep{sahoo2024simple, shi2024simplified}. Code-specific systems such as DiffuCoder expose the number of committed tokens per step, explicitly trading generation latency against downstream functional correctness across HumanEval and MBPP \citep{gong2025diffucoder}.
+
+Theoretical FLOP counts do not predict empirical wall-clock speedup on modern accelerator architectures due to contrasting memory access patterns. AR decoding is memory-bandwidth bound during generation, reading model parameters once per token step while updating the KV cache dynamically. In contrast, discrete diffusion decoding shifts from memory-bound at batch size $B=1$ to compute-bound at large batch sizes ($B \gg 1$). At batch size $B=1$, diffusion decoders must reload all model weights from High Bandwidth Memory (HBM) into SRAM $S$ consecutive times for full-sequence attention operations without KV-caching savings. Consequently, diffusion speedups reported purely as step-count reductions or theoretical algorithmic FLOPs fail to hold when evaluated against highly optimized AR serving engines that incorporate continuous batching, paged attention, and speculative decoding. While systems such as Mercury Coder report high aggregate generation rates ($>1{,}000\text{ tokens/s}$ on multi-H100 clusters) by parallelizing multi-token updates across large batches, these throughput advantages diminish under single-stream, interactive IDE completion constraints due to memory-bus saturation and sequential kernel launch overheads.
+
+To prevent configuration mismatches---such as reporting peak $\text{Pass@}1$ at $S=256$ while citing throughput measured at $S=16$---benchmarks must report performance along empirical Pareto frontiers. Every evaluation must report the continuous operating 5-tuple:
+\begin{equation}
+\left(S_i, \; \text{Pass@}k_i, \; L_i, \; T_i, \; M_i\right),
+\end{equation}
+where $S_i$ is the evaluated sampling budget / NFE schedule, $\text{Pass@}k_i$ is functional execution correctness on validated test suites, $L_i$ is end-to-end wall-clock latency (ms) differentiating Time-to-First-Token (TTFT) and total generation time, $T_i$ is sustained token throughput (tokens/sec) at matched concurrency levels, and $M_i$ is peak allocated VRAM footprint (GB). All comparative baselines must use identical accelerator classes, precision formats (e.g., FP8 vs.\ BF16), input/output context lengths, batch dimensions, and optimized runtime engines to establish valid speed--quality dominance.
+
 \subsection{Interpretability of Generation Order}
 \assignment{Akib Laam}{Evani Menon, Ashank Kumar}
 Can generation trajectories reveal planning, uncertainty, or causal structure, and can these signals improve debugging?
