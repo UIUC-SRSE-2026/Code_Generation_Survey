@@ -459,6 +459,38 @@ How should diffusion models represent cross-file dependencies, build systems, AP
 \assignment{Gayatri Sharma}{Amirkia Rafiei Oskooei, Akib Laam, Hridya Jain}
 How should denoising computation be allocated adaptively, and how does it interact with search and verification?
 
+In autoregressive code generation, inference-time compute scaling is primarily one-dimensional, expanding token-level search trees through algorithms such as Monte Carlo Tree Search or extending sequential reasoning traces via chain-of-thought prompting.
+Discrete diffusion models instead expose a multi-dimensional test-time compute frontier governed by the number of reverse denoising steps $T$, parallel candidate trajectories $N$, intermediate branching factors $b$, and iterative refinement passes $k$.
+Scaling compute along this frontier requires allocating forward evaluations across noisy timesteps and coupling generative trajectories to code verification signals.
+
+Standard discrete diffusion allocates a uniform unmasking budget of $\frac{L}{T}$ tokens per step across all timesteps.
+However, code generation exhibits distinct entropy regimes: early steps ($t \approx T$) establish global control-flow topology and function signatures, whereas late steps ($t \to 0$) reconcile local syntax, type constraints, and identifier bindings.
+Uniform refinement across all timesteps is therefore inefficient.
+In discrete language backbones such as MDLM and LLaDA, Multiple-Try Metropolis (MTM) noising--denoising transitions achieve up to $8\times$ faster test-time scaling when refinement is concentrated specifically at late-stage timesteps ($t \to 0$), whereas increasing refinement iterations $k$ globally exhibits diminishing and eventually reversing returns past $k=8$ \citep{lee2026effective}.
+Complementary confidence-ordered unmasking schedules allocate step budgets dynamically based on prediction entropy: low-ambiguity boilerplate and delimiters are resolved rapidly in parallel, preserving the forward evaluation budget for high-uncertainty algorithmic spans.
+
+Allocating compute across multiple candidate paths exposes clear trade-offs between independent sampling and coupled trajectory-level search.
+Parallel Best-of-$N$ sampling draws $N$ independent rollouts and reranks their terminal outputs, but for structured programs, this flat topology suffers from severe diminishing returns: an early syntactic or semantic error at $t \approx T$ forces all subsequent denoising steps to condition on an internally inconsistent canvas, squandering the $\mathcal{O}(N \cdot T)$ budget on corrupted trajectories.
+Moving compute to trajectory-level search mitigates this divergence.
+Formulating reverse denoising as Sequential Monte Carlo (SMC) particle filtering---such as Stratified Scaling Search ($S^3$) using the Srinivasan Sampling Process \citep{bilal2026stratified}---enables intermediate branching ($b$), scoring, and resampling across $N$ particles at complexity $\mathcal{O}(T \cdot N \cdot b)$.
+This focuses downstream denoising budget on viable program branches, outperforming independent sampling at matched denoiser forward evaluations (NFEs) on multi-step reasoning.
+Alternatively, relaxing the denoising MDP into an $\epsilon$-greedy trajectory search balances global exploration at extreme noise levels with local exploitation during intermediate de-mixing steps \citep{ramesh2025test}, achieving search-guided quality at $\mathcal{O}(N \cdot K \cdot T)$ evaluations without incurring the quadratic trajectory cost $\mathcal{O}((N+S)T^2)$ of token-level MCTS.
+
+A fundamental barrier in trajectory search for code is that intermediate states $x_t \in (\mathcal{V} \cup \{\texttt{[MASK]}\})^L$ contain uncollapsed masks, rendering them uncompilable and non-executable.
+To interface diffusion search with external verifiers, denoisers compute a one-step clean expectation $\hat{x}_0 = \mathbb{E}[x_0 \mid x_t]$ (or a deterministic greedy unmasking) at intermediate step $t$.
+This projected artifact $\hat{x}_0$ is passed to an external checker to compute an intermediate reward $R(\hat{x}_0)$ that guides particle pruning or trajectory updates before proceeding to step $t-1$.
+The computational cost of this interface scales with verification depth, ranging from rapid AST parsing via Tree-sitter ($<1$\,ms) and static type analysis ($10$--$50$\,ms) to sandboxed unit test execution ($100$--$1000$\,ms).
+
+Despite the conceptual promise of trajectory search, several critical evidence gaps remain in the current test-time scaling literature.
+First, foundational search frameworks have been validated almost exclusively on continuous image generation \citep{ramesh2025test} or natural language reasoning and safety benchmarks \citep{lee2026effective,bilal2026stratified}; rigorous evaluation on standardized code benchmarks (such as HumanEval, MBPP, or SWE-bench) using compiler-in-the-loop search remains largely unestablished.
+Second, reporting search efficiency purely through denoiser NFEs misrepresents end-to-end latency, as evaluating $b \times N$ clean projections $\hat{x}_0$ with execution tools at every step introduces wall-clock overheads that quickly dwarf the denoiser forward pass unless verification calls are cached or amortized.
+Third, clean approximations $\hat{x}_0$ derived from heavily masked early states ($t \approx T$) exhibit high compilation failure rates, providing noisy reward signals during initial planning phases.
+Finally, relying on learned Process Reward Models rather than sandboxed execution leaves trajectory search susceptible to reward hacking, driving sampling toward repetitive, degenerate code structures that satisfy proxy scorers but fail execution.
+
+In summary, trajectory-level search coupled with one-step clean projections ($\hat{x}_0$) provides a principled framework for test-time compute allocation, overcoming the diminishing returns of flat Best-of-$N$ sampling.
+However, achieving wall-clock efficiency on code requires addressing verifier latency and noisy early projections.
+Section~\ref{subsec:open-verifier-training} turns to the complementary problem: incorporating these execution and static analysis signals directly into training objectives and verifier-guided pipelines rather than relying exclusively on test-time search.
+
 \subsection{Verifier-Integrated Training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
 How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
