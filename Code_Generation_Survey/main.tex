@@ -953,8 +953,10 @@ rather than the size of the repository. Fewer than 10 percent of instances are r
 the reference patch spans three or more files, against roughly 48 percent for single-file
 patches under five changed lines \citep{zhang2025swebenchlive}; two further benchmarks report
 the same decline on their own sets \citep{deng2025swebenchpro, zan2025multiswebench}. Reading
-the three together is our contribution; the evidence is three preprints or technical reports,
-none comparing file count against repository size. All reported resolve rates
+the three together is our contribution; the evidence is two peer-reviewed benchmarks and one preprint,
+none comparing file count against repository size. A failure analysis on a separate Rust
+benchmark attributes 43.7 percent of failures to repository-wide code structure rather than to
+local type errors \citep{xiang2026rustswebench}. All reported resolve rates
 are upper bounds, for the reasons Section~\ref{sec:evaluation} gives. Two caveats: several
 benchmarks cap modified files by design \citep{badertdinov2025swerebench}, so the multi-file
 tail is thin, and file count is not separable from output size, since one of the three also
@@ -988,7 +990,10 @@ build-and-test environments, by dependency-graph planners that propagate an edit
 its dependents, and by reinforcement learning over long trajectories rather than over
 what the model is shown \citep{chen2026sweuniverse, bairi2023codeplan, wei2025swerl,
 golubev2025training, zhang2026sgagent}, and no paper we reviewed
-reports build success separably from a test pass rate or measures version constraints at all.
+reports whether a generated manifest and its importing source build, separably from a test
+pass rate, or measures version constraints at all; what is measured is the construction of the
+environment itself, where an iterative validation loop lifts success from 82.6 to 94 percent
+\citep{chen2026sweuniverse}.
 Our reading is that this object, not cross-file completion, is where non-autoregressive decoding
 has its most specific argument, and it is a hypothesis: a manifest, a lockfile and the
 source that imports from them are mutually constrained, since a name or version chosen in one
@@ -1048,7 +1053,7 @@ propagate a change across files is a hypothesis, and Section~\ref{sec:planning} 
 reasons to treat it as one.
 
 What is supported is narrow: failure at repository scale tracks the file count of the required
-edit rather than repository size, on three preprints or technical reports and with all resolve
+edit rather than repository size, on two peer-reviewed benchmarks and one preprint, with all resolve
 rates read as upper bounds, and no diffusion system we reviewed is evaluated on any of the four
 objects. What is uncertain is the transfer, since every mechanism and failure curve here comes
 from a left-to-right decoder, which leaves both readings of out-of-order commitment, harder or
