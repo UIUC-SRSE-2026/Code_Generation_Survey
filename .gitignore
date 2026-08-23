@@ -1,0 +1,120 @@
+# .gitignore for a LaTeX paper repository.
+#
+# Everything here is a file the compiler regenerates from the sources. Source
+# files, figures and the bibliography are all tracked.
+#
+# Note on PDFs: *.pdf is deliberately NOT ignored. Figures in LaTeX projects are
+# often PDFs, and a blanket rule silently stops anyone from adding one, which is
+# hard to notice and annoying to diagnose. main.pdf and main-accepted.pdf are
+# already in the repository. If the team later decides the built PDF should not be
+# versioned, ignore that one file by name rather than the extension:
+#     main.pdf
+# and remove it from tracking with: git rm --cached main.pdf
+
+# --- core LaTeX build output ---
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.synctex.gz(busy)
+*.pdfsync
+*.dvi
+*.xdv
+*.ps
+
+# --- bibliography ---
+*.bbl
+*.blg
+*.brf
+*.bcf
+*.run.xml
+*-blx.bib
+*-blx.aux
+
+# --- index, glossary, nomenclature ---
+*.idx
+*.ind
+*.ilg
+*.glo
+*.gls
+*.glg
+*.glsdefs
+*.acn
+*.acr
+*.alg
+*.xdy
+*.nlo
+*.nls
+*.nlg
+
+# --- cross-referencing and hyperref helpers ---
+*.lol
+*.loa
+*.thm
+*.tdo
+*.upa
+*.upb
+*.xref
+
+# --- beamer, if slides are ever added ---
+*.nav
+*.snm
+*.vrb
+
+# --- editing and change-tracking packages ---
+*.soc
+*.sav
+*.spl
+*.wrt
+*.cut
+
+# --- code listing and execution packages ---
+_minted*/
+*.pyg
+pythontex-files-*/
+*.pytxcode
+sage-plots-for-*.tex
+*.sagetex.sage
+*.sagetex.py
+*.sagetex.scmd
+
+# --- latexmk and build directories ---
+build/
+out/
+output/
+.latexmk/
+*.latexmk
+
+# --- editors and LaTeX IDEs ---
+.texpadtmp/
+# WinEdt
+*.tps
+*.bak
+*.backup
+*~
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- operating system clutter ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# --- local tooling, not part of the paper ---
+# Session notes written by a local editor plugin. Not part of the manuscript and
+# not something the team should have to review. If it is already tracked,
+# untrack it with: git rm -r --cached .remember
+.remember/
