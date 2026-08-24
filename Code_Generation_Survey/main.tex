@@ -15,6 +15,9 @@
 \usepackage{multirow}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+\usepackage{placeins}
 
 \title{Discrete Diffusion Models for Code Generation:\\
 A Survey of Foundations, Capabilities, Verification, and Evaluation}
@@ -148,6 +151,7 @@ Discuss fast-moving preprint literature, incomplete reporting, proprietary syste
 Present the standard left-to-right factorization
 \begin{equation}
     p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+    \label{eq:ar}
 \end{equation}
 and summarize its strengths and limitations for code generation.
 
@@ -294,8 +298,133 @@ Separate conceptual advantages from empirical evidence and identify conditions u
 \label{sec:planning}
 
 \subsection{Generation Order as an Algorithmic Choice}
+\label{sec:generation_order}
 \assignment{Akib Laam}{Jisan Ahmed, Rahul Bharti}
-Contrast left-to-right, confidence-based, arbitrary-order, sketch-first, and interleaved generation.
+
+Autoregressive models impose a fixed left-to-right order, whereas discrete diffusion allows multiple positions or regions to be generated or refined in different orders. This makes generation order an explicit algorithmic variable: not merely a byproduct of removing the causal factorization, but a decision that must be made, implicitly or explicitly, at every denoising step. Generation order can be analyzed as a distinct algorithmic dimension, although --- as the evidence in this subsection shows --- its realizable choices and observed behavior remain coupled to the model architecture, training objective, corruption process, and decoding procedure that produced it; order is a useful lens for analysis, not a variable that can be freely swapped in isolation. This subsection asks one question and organizes the evidence around it: \emph{how is the next position or region selected, and does the selected order actually matter for code generation?} Figure~\ref{fig:order_strategies} previews the taxonomy that structures the rest of this subsection --- fixed order, token-level flexible order, structured order, and adaptive/code-aware order --- before Section~\ref{sec:observed_order} asks what order code models actually use in practice and Section~\ref{sec:code_aware_order} asks what a code-aware order might look like. What is generated before code (plans, sketches, tests), how extra test-time computation is spent, how diffusion and autoregression are architecturally combined, how reinforcement learning is used to optimize decoding, and how program structure constrains generation are related but distinct questions, taken up in Sections~\ref{sec:planning}--\ref{sec:verification}.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  box/.style={draw, rounded corners, align=center, minimum height=1.5cm, minimum width=3.1cm, font=\small, fill=blue!4},
+  hdr/.style={font=\bfseries\small, align=center, text width=3.1cm},
+  every path/.style={-{Latex[length=2.5mm]}, thick}
+]
+  \node[hdr] (hdrFixed) {Fixed};
+  \node[box, below=of hdrFixed] (fixed) {Left-to-right\\(Sec.~8.1.1)};
+
+  \node[hdr, right=of hdrFixed] (hdrFlex) {Token-level flexible};
+  \node[box, below=of hdrFlex] (flex) {Confidence-based;\\arbitrary/permutation\\(Sec.~8.1.2)};
+
+  \node[hdr, right=of hdrFlex] (hdrStruct) {Structured};
+  \node[box, below=of hdrStruct] (struct) {Block/semi-AR;\\sketch-first; interleaved\\(Sec.~8.1.3)};
+
+  \node[hdr, right=of hdrStruct] (hdrAdapt) {Adaptive / code-aware};
+  \node[box, below=of hdrAdapt] (adapt) {Emerging direction\\(Sec.~8.1.5)};
+
+  \draw[dashed] (fixed) -- (flex);
+  \draw[dashed] (flex) -- (struct);
+  \draw[dashed] (struct) -- (adapt);
+
+  \begin{scope}[on background layer]
+    \node[fit=(hdrFixed)(fixed)(hdrAdapt)(adapt), draw=gray!40, dashed, rounded corners, inner sep=10pt] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Taxonomy of generation-order strategies for discrete diffusion code models, structuring Section~\ref{sec:generation_order}. Fixed, token-level flexible, and structured orders each have direct code-relevant evidence, summarized in Table~\ref{tab:order_evidence}; adaptive/code-aware order is an emerging direction with limited controlled evidence (Section~\ref{sec:code_aware_order}). Dashed arrows denote increasing order flexibility, not a strict capability or quality ordering.}
+\label{fig:order_strategies}
+\end{figure}
+
+\subsubsection{Fixed Generation Order}
+\label{sec:fixed_order}
+
+Autoregressive code models require no explicit order-selection mechanism because the ordering policy is implicit in the causal factorization of Equation~(\ref{eq:ar}) (Section~\ref{sec:background}): position $i$ is always generated after positions $1, \dots, i{-}1$ and before position $i{+}1$. This has direct consequences for code. Earlier tokens constrain later ones by construction, which naturally captures sequential dependencies such as a function signature preceding its body, but it also means an early mistake --- a wrong type annotation, an incorrectly named variable --- propagates forward through every subsequent decision with no built-in mechanism for revision, and it means infilling or editing a region that is not a suffix of the sequence requires specialized mechanisms layered on top of the base model rather than falling out of the generation process itself (Section~\ref{sec:infilling}).
+
+Diffusion relaxes this fixed ordering and permits multiple generation trajectories: the requirement that position $i$ be generated before position $i{+}1$ is removed, opening a substantially larger design space of possible generation orders. The remainder of this subsection treats that design space as the object of study, rather than revisiting the broader autoregressive-versus-diffusion background already developed in Section~\ref{sec:background}.
+
+\subsubsection{Flexible Token-Level Ordering}
+\label{sec:flexible_order}
+
+\paragraph{Confidence-based ordering.}
+The dominant practical mechanism for choosing the next position is confidence-based unmasking: at each denoising step, the model predicts tokens for all currently masked positions, estimates a confidence score for each prediction, commits tokens at the highest-confidence positions, and repeats until the sequence is fully resolved. \citet{chang2022maskgit}'s decoding rule for MaskGIT --- select the top-$K$ positions by maximum softmax probability at each step --- is the ancestor of most confidence-based schedules used in current diffusion language models. Modern large-scale diffusion LMs diverge in which confidence statistic they use: LLaDA performs best when unmasking by highest predicted probability \citep{nie2025llada}, whereas Dream instead unmasks according to lowest predictive entropy at each step \citep{ye2025dream}; both are instances of the same general confidence-based family despite selecting different statistics, and the two are not evaluated within a shared framework that isolates the heuristic from the underlying base model.
+
+The more consequential question, and the one this survey takes as a recurring analytical thread, is not which model uses which heuristic, but what confidence \emph{is a proxy for}: does selecting the token the model is most certain about provide the best order for generating the rest of the program, or does it merely identify the token that is easiest to predict? For code, predictability and program-level usefulness are not necessarily the same thing. A closing delimiter or a repeated boilerplate token may be highly predictable --- and therefore high-confidence under any of the schemes above --- without being structurally important; a function name, a type declaration, or a control-flow keyword may be comparatively less predictable in isolation while constraining substantially more of the remaining sequence once resolved. None of the confidence-based systems surveyed here select order on program-level usefulness; all of them select on predictability. We treat this distinction, \emph{predictability versus program-level usefulness}, as one of this subsection's central analytical points, and Section~\ref{sec:code_aware_order} returns to it directly.
+
+\paragraph{Arbitrary/permutation-based ordering.}
+A separate line of work asks what happens if a model is trained to tolerate, rather than merely permit, many possible generation orders. Masked diffusion models trained with the standard absorbing-state objective are theoretically equivalent to any-order autoregressive models (AO-ARMs): the training loss weights all permutations of the generation order equally, so the model in principle learns to condition on any subset of visible tokens to predict any masked subset. Autoregressive Diffusion Models (ARDMs) formalize this unification directly, showing that order-agnostic AR models and absorbing discrete diffusion are special cases of a single framework, with competitive likelihoods achievable using substantially fewer generation steps than standard diffusion schedules once a specific order is fixed at inference time \citep{hoogeboom2022ardm}. Training-time order flexibility does not necessarily tell us which order should be selected at inference: because training treats every order as equally likely while inference commits to one decoding trajectory, there is an inherent train--test mismatch, and \citet{kim2025trainworst} frame inference-time order selection explicitly as a way to close this gap, showing that state-dependent orderings chosen at inference time outperform the uniform-order training assumption on structured tasks such as constraint puzzles. This is one of the central arguments of this subsection: arbitrary order at training time does not imply that arbitrary order is optimal at inference time. The model must be told, or must infer, which order to use for a given input, and code-specific structure (types, scope, control flow) is exactly the kind of signal that could in principle inform that choice.
+
+\subsubsection{Structured Generation Ordering}
+\label{sec:structured_order}
+
+Beyond token-level flexibility, several strategies impose order at the level of regions or stages rather than individual positions.
+
+\paragraph{Block/semi-autoregressive ordering.}
+Block-semi-autoregressive order constrains generation to be autoregressive \emph{between} fixed blocks --- block 1, then block 2, then block 3 --- while remaining confidence-based or arbitrary \emph{within} each block. The relevant question for this subsection is how much order flexibility is retained under this constraint: block size becomes a tunable interpolation parameter between pure AR generation (block size one) and pure full-sequence diffusion (block size equal to the sequence length), trading some order flexibility for stronger causal structure and KV-cache compatibility \citep{arriola2025bd3lm}. We do not develop the architectural combination of AR and diffusion decoding that underlies this strategy here; that treatment, and its empirical evaluation, belongs to Section~\ref{sec:planning}.
+
+\paragraph{Sketch-first ordering.}
+Sketch-first approaches impose a coarse-to-fine generation order, resolving higher-level program structure before lower-level implementation details: a high-level sketch is generated first, establishing program structure, before detailed code fills in the remaining regions. Dream-Coder 7B provides a direct, code-specific instance of this pattern: for template-heavy tasks requiring full program structure, the model first generates high-level structural elements such as function signatures, control-flow constructs, and variable declarations, then progressively fills in implementation details, a pattern the authors report as most effective on complex algorithmic tasks where understanding overall program flow precedes specific logic \citep{xie2025dreamcoder}. A methodologically independent observation of the same pattern comes from a mechanistic-interpretability study of DiffusionGemma, a text diffusion model from a different lineage, which reports that when generating code the model writes structural scaffolding --- function name, code-block delimiters --- before the core logic, and fills in supporting details such as variable initializations and comments afterward, terming this a ``skeleton-first'' pattern \citep{engels2026diffusiongemma}. That this pattern is observed both as a self-reported, training-time generation strategy in one model family and as an independently attributed behavior via attribution-based interpretability methods in a separate model family is, to our knowledge, the strongest cross-system evidence currently available that coarse-to-fine ordering is a real, recurring phenomenon in code diffusion models rather than an artifact of one system's design; it does not, however, establish that this ordering is a controlled cause of better code, since neither study ablates the pattern against a fixed-order baseline at matched scale. The construction and use of the plans, sketches, signatures, and tests that give this ordering strategy its structure are discussed in Section~\ref{sec:planning}; here the point is narrower: sketch-first is fundamentally a claim about \emph{what comes first}, not about what the sketch contains or how it is produced.
+
+\paragraph{Interleaved ordering.}
+Interleaved ordering contrasts with sketch-first in that it does not impose a one-time coarse-to-fine pass; instead, high- and low-level generation can alternate, revising earlier structural decisions in light of later detail rather than committing to structure once and filling in the remainder. Dream-Coder 7B reports a third pattern in this spirit, used for code-understanding tasks that benefit from interleaving reasoning with generation rather than resolving structure once at the start \citep{xie2025dreamcoder}. We note explicitly that the code-specific evidence for interleaved ordering in this survey currently rests on the same single system that provides the primary evidence for sketch-first ordering; we did not identify an independent code-specific instance of interleaved ordering in the literature we reviewed, and we label it accordingly as emerging rather than established. Reasoning, search, and self-refinement mechanisms that may make use of interleaved ordering are addressed separately in Section~\ref{sec:planning}.
+
+\subsubsection{Observed Generation Order in Code Models}
+\label{sec:observed_order}
+
+The ability to support flexible ordering does not imply that code diffusion models actually use diverse orders in practice, and this is the central empirical tension in the literature we reviewed. DiffuCoder, a 7B-parameter masked diffusion model trained on 130B tokens of code, introduces local and global ``autoregressiveness'' (AR-ness) metrics that directly quantify how closely a diffusion model's actual decoding trajectory follows left-to-right order, and finds that current diffusion code models retain a measurable left-to-right bias inherited from the statistical structure of code and text even though the architecture permits arbitrary order \citep{gong2025diffucoder}. In other words: diffusion permits flexible order, but code models can still exhibit near-autoregressive ordering by default. The same analysis reports that this bias is not fixed --- sampling temperature alters generation order and not merely token choice, and code tasks induce measurably lower global AR-ness than mathematical-reasoning tasks --- indicating that the degree of departure from left-to-right order is task- and decoding-dependent rather than a fixed property of the architecture.
+
+We take this as establishing a single, well-supported point rather than an exhaustive account of DiffuCoder's findings: theoretical capability grants arbitrary generation order, but observed behavior in current code-specialized diffusion models is often near-autoregressive by default, and the degree of departure from that default is sensitive to task and decoding settings. Order-Token Search offers a complementary observation from a different angle: maintaining multiple candidate trajectories over both which position to fill and what token to write, rather than a single greedy confidence-ordered trajectory, yields consistent absolute gains over low-confidence and random remasking baselines on GSM8K, MATH500, Countdown, and HumanEval \citep{shen2026ordertoken}, suggesting that the greedy confidence heuristics of Section~\ref{sec:flexible_order} are leaving order-related performance on the table even without any code-specific structural signal. Detailed treatment of how order diversity across sampled trajectories can be exploited during training, as in coupled-GRPO, belongs to Section~\ref{sec:policy_optimization}.
+
+\subsubsection{Toward Code-Aware Generation Order}
+\label{sec:code_aware_order}
+
+The evidence above motivates a distinction between two ways of answering ``which position should be resolved next?'' A confidence-based order asks \emph{which token am I most certain about?} A code-aware order would instead ask \emph{which token or region should be resolved because it helps generate the rest of the program?} These questions coincide for boilerplate and diverge exactly where it matters most for correctness: at branch points, type-constraining declarations, and structurally central tokens. Dream-Coder 7B's task-conditioned selection among sketch-first, left-to-right, and interleaved decoding strategies is an instance of program-level considerations shaping order, but it operates at the level of choosing a decoding \emph{strategy} per task rather than ranking individual positions by program-level importance \citep{xie2025dreamcoder}, and its adaptive strategy selection has not been ablated against a single fixed-order baseline under matched decoding budget, so the marginal contribution of adaptivity itself, as opposed to underlying model capacity, remains unmeasured. CodeFusion offers an earlier and more indirect data point: by restricting corruption to identifier and keyword tokens rather than corrupting the sequence uniformly, it implicitly biases the effective generation order toward code-critical tokens, though this is a corruption-process design choice rather than an explicit order-selection rule, and the resulting order effect is not directly measured \citep{singh2023codefusion}.
+
+We present dependency-aware and structurally meaningful order selection --- ordering driven by program-level importance rather than token-level uncertainty --- as an emerging research direction motivated by the evidence in Sections~\ref{sec:flexible_order}--\ref{sec:observed_order}, not as an established method family with its own body of controlled results. This raises the possibility of selecting generation order using program structure directly; the mechanisms that could realize this --- grammar, AST, type, and static-analysis guidance --- are treated in Section~\ref{sec:verification} and are not developed here.
+
+\paragraph{Evidence.}
+Table~\ref{tab:order_evidence} summarizes the generation-order strategies discussed above. Strategies above the rule have direct, if sometimes partial, code-relevant evidence; strategies below it are emerging directions whose code-specific evidence is limited, indirect, or drawn from a single system, and should not be read as equally established. Comparability notes follow the direct/partial/non-comparable classification used throughout the survey (Section~\ref{sec:evaluation}).
+
+\begin{table}[!htbp]
+\caption{Generation-order strategies for code generation. ``Comparability'' describes whether the \emph{order-selection mechanism itself} can be credited for the reported result, not merely whether a benchmark number was reported, and follows the direct/partial/non-comparable classification used throughout the survey (Section~\ref{sec:evaluation}).}
+\label{tab:order_evidence}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.0cm}p{2.9cm}p{1.3cm}p{3.3cm}p{3.2cm}@{}}
+\toprule
+\textbf{Strategy} & \textbf{Next position/region determined by} & \textbf{Order flexibility} & \textbf{Code-specific evidence} & \textbf{Main limitation / comparability} \\
+\midrule
+Left-to-right & Fixed positional order (causal factorization) & Low & AR baseline; not diffusion, included for reference & Not comparable as an order \emph{choice}; order is not a free variable \\
+\addlinespace
+Confidence-based & Token probability or entropy at each denoising step & Medium & LLaDA \citep{nie2025llada}; Dream \citep{ye2025dream}; MaskGIT decoding rule \citep{chang2022maskgit} & Confidence tracks predictability, not demonstrated to track structural importance; LLaDA/Dream heuristic and base model are confounded (partially comparable) \\
+\addlinespace
+Arbitrary-order & Permutation-agnostic training; order chosen at inference & High (theoretical) & ARDM/AO-ARM \citep{hoogeboom2022ardm}; inference-time order selection \citep{kim2025trainworst} & Not evaluated on code; training-time flexibility does not imply inference-time optimality (non-comparable to code benchmarks) \\
+\addlinespace
+Block/semi-AR & Fixed block sequence, flexible within each block & Medium & BD3-LM \citep{arriola2025bd3lm}; architectural treatment in Section~\ref{sec:planning} & Order flexibility restricted by block boundaries; reported on general-text perplexity, not code (partially comparable) \\
+\midrule
+\emph{Sketch-first} & High-level structure resolved before implementation detail & High at token level, structured globally & Dream-Coder task-conditioned decoding \citep{xie2025dreamcoder}; independently observed ``skeleton-first'' pattern via interpretability methods \citep{engels2026diffusiongemma} & Two systems, different methodologies, but neither ablates the pattern against a fixed-order baseline; planning mechanism is an additional, uncontrolled variable \\
+\addlinespace
+\emph{Interleaved} & High- and low-level regions alternate rather than resolving once & High & Dream-Coder interleaved reasoning pattern \citep{xie2025dreamcoder} & Evidence rests on the same single system reported for sketch-first; no independent code-specific instance identified; harder to isolate ordering effect from reasoning content \\
+\addlinespace
+\emph{Code-aware / adaptive} & Task- or dependency-conditioned program-level importance & Potentially high & Dream-Coder task-conditioned decoding \citep{xie2025dreamcoder}; CodeFusion targeted corruption \citep{singh2023codefusion} & Limited, indirect, and largely single-system evidence; no controlled ablation isolating order-selection mechanism from model capacity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Synthesis: what we know and what remains unknown.}
+We organize the evidence in this subsection along four levels, moving from what diffusion permits to what it is shown to cause.
+
+\begin{itemize}[leftmargin=1.4em]
+\item \textbf{Level 1 --- Capability.} Can diffusion support non-left-to-right generation? \emph{Yes.} This is established by the formulation itself and by ARDM/AO-ARM theory \citep{hoogeboom2022ardm}.
+\item \textbf{Level 2 --- Behavior.} Do models actually use diverse orders? \emph{Mixed.} DiffuCoder's AR-ness metrics show a measurable near-autoregressive bias by default \citep{gong2025diffucoder}, while Dream-Coder and the independent DiffusionGemma observation show that some code models exhibit substantially more flexible, structured behavior \citep{xie2025dreamcoder,engels2026diffusiongemma}.
+\item \textbf{Level 3 --- Performance.} Does changing order improve code generation? \emph{Some evidence suggests yes.} Order-Token Search reports consistent gains from searching over order jointly with token choice \citep{shen2026ordertoken}. These comparisons are confounded by differences in model size, training data, objective, decoding budget, architecture, and adaptation procedure across the systems that report them.
+\item \textbf{Level 4 --- Causality.} Does generation order itself cause the improvement? \emph{Insufficient evidence.} No work surveyed here isolates order as the sole independent variable across otherwise identical code models at matched scale and training data. This is the main research gap identified by this subsection.
+\end{itemize}
+
+Diffusion makes generation order flexible, but flexibility alone does not establish that a particular order is useful for code. Existing work demonstrates the capability to vary order and provides evidence that order affects model behavior and, in some cases, performance. However, controlled studies isolating generation order from model architecture, training, and computational budget remain limited. The central open problem is therefore to determine which generation orders best exploit the dependency structure of programs.
+
+\FloatBarrier
 
 \subsection{Plan-Then-Denoise Methods}
 \assignment{Akib Laam}{Jyot Bhuptani, Kriish Chheda, Amirkia Rafiei Oskooei}
@@ -310,6 +439,7 @@ Discuss chain-of-thought-like reasoning, latent planning, self-refinement, searc
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{sec:policy_optimization}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
