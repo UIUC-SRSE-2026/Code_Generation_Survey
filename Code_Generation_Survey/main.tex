@@ -107,42 +107,50 @@ Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
 
 \assignment{Tanishka Randive}{Devansh Upadhyay, Muhammad Hassan}
 
+
+% Lead: Tanishka Randive | Support: Devansh Upadhyay, Muhammad Hassan
+
 This survey is guided by five research questions that structure the review from
 the underlying mechanisms of discrete diffusion models to their practical
 capabilities, competitiveness, and the reliability of the available evidence.
 
 \begin{enumerate}[leftmargin=*]
-
     \item \emph{How are discrete diffusion processes adapted to source code?}\\
     This question establishes the mechanisms underlying diffusion-based code
     generation and examines how diffusion processes are adapted to the
-    structural and semantic properties of programs.
+    structural and semantic properties of programs. It is addressed mainly in
+    Sections~\ref{sec:background}--\ref{sec:code_models}.
 
     \item \emph{Which model and training choices distinguish code-specialized
     diffusion systems?}\\
     This question examines the architectural, training, and design choices that
     distinguish systems developed specifically for source-code generation from
-    general-purpose diffusion language models.
+    general-purpose diffusion language models. It is addressed mainly in
+    Section~\ref{sec:code_models}.
 
     \item \emph{Do diffusion models offer practical advantages for infilling,
     editing, planning, or verification?}\\
     This question evaluates whether the proposed properties of diffusion models,
     such as iterative refinement and flexible generation, translate into useful
-    capabilities for practical code-generation tasks.
+    capabilities for practical code-generation tasks. It is addressed mainly in
+    Sections~\ref{sec:infilling}--\ref{sec:verification}.
 
     \item \emph{Under what conditions are diffusion models competitive with
     autoregressive code language models?}\\
     This question compares diffusion and autoregressive approaches across
     generation quality, efficiency, task requirements, and deployment
-    conditions, treating competitiveness as conditional rather than absolute.
+    conditions, treating competitiveness as conditional rather than absolute. It
+    is addressed mainly in Section~\ref{sec:evaluation}.
 
     \item \emph{Which claims are supported by comparable evidence, and which
     remain uncertain?}\\
     This question examines the reliability of reported conclusions by
     considering whether comparisons control for factors such as model scale,
-    training data, context length, decoding budget, benchmark versions, and
-    post-training status.
-
+    training data, context length, decoding budget, sampling configuration,
+    benchmark versions, and post-training status. Because it governs how
+    evidence is weighed throughout, it is taken up directly in
+    Sections~\ref{sec:evaluation} and~\ref{sec:synthesis} rather than answered
+    in a single place.
 \end{enumerate}
 
 The questions progress from understanding the underlying mechanisms of
@@ -152,7 +160,6 @@ competitiveness against autoregressive models, and finally determining how
 confidently the available evidence supports these conclusions. Together, they
 provide the structure for the remainder of the survey and guide the search,
 selection, and evaluation of the literature.
-
 \subsection{Search Strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
 Describe:
