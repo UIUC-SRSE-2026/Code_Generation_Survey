@@ -63,15 +63,18 @@ Discrete diffusion language models have emerged as a promising alternative to st
 \section{Introduction}
 \label{sec:introduction}
 
+
 \subsection{Motivation}
 \assignment{Tanishka Randive}{Devansh Upadhyay, Anika Islam}
-\begin{itemize}[leftmargin=*]
-    \item Explain why code generation is a distinctive sequence-generation problem: formal syntax, executable semantics, long-range dependencies, global consistency, and multiple valid solutions.
-    \item Summarize the dominance and limitations of left-to-right autoregressive code language models.
-    \item Motivate discrete diffusion as a family of iterative, non-monotonic, and potentially parallel generation methods.
-    \item Clarify that the survey evaluates both the promise and the limitations of diffusion-based code generation.
-\end{itemize}
 
+Code generation differs from conventional natural language generation because generated programs must satisfy both formal and behavioral constraints. Programs must follow a strict programming-language grammar, while their correctness is ultimately determined by executable behavior rather than fluency or surface similarity. Code also contains program-specific structure, including identifiers and dependencies that must remain consistent throughout a program. Models such as CodeBERT and CodeT5 explicitly incorporate programming-language structure and identifier-aware objectives, reflecting these differences from conventional natural language modeling \cite{Feng2020CodeBERT,Wang2021CodeT5}. Moreover, a single specification can admit many syntactically different but functionally equivalent implementations, making execution-based evaluation and diverse candidate generation particularly important \cite{Chen2021Codex,Li2022AlphaCode}. Together, these properties make code generation a distinctive sequence-generation problem.
+
+Most existing code-generation systems rely on left-to-right autoregressive (AR) language models, which generate one token at a time. Although this paradigm has achieved strong performance, its sequential decoding process limits token-level parallelism and makes generation inherently monotonic. Discrete diffusion models offer a different generation paradigm: rather than committing to a single generation order, they iteratively denoise a partially specified sequence, allowing multiple positions to be refined using bidirectional context. This enables flexible generation orders and makes diffusion models naturally suited to tasks such as code infilling and editing, where only part of a program may need to be generated or revised. The same iterative process can also provide opportunities to incorporate verification or constraint feedback during generation rather than only after a complete program has been produced \cite{Gong2025DiffuCoder,Shao2026CDC}.
+
+Recent results illustrate why these properties are promising for code generation. DiffuCoder reports a 4.4 percentage-point improvement on EvalPlus through diffusion-native reinforcement learning \cite{Gong2025DiffuCoder}. DreamOn addresses the fixed-length limitation of diffusion-based code infilling and reports an average absolute improvement of 26.4 percentage points over diffusion baselines across its infilling benchmarks \cite{Wu2026DreamOn}. Similarly, Constrained Diffusion for Code (CDC) improves Dream-Coder 7B from 34.1\% to 65.2\% pass@1 on HumanEval-X C++, a 31.1 percentage-point gain, by incorporating constraint feedback during denoising \cite{Shao2026CDC}. On the efficiency side, Mercury Coder Mini reports throughput of 1,109 tokens per second on NVIDIA H100 GPUs, illustrating the potential speed advantages of parallel token generation \cite{Khanna2025Mercury}.
+
+These results motivate this survey's central question: whether the flexibility, iterative refinement, parallel generation, and verification compatibility of discrete diffusion can provide meaningful advantages for code generation, and under what conditions these advantages outweigh their limitations. We therefore examine both the promise and the limitations of diffusion-based code generation across generation quality, flexible generation, reasoning and planning, efficiency, and correctness.
+This survey therefore examines both the promise and limitations of diffusion-based approaches to code generation. We organize existing work around how diffusion models address code-specific generation challenges, including generation quality, flexible generation, reasoning and planning, editing and infilling, efficiency, and correctness.
 \subsection{Scope and Definitions}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Biruk Abza}
 \begin{itemize}[leftmargin=*]
@@ -100,15 +103,55 @@ Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
 \label{sec:methodology}
 
 \subsection{Research Questions}
+\label{sec:research_questions}
+
 \assignment{Tanishka Randive}{Devansh Upadhyay, Muhammad Hassan}
-The review is guided by the following questions:
+
+This survey is guided by five research questions that structure the review from
+the underlying mechanisms of discrete diffusion models to their practical
+capabilities, competitiveness, and the reliability of the available evidence.
+
 \begin{enumerate}[leftmargin=*]
-    \item How are discrete diffusion processes adapted to source code?
-    \item Which model and training choices distinguish code-specialized diffusion systems?
-    \item Do diffusion models offer practical advantages for infilling, editing, planning, or verification?
-    \item Under what conditions are diffusion models competitive with autoregressive code language models?
-    \item Which claims are supported by comparable evidence, and which remain uncertain?
+
+    \item \emph{How are discrete diffusion processes adapted to source code?}\\
+    This question establishes the mechanisms underlying diffusion-based code
+    generation and examines how diffusion processes are adapted to the
+    structural and semantic properties of programs.
+
+    \item \emph{Which model and training choices distinguish code-specialized
+    diffusion systems?}\\
+    This question examines the architectural, training, and design choices that
+    distinguish systems developed specifically for source-code generation from
+    general-purpose diffusion language models.
+
+    \item \emph{Do diffusion models offer practical advantages for infilling,
+    editing, planning, or verification?}\\
+    This question evaluates whether the proposed properties of diffusion models,
+    such as iterative refinement and flexible generation, translate into useful
+    capabilities for practical code-generation tasks.
+
+    \item \emph{Under what conditions are diffusion models competitive with
+    autoregressive code language models?}\\
+    This question compares diffusion and autoregressive approaches across
+    generation quality, efficiency, task requirements, and deployment
+    conditions, treating competitiveness as conditional rather than absolute.
+
+    \item \emph{Which claims are supported by comparable evidence, and which
+    remain uncertain?}\\
+    This question examines the reliability of reported conclusions by
+    considering whether comparisons control for factors such as model scale,
+    training data, context length, decoding budget, benchmark versions, and
+    post-training status.
+
 \end{enumerate}
+
+The questions progress from understanding the underlying mechanisms of
+diffusion-based code generation, to examining the design of code-specialized
+systems, evaluating their practical capabilities, assessing their
+competitiveness against autoregressive models, and finally determining how
+confidently the available evidence supports these conclusions. Together, they
+provide the structure for the remainder of the survey and guide the search,
+selection, and evaluation of the literature.
 
 \subsection{Search Strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
@@ -351,8 +394,101 @@ Discuss constrained generation from specifications, proof obligations, symbolic 
 
 \subsection{Reliability and Security}
 \assignment{Tanishka Randive}{Laiba Atique, Derya Atasoy, Sadif Ahmed, Shema Boris Benimana}
-Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
+\label{sec:reliability_security}
 
+Reliability and security should be evaluated separately from raw functional
+accuracy. A generated program may pass a limited set of unit tests while still
+containing incorrect edge-case behavior, hallucinated APIs or packages, or
+security vulnerabilities. Conversely, a program that does not compile or
+execute correctly may appear secure under a narrow vulnerability oracle simply
+because the vulnerable behavior is never reached. Reliable evaluation therefore
+requires considering executable correctness together with properties such as
+robustness to feedback, consistency under revision, and the security of
+functionally valid outputs.
+
+Existing evidence on code-model self-repair also suggests that generation-time
+revision should not automatically be interpreted as reliable correction.
+Autoregressive models can often improve an initial solution when given compiler
+messages, execution traces, tests, or external feedback, but the gains from
+self-repair are inconsistent and depend strongly on the quality of the feedback
+\citep{olausson2024selfrepair}. This distinction is important for diffusion
+models. Iterative denoising creates multiple opportunities to revise a program,
+but repeated refinement alone does not guarantee that the model identifies the
+underlying error. Reliability depends on whether the revision process receives
+useful information about the violated constraint rather than simply resampling
+the same model distribution.
+
+The current evidence does not support a general claim that diffusion code models
+are inherently more secure than autoregressive models. The strongest direct
+comparison currently available evaluates Dream-Coder-7B on both functionality
+and security using joint outcome-based metrics. On CWEval, vanilla Dream-Coder
+obtains lower functional and joint functionality--security success than the
+autoregressive DeepSeek-Coder-Instruct baseline. This is particularly important
+because security alone can be misleading: a non-functional program may satisfy
+a security oracle without providing a usable implementation. Joint
+functionality--security metrics therefore provide substantially stronger
+evidence than reporting vulnerability rates in isolation \citep{peng2025cweval}.
+The available comparison should nevertheless be interpreted cautiously because
+the models differ in architecture, training history, and post-training, so it
+does not isolate the effect of the generative paradigm alone.
+
+Diffusion does, however, provide a potentially important advantage for
+verification-guided repair. During denoising, a partially refined but globally
+visible program state is available at every step. External signals from tests,
+compilers, type checkers, static analyzers, or security tools can therefore
+intervene before generation is complete rather than only rejecting or
+regenerating a finished program. Constrained Diffusion for Code (CDC) exploits
+this property by integrating constraint information directly into the reverse
+denoising process and applying localized corrections to the regions associated
+with detected violations \citep{shao2026cdc}. With Dream-Coder-7B, CDC improves
+joint functionality--security success on CWEval from approximately 12\% to
+34\% and raises security success on LLMSecEval+ from about 55\% to 81\%.
+These gains are achieved through substantially more localized edits than
+autoregressive re-prompting, illustrating that diffusion's principal advantage
+may lie less in generating a secure first draft and more in supporting
+intermediate diagnosis and targeted correction.
+
+This mechanism is especially relevant to security vulnerabilities that arise
+from relationships between distant parts of a program. A sanitizer, validation
+check, authorization condition, and the operation they protect may be separated
+by many tokens or occur in different structural regions. Because diffusion
+models maintain a global program state during refinement, a detected violation
+can in principle be corrected without regenerating the entire continuation.
+However, this advantage remains conditional on the quality and coverage of the
+external verifier. Static analyzers can produce false positives and false
+negatives, and benchmark-specific security tools may reward behavior that does
+not generalize to real-world vulnerabilities. More broadly, security studies of
+code-generating systems show that models can produce insecure code while users
+overestimate the security of AI-assisted solutions, reinforcing the need for
+independent validation rather than relying on model confidence
+\citep{perry2023insecure}.
+
+Several limitations also remain specific to the current diffusion evidence.
+Most diffusion code models have not yet received the breadth of security
+evaluation available for mature autoregressive code models, and direct
+head-to-head comparisons across identical training data, model scale,
+post-training, benchmarks, and security metrics remain rare. In addition,
+security-oriented post-training is often absent from diffusion models, making
+it difficult to distinguish limitations of the diffusion paradigm from
+limitations inherited from the underlying pretrained model or its optimization
+objective. Claims about reliability should therefore distinguish three
+questions: whether a model produces a correct first attempt, whether it can
+detect that an attempt is wrong or unsafe, and whether it can repair the
+problem without introducing new errors. Diffusion may offer its clearest
+structural advantage in the latter two stages, where its editable intermediate
+program states enable verifier-in-the-loop generation.
+
+Overall, the present evidence does not establish diffusion as intrinsically more
+reliable or secure than autoregressive code generation. Vanilla diffusion models
+can inherit the same reliability and security weaknesses as their underlying
+code models, while direct cross-paradigm evidence remains limited. The more
+distinctive opportunity is architectural: iterative full-program refinement
+creates intervention points at which external verification can identify and
+localize errors before the final program is committed. Future evaluations should
+therefore report functional correctness, robustness under feedback, joint
+functionality--security success, repair success, edit locality, and the
+additional computational cost of verification together rather than treating
+security or correctness as isolated metrics.
 \subsection{Synthesis: Revisability versus Validity}
 \assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
 Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
