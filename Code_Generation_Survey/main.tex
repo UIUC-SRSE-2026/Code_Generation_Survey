@@ -390,8 +390,69 @@ Require reporting of:
 \end{itemize}
 
 \subsection{Fairness of Diffusion--Autoregressive Comparisons}
+\label{sec:fairness}
+
 \assignment{Tanishka Randive}{Shema Boris Benimana, Rahul Bharti, Anika Islam}
-Analyze matching of model scale, training data, context length, decoding budget, sampling temperature, benchmark versions, and post-training.
+
+Comparisons between diffusion and autoregressive (AR) code models are often presented as comparisons between generation paradigms, but differences in experimental conditions can confound that interpretation. A reported advantage may instead reflect differences in model scale, training data, context length, decoding computation, sampling configuration, benchmark versions, or post-training. Consequently, a comparison should be treated as evidence about the generation paradigm only when these factors are matched or their effects are explicitly isolated.
+
+Table~\ref{tab:fairness_matrix} summarizes the main comparability dimensions used in this survey. The goal is not to require perfectly identical systems, which is often impossible, but to distinguish direct comparisons from results that are only partially comparable.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Evidence matrix for assessing fairness in diffusion--autoregressive comparisons. A result is most informative when the relevant condition is matched or controlled; otherwise, conclusions should be treated as partial or non-comparable.}
+\label{tab:fairness_matrix}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabular}{p{0.20\textwidth} p{0.37\textwidth} p{0.32\textwidth}}
+\toprule
+
+\textbf{Comparison axis} &
+\textbf{What should be matched or reported} &
+\textbf{Risk if unmatched} \\
+
+\midrule
+
+Model scale &
+Parameter count, active parameters, architecture capacity, and, where relevant, mixture-of-experts activation &
+A larger or more capable model may outperform a smaller one regardless of whether it uses diffusion or autoregressive decoding. \\
+
+Training data &
+Dataset composition, code quality, token count, language coverage, deduplication, and contamination controls &
+Performance differences may reflect stronger or cleaner pretraining data rather than the generation paradigm. \\
+
+Context length &
+Maximum context window and the effective prompt or repository context used during evaluation &
+One model may receive substantially more information about the programming task than the other. \\
+
+Decoding budget &
+Number of AR decoding steps or generated tokens versus diffusion denoising steps, network evaluations, stopping rules, and wall-clock budget &
+A diffusion model given substantially more iterative computation cannot be directly compared with an AR model under a smaller inference budget. \\
+
+Sampling configuration &
+Temperature, top-$p$, top-$k$, number of samples, candidate selection, and random seeds &
+Sampling can change both output quality and generation behavior, particularly for diffusion models with flexible generation order. \\
+
+Benchmark version &
+Exact benchmark release, task subset, prompts, hidden tests, evaluation harness, and metric implementation &
+Results from different benchmark versions or evaluation pipelines may not measure the same underlying capability. \\
+
+Post-training &
+Instruction tuning, reinforcement learning, preference optimization, verifier-guided training, or other post-training procedures &
+A gain attributed to diffusion or AR may instead result from additional alignment or optimization applied to only one system. \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The strongest evidence therefore comes from controlled evaluations in which competing systems are tested under shared prompts, benchmarks, decoding budgets, and evaluation infrastructure. Model-specific ablations are also valuable when they isolate a design decision while holding the underlying backbone fixed. For example, results comparing constrained and unconstrained decoding within the same diffusion backbone can support claims about the added decoding mechanism, but they do not by themselves establish that diffusion is superior to autoregression as a general paradigm. Similarly, improvements from diffusion-specific post-training or adaptive decoding demonstrate the value of those design choices while leaving the broader paradigm comparison conditional on the AR baseline and evaluation protocol.
+
+Efficiency claims require particularly careful interpretation. Diffusion models can update multiple positions during a denoising step, creating the possibility of parallel generation, but realized latency and throughput also depend on the number of denoising steps, sequence length, batch size, hardware, numerical precision, caching strategy, and implementation. Reports of very high diffusion throughput therefore demonstrate that substantial speedups are possible, but should not automatically be interpreted as controlled evidence that diffusion is universally faster than AR generation when training conditions and serving configurations are undisclosed \citep{Khanna2025Mercury}. Conversely, system-level evaluations may show stronger realized throughput for AR models under particular deployment settings without implying that parallel diffusion is inherently inefficient; rather, such results identify conditions under which theoretical parallelism does not translate directly into practical speed.
+
+The same caution applies to quality comparisons. A diffusion model may appear competitive with a much larger AR model, but the comparison is only informative if differences in training data, context, post-training, and evaluation configuration are sufficiently documented. Likewise, an improvement following reinforcement learning or adaptive sampling should first be attributed to the changed training or decoding procedure rather than automatically to diffusion itself. This distinction is important because recent code-diffusion systems increasingly combine diffusion with adaptive generation order, reinforcement learning, constraints, and verifier feedback, making the boundary between a pure paradigm comparison and a comparison of complete systems increasingly difficult to isolate.
+
+Overall, the available evidence supports a conditional conclusion rather than a universal ranking. Diffusion models have credible advantages in settings that benefit from iterative revision, non-causal context, editing, or flexible allocation of generation computation, while autoregressive models remain strong baselines for conventional left-to-right generation and established deployment pipelines. Claims that one paradigm is categorically better in quality or efficiency should therefore be treated cautiously unless the comparison controls the seven dimensions above.
 
 \subsection{Benchmark Contamination and Reproducibility}
 \assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Naol Taye Dibaba}
