@@ -541,10 +541,184 @@ Can generation trajectories reveal planning, uncertainty, or causal structure, a
 Call for versioned benchmarks, contamination audits, full decoding configurations, and reproducible latency measurements.
 
 \section{Broader Impact and Ethical Considerations}
-\assignment{Tanishka Randive}{Laiba Atique, Muhammad Hassan, Pierre Francis}
-\label{sec:broader_impact}
-Discuss dual-use code generation, vulnerability creation, automation bias, environmental cost, licensing and attribution, dataset governance, and unequal access to compute. Explain how iterative and verifier-guided generation may both mitigate and introduce risks.
 
+\assignment{Tanishka Randive}{Laiba Atique, Muhammad Hassan, Pierre Francis}
+
+\label{sec:broader_impact}
+
+The broader impacts of diffusion-based code generation arise not only from the
+capabilities of code models themselves, but also from the way these systems are
+trained, released, deployed, and integrated with verification tools. Diffusion
+changes several aspects of the generation process, including iterative revision,
+whole-sequence reasoning, flexible generation order, and potentially parallel
+generation. These properties can support safer development workflows, but they
+can also lower the cost of generating and revising harmful code. The relevant
+question is therefore not whether diffusion is inherently beneficial or harmful,
+but which risks are amplified or mitigated by particular system designs.
+
+\subsection*{Dual-Use Risk and Vulnerability Creation}
+
+Code generation is inherently dual-use. The same capabilities that support
+software development, debugging, repair, and security analysis can also reduce
+the effort required to generate malicious functionality or search for vulnerable
+implementations. Diffusion-based generation does not fundamentally create a new
+class of offensive capability; however, its iterative nature may make repeated
+revision and exploration particularly convenient. A model can repeatedly modify a
+candidate program, incorporate feedback, and search for outputs that satisfy a
+desired objective. When combined with high-throughput generation, this can reduce
+the cost of producing many candidate implementations.
+
+A second risk does not require deliberate misuse. Generated code may enter
+production with subtle security vulnerabilities, incorrect assumptions, or
+unreliable dependencies. As discussed in
+Section~\ref{sec:reliability_security}, functional correctness and security
+should be evaluated jointly: a program that passes a limited set of tests may
+still contain exploitable behavior, while a non-functional program may appear
+secure under a narrow vulnerability metric. Consequently, claims that diffusion
+is safer than autoregressive generation require direct evidence from joint
+functionality--security evaluations rather than inference from generation style
+alone.
+
+Iterative and verifier-guided generation can provide an important mitigation.
+Because diffusion repeatedly revises a globally visible program state,
+constraints from compilers, tests, static analysis, type systems, or other
+verifiers can potentially be incorporated during generation rather than only
+after a complete program is produced. Such mechanisms may reduce particular
+classes of syntactic, semantic, or security failures. However, these safeguards
+remain deployment choices rather than inherent guarantees. Their effectiveness
+depends on the quality and coverage of the verifier, and constraints that are
+not included in the generation loop remain potential sources of failure.
+
+\subsection*{Automation Bias and Human Oversight}
+
+A separate concern is over-reliance on generated code. Automation bias occurs
+when users place excessive trust in automated recommendations and reduce
+independent checking, potentially accepting incorrect or unsafe outputs despite
+available evidence to the contrary \citep{Parasuraman1997,Skitka1999,
+Parasuraman2010}. This concern is particularly relevant to code generation
+because generated programs can appear syntactically plausible, compile
+successfully, and pass limited tests while still containing security or
+semantic errors.
+
+Evidence from studies of AI-assisted programming suggests that developers may
+not always calibrate their confidence to the reliability of generated output.
+For example, studies have found that access to AI code assistants can affect both
+security outcomes and users' confidence in those outcomes
+\citep{Perry2023InsecureCode}. The precise magnitude of this effect depends on
+the task, developer expertise, and evaluation setting, but the broader lesson is
+that improved generation fluency should not be interpreted as a substitute for
+review.
+
+Diffusion models may create both opportunities and risks in this regard.
+Intermediate denoising states and iterative refinement can make generation more
+inspectable and may allow developers to intervene during revision. Verifier
+feedback can also provide explicit evidence about program properties rather than
+asking users to trust the model alone. Conversely, increasingly polished and
+self-correcting systems may create stronger impressions of reliability and make
+users less likely to independently inspect the final output. Human-facing
+interfaces should therefore expose uncertainty, verification results, and the
+scope of the checks performed rather than presenting iterative refinement as
+proof of correctness.
+
+\subsection*{Environmental Cost and Resource Access}
+
+Diffusion-based generation is often motivated partly by the possibility of
+parallel updates and reduced inference latency. However, theoretical parallelism
+does not by itself determine environmental impact. The total computational cost
+depends on training, the number of denoising steps, sequence length, hardware,
+batching, numerical precision, serving configuration, and the additional cost of
+verification or reranking.
+
+In some settings, diffusion may reduce the number of sequential generation
+operations required for long outputs. In others, repeated denoising passes and
+auxiliary verification models can increase total computation. Consequently,
+claims about environmental benefits should be supported by end-to-end energy and
+resource measurements rather than throughput alone. The current literature
+contains substantially more reporting on latency and tokens per second than on
+energy consumption, making it difficult to establish whether diffusion-based
+code generation consistently reduces environmental cost.
+
+Access to compute also has a distributional dimension. Adapting an existing
+autoregressive checkpoint can lower the marginal cost of developing a diffusion
+model and may enable smaller research groups to experiment with the paradigm.
+At the same time, the underlying base models, large-scale training corpora, and
+hardware required to reproduce high-throughput systems may remain concentrated
+among well-resourced organizations. Similarly, sophisticated verifier-guided
+generation requires engineering infrastructure such as static-analysis tools,
+execution environments, and evaluation pipelines. Thus, lower marginal training
+cost does not necessarily imply equal access to safe and reproducible deployment.
+
+\subsection*{Licensing, Attribution, and Dataset Governance}
+
+Code models inherit substantial governance challenges from the datasets and
+models on which they are built. Training corpora may contain code under different
+licenses, repository histories, documentation, generated files, and duplicated
+content. The legal and ethical implications of training on such material remain
+active areas of debate. Diffusion-based code generation does not remove these
+issues simply because the generation process differs from autoregression.
+
+The problem can become more complex when a diffusion model is initialized from
+an existing autoregressive checkpoint. In that setting, the final system inherits
+not only architectural and representational properties from the base model but
+also important aspects of its data provenance and governance history. A
+conversion or adaptation pipeline should therefore document the lineage of the
+base checkpoint, the known properties of its training data, the additional data
+used during adaptation, and any deduplication or contamination controls.
+
+Attribution remains another unresolved issue. Generated code may resemble
+training examples or reproduce fragments of widely distributed code, yet users
+often have limited ability to trace an output to possible sources. Iterative
+generation and verifier-guided modification can further complicate provenance
+because the final program may reflect contributions from the generative model,
+external tools, constraints, and post-processing components. Future systems
+should therefore improve documentation of data provenance and support practical
+mechanisms for attribution, similarity analysis, and investigation of potential
+memorization.
+
+Dataset governance should also extend beyond the initial training corpus.
+Researchers should report data sources, filtering procedures, deduplication,
+language coverage, contamination controls, and known limitations. Commercial
+systems with unavailable training data or model weights present an additional
+challenge because independent researchers may be unable to audit potential
+license, memorization, or contamination risks.
+
+\subsection*{Iterative and Verifier-Guided Generation: Mitigation and New Risks}
+
+The central ethical question specific to diffusion-based code generation is
+whether iterative generation and verification improve safety enough to outweigh
+the additional risks introduced by more flexible generation. Current evidence
+does not support a single net conclusion. Instead, the effects operate at
+different points in the development pipeline.
+
+On the positive side, iterative denoising creates repeated opportunities to
+incorporate compiler feedback, tests, static analysis, type checking, and other
+constraints. This can reduce errors that are detectable by available verifiers
+and can make repair more integrated with generation. On the negative side, the
+same iterative process can support repeated search over candidate programs, and
+verification systems themselves become trusted components whose limitations or
+compromise may affect the final output. A program that satisfies the available
+constraints should therefore not automatically be treated as globally correct,
+secure, or ethically acceptable.
+
+Verifier-guided generation also raises questions of responsibility and
+provenance. When model outputs are repeatedly modified by external constraints
+or analysis tools, responsibility for the final program becomes distributed
+across the model, the verification infrastructure, and the deployment workflow.
+Future research should examine not only whether verifiers improve benchmark
+performance, but also how reliable they are under adversarial conditions, which
+risks they fail to detect, and how their use should be communicated to developers.
+
+Overall, diffusion-based code generation should be evaluated as part of a larger
+socio-technical system rather than as an isolated decoding paradigm. Its
+iterative and editable generation process can support stronger verification,
+repair, and human intervention, but these benefits are conditional on the
+availability and quality of the surrounding infrastructure. The same properties
+that make generation more flexible can also lower the cost of repeated search
+and misuse, while inherited training data and model lineage create unresolved
+questions about provenance and governance. Responsible progress therefore
+requires transparent reporting of data and compute, meaningful security and
+human-centered evaluation, auditable deployment practices, and clear
+communication about what verification mechanisms actually guarantee.
 \section{Conclusion}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Shema Boris Benimana, Amirkia Rafiei Oskooei}
 \label{sec:conclusion}
