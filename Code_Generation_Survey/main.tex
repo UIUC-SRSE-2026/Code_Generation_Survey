@@ -103,15 +103,55 @@ Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
 \label{sec:methodology}
 
 \subsection{Research Questions}
+\label{sec:research_questions}
+
 \assignment{Tanishka Randive}{Devansh Upadhyay, Muhammad Hassan}
-The review is guided by the following questions:
+
+This survey is guided by five research questions that structure the review from
+the underlying mechanisms of discrete diffusion models to their practical
+capabilities, competitiveness, and the reliability of the available evidence.
+
 \begin{enumerate}[leftmargin=*]
-    \item How are discrete diffusion processes adapted to source code?
-    \item Which model and training choices distinguish code-specialized diffusion systems?
-    \item Do diffusion models offer practical advantages for infilling, editing, planning, or verification?
-    \item Under what conditions are diffusion models competitive with autoregressive code language models?
-    \item Which claims are supported by comparable evidence, and which remain uncertain?
+
+    \item \emph{How are discrete diffusion processes adapted to source code?}\\
+    This question establishes the mechanisms underlying diffusion-based code
+    generation and examines how diffusion processes are adapted to the
+    structural and semantic properties of programs.
+
+    \item \emph{Which model and training choices distinguish code-specialized
+    diffusion systems?}\\
+    This question examines the architectural, training, and design choices that
+    distinguish systems developed specifically for source-code generation from
+    general-purpose diffusion language models.
+
+    \item \emph{Do diffusion models offer practical advantages for infilling,
+    editing, planning, or verification?}\\
+    This question evaluates whether the proposed properties of diffusion models,
+    such as iterative refinement and flexible generation, translate into useful
+    capabilities for practical code-generation tasks.
+
+    \item \emph{Under what conditions are diffusion models competitive with
+    autoregressive code language models?}\\
+    This question compares diffusion and autoregressive approaches across
+    generation quality, efficiency, task requirements, and deployment
+    conditions, treating competitiveness as conditional rather than absolute.
+
+    \item \emph{Which claims are supported by comparable evidence, and which
+    remain uncertain?}\\
+    This question examines the reliability of reported conclusions by
+    considering whether comparisons control for factors such as model scale,
+    training data, context length, decoding budget, benchmark versions, and
+    post-training status.
+
 \end{enumerate}
+
+The questions progress from understanding the underlying mechanisms of
+diffusion-based code generation, to examining the design of code-specialized
+systems, evaluating their practical capabilities, assessing their
+competitiveness against autoregressive models, and finally determining how
+confidently the available evidence supports these conclusions. Together, they
+provide the structure for the remainder of the survey and guide the search,
+selection, and evaluation of the literature.
 
 \subsection{Search Strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
