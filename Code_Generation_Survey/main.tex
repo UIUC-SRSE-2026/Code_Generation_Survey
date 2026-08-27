@@ -421,6 +421,20 @@ the sequence evolves, rather than incrementally extended and checked once
 per new token. Whether the benefit of global revision outweighs this
 repeated-validation cost is not yet established by the current evidence.
 
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.75\textwidth]{diagram.png}
+    \caption{Comparison of constraint integration in autoregressive and diffusion-based
+    code generation. Autoregressive generation performs sequential prefix-level
+    constraint checking, whereas diffusion generation repeatedly checks and
+    refines evolving partial states. The verification layers range from syntax
+    and grammar to structural, type, static-analysis, execution, testing, and
+    formal verification. The comparison emphasizes when and how constraints
+    are integrated rather than claiming a general validity advantage for either
+    generation paradigm.}
+    \label{fig:revisability-validity}
+\end{figure*}
+
 The training-based methods tell a less clean story.
 \citet{ouyang2026beyondexecution} find that static-analysis rewards do help,
 but how much depends heavily on the task --- execution-free signals work well
