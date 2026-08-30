@@ -3532,7 +3532,22 @@ What is supported by the evidence assembled across this section is that the choi
 
 \subsection{Structure-Preserving Corruption and Denoising}
 \assignment{Rahul Bharti}{Biruk Abza, Shema Boris Benimana}
-How can forward processes preserve program syntax, scope, types, and semantics while remaining learnable?
+Discrete diffusion models construct intermediate states through token level masking,
+for code, such corruption can remove syntactic and program dependencies, that could have provided useful information for reconstruction.
+
+Existing work explore several ways to address this, but they operate at different stages.
+Structure can be incorporated into the forward process, the reverse process, or both.
+
+Outside of diffusion,AST-T5 explores AST aware segmentation and subtree corruption during pretraining,
+it masks AST-derived subtrees rather than arbitrary spans.\cite{GongETAL2024ASTT5}
+
+Stable-Diffcoder shows that the choice of corruption patterns affects the informativeness and learnability of denoising contexts \cite{FanETAL2026StableDiffCoder}.
+Another work, AnCoder uses AST-derived anchors to expose structurally important tokens earlier in reverse process, providing a hierarchical scaffold for subsequent generation \cite{XueETAL2026AnCoder}.
+
+These approaches expose a fundamental trade off. Making the forward process more structure-aware can encode structural bias into training distribution. but excessive constraints may restrict distribution of corrupted contexts that may limit range of conditional reconstruction problems it can handle during denoising.
+conversely, relying on reverse process to introduce structure preserves a general forward process but places burden on reverse process to infer structural dependencies.
+
+How forward processes can preserve richer program invariants such as scope, types, and semantics while remaining learnable remains an open problem.
 
 \subsection{Dynamic and Unbounded Program Length}
 \label{subsec:dynamic-unbounded-length}
