@@ -389,6 +389,7 @@ and summarize its strengths and limitations for code generation.
 
 \subsection{Discrete Diffusion over Token Sequences}
 \label{subsec:background-diffusion}
+\label{subsec:discrete-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
@@ -1103,9 +1104,66 @@ Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
 \subsection{The Fixed-Canvas Limitation}
+\label{subsec:fixed-canvas}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
-Explain why fixed sequence length is problematic for realistic code generation.
 
+Fixed sequence length is problematic for realistic code generation because the
+required amount of code is rarely known in advance.  An undersized canvas can
+truncate necessary code, whereas an oversized canvas can generate unnecessary
+content and waste computation.  Moreover, the model cannot insert or delete
+positions when its initial length is wrong.  In the notation of
+Section~\ref{subsec:discrete-diffusion}, a conventional trajectory
+$\vx_T,\ldots,\vx_0$ changes token values while preserving $L$ positions.
+Initializing $\vx_T$ with $L$ masks therefore commits space before content
+\citep{NieETAL2025LLaDA,ZhangETAL2025FlexibleInfilling,KimETAL2026FlexMDM}.  Canvas length is distinct
+from the context window and from visible output after end-of-sequence (EOS) or
+padding is removed.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fixed_canvas_figure.png}
+    \caption{The fixed-canvas limitation in masked-diffusion code infilling.
+    (a) Reverse denoising changes token identities within a canvas fixed at
+    $\vx_T$: an undersized canvas truncates required code, whereas an oversized
+    canvas can induce unnecessary, behavior-changing content.  (b) DreamOn's
+    Dream-Coder-7B sweep on HumanEval-Infilling shows single-line pass@1 peaking
+    at $L=16$ and declining thereafter; multi-line pass@1 continues to rise but
+    remains below its reference-length oracle.  Enlarging the canvas is
+    therefore not a sufficient remedy \citep{WuETAL2026DreamOn}.}
+    \label{fig:fixed-canvas}
+\end{figure}
+
+The advance choice is especially brittle because a code hole may require an
+expression, a control-flow block, or a helper definition, and valid solutions
+need not share a token count.  Figure~\ref{fig:fixed-canvas}(a) shows the two
+failure directions; in prefix--suffix infilling, either can break the connection
+to the suffix.  Fixed $L$ thus couples semantic synthesis with advance space
+allocation.
+
+Figure~\ref{fig:fixed-canvas}(b) supplies the most direct controlled code
+evidence: DreamOn holds Dream-Coder-7B fixed and varies only the initial canvas.
+Evaluation used the official Python scripts, temperature $0.2$, and top-$p$
+$0.9$ \citep{WuETAL2026DreamOn}.  This design avoids cross-model confounds, but the
+paper does not report the benchmark revision, contamination analysis,
+repeated-run uncertainty, or an isolated denoising budget.  Its oracle also uses
+the reference completion's length, not the length of every functionally correct
+solution.
+
+EOS trimming supplies a boundary condition: LLaDA-8B Base reports relatively
+stable mixed-suite scores across canvases of $256$, $512$, and $1024$
+\citep{NieETAL2025LLaDA}.  This evidence is only \emph{partially comparable} because
+it studies prefix-conditioned responses and does not isolate code.  A safely
+oversized canvas with well-learned EOS need not reduce visible quality, but EOS
+cannot exceed $L$, and denoising still processes allocated positions before
+trimming.  Oversizing therefore exchanges truncation risk for memory and compute.
+
+Canvas choice is therefore brittle when code length must be discovered during
+generation.  Evidence is strongest for short-span Python infilling;
+multilingual and repository-scale effects remain unresolved and do not establish
+that diffusion is intrinsically worse than autoregression.  The next subsection
+compares mechanisms that relocate or relax this commitment.
+
+\FloatBarrier
 \subsection{Length Prediction and Dynamic Length Control}
 \label{subsec:dynamic-length}
 \assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
