@@ -13,12 +13,12 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{array}
+\usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
 \usepackage{placeins}
-\usepackage{float}
 \usepackage{hyperref}
 
 \title{Discrete Diffusion Models for Code Generation:\\
@@ -172,6 +172,7 @@ Present the standard left-to-right factorization
 and summarize its strengths and limitations for code generation.
 
 \subsection{Discrete Diffusion over Token Sequences}
+\label{subsec:background-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
@@ -825,6 +826,7 @@ Identify design choices that are genuinely code-specific rather than inherited f
 Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
 
 \subsection{Iterative Editing and Code Repair}
+\label{subsec:infilling-editing}
 \assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
@@ -1406,6 +1408,7 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 \label{sec:verification}
 
 \subsection{Levels of Constraint}
+\label{subsec:verification-levels} 
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 Introduce a hierarchy:
 \begin{enumerate}[leftmargin=*]
@@ -1431,7 +1434,149 @@ Discuss integration of symbol tables, type checkers, linters, abstract interpret
 \subsection{Compiler-, Execution-, and Test-Guided Generation}
 \label{subsec:verification-execution}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
-Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
+
+Compiler, execution, and test feedback provide observations rather than interchangeable
+guarantees of correctness. Compilation establishes a toolchain-dependent build property,
+execution reveals behaviour on selected inputs, and a finite test suite covers only its
+tested cases. Compiler messages may localise an error, whereas a failed test may expose a
+semantic defect without identifying the responsible tokens. The key design question is
+where verification enters generation, what it returns, and how much of the candidate
+remains revisable.
+
+Verification is primarily a conditioning and sampling mechanism on the survey taxonomy,
+not a corruption process or denoising target. Table~\ref{tab:verifier-entry} organises
+methods by their \emph{locus of intervention}, independently of the constraint hierarchy in
+Section~\ref{subsec:verification-levels}. Grammar and static-analysis mechanisms are treated
+in Sections~\ref{subsec:verification-grammar} and~\ref{subsec:verification-static}; they
+appear here only within execution, repair, or reward loops. Because models, verifier
+budgets, visible tests, and benchmarks differ, reported gains are treated only as
+within-study evidence.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Loci at which compiler, execution, and test feedback can affect generation. The
+rows describe control mechanisms, not a ranking of verifier strength. Results across the
+representative studies are not directly comparable.}
+\label{tab:verifier-entry}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}
+                    >{\raggedright\arraybackslash}p{0.22\linewidth}
+                    >{\raggedright\arraybackslash}p{0.27\linewidth}
+                    >{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+Intervention & Evaluated object & Resulting control action & Representative work \\
+\midrule
+Selection or reranking & Complete candidates and their outputs & Discard, cluster, or reorder candidates & AlphaCode, CodeT, LEVER, Agentic Verifier \\
+Rollout-guided search & Executable completions of a partial decision & Allocate search to promising branches & PG-TD \\
+Feedback-conditioned repair & Complete program plus diagnostics & Revise a whole program or a local patch & Self-Debugging, RustAssistant, ChatRepair, CoCoGen, AlphaCodium \\
+Training-time reward & Complete sampled program & Update the generation policy & CodeRL, PPOCoder, RLTF, StepCoder \\
+Denoising-time correction & Decoded clean-state proposal or partial program analysis & Modify, remask, or reopen selected positions & CDD, CDC \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Selection and reranking.}
+Completed-candidate methods preserve the decoder and alter only selection. AlphaCode uses
+public tests and behavioural clustering \citep{LiETAL2022AlphaCode}; CodeT ranks programs
+through execution agreement with generated tests \citep{ChenETAL2023CodeT}; and LEVER
+learns a verifier over the problem, candidate, and execution result
+\citep{NiETAL2023LEVER}. The Agentic Verifier preprint instead generates inputs conditioned
+on candidate pairs to expose behavioural disagreement
+\citep{MaETAL2026AgenticVerifier}. These methods can select either autoregressive or
+diffusion samples, but their cost depends on candidate, test, execution, and model-call
+budgets. Generated tests may share program errors, learned verifiers may be miscalibrated,
+and disagreement does not determine which candidate is correct.
+
+Test adequacy is therefore a primary confounder. On Python HumanEval, EvalPlus expands the
+test suites by approximately $80\times$ and reports pass@$k$ reductions from $19.3\%$ to
+$28.9\%$ and ranking changes across the evaluated systems
+\citep{LiuETAL2023EvalPlus}. Tests exposed during generation should be separated from
+hidden or independently augmented evaluation tests; otherwise, improvement may measure
+adaptation to the guidance oracle rather than generalisation.
+
+\paragraph{Feedback-conditioned regeneration.}
+Repair methods differ in diagnostic structure. Self-Debugging conditions revision on
+execution results or generated explanations \citep{ChenETAL2024SelfDebug}; RustAssistant
+uses localised compiler diagnostics and structured edits
+\citep{DeligiannisETAL2023RustAssistant}; and CoCoGen converts compiler errors into
+repository queries \citep{BiETAL2024CoCoGen}. These mechanisms can reduce the edit surface
+or supply context, but compilation remains an intermediate criterion rather than evidence
+of functional correctness.
+
+Test-centred systems preserve failures across dialogue, generate tests, or target tests to
+the candidate. ChatRepair separates test-suite-plausible from manually assessed correct
+patches \citep{XiaZhang2023ChatRepair}; AlphaCodium combines generation, reflection, tests,
+and repair \citep{RidnikETAL2024AlphaCodium}; and the FixAudit preprint conditions an
+auditor on the candidate \citep{TangETAL2026FixAudit}. Such bundles do not attribute gains
+among testing, sampling, planning, and revision. InterCode likewise shows task-dependent
+effects from different policies over the same execution interface
+\citep{YangETAL2023InterCode}.
+
+Controlled evidence does not support a general benefit from iteration. Under matched
+budgets, independent resampling can outperform weak-feedback repair
+\citep{OlaussonETAL2024SelfRepair}, while FeedbackEval finds that outcomes depend on the
+feedback source and often plateau after few rounds \citep{DaiETAL2025FeedbackEval}.
+Feedback quality, edit policy, and budget must therefore be separated from iteration count.
+
+\paragraph{Search over generation prefixes.}
+PG-TD values autoregressive prefixes by sampling complete continuations, executing them on
+public tests, and propagating the results through a search tree
+\citep{ZhangETAL2023PGTD}. Its advantage narrows under larger budgets in parts of the
+evaluation, so comparisons require equal model-call and execution budgets. The principle
+can transfer to diffusion, but the state cannot: masked states may resolve non-contiguous
+positions and revisit choices. Diffusion search must define branches over mask schedules,
+clean-state proposals, or editable regions, for which direct test-guided evidence remains
+limited.
+
+\paragraph{Verifier-derived training rewards.}
+Compiler and test outcomes can update the model rather than only its current sample.
+CodeRL trains a functional critic \citep{LeETAL2022CodeRL}; PPOCoder combines execution,
+structural similarity, and a KL penalty \citep{ShojaeeETAL2023PPOCoder}; RLTF uses coarse
+and localised test feedback \citep{LiuETAL2023RLTF}; and StepCoder adds a completion
+curriculum and coverage masking \citep{DouETAL2024StepCoder}. All address credit assignment
+from program-level outcomes to token decisions, but their scores are not comparable across
+models, data, feedback, and optimisers. Section~\ref{subsec:planning-rl} discusses the
+optimisation algorithms.
+
+Test-pass fraction is denser than binary all-tests correctness, but it remains a terminal
+outcome. Ties provide no relative signal, and partial success need not be monotonic with
+complete correctness. Controlled GRPO and RLOO experiments find no reliable advantage over
+binary reward because partial samples can induce conflicting gradients
+\citep{LiETAL2026PassRate}. Conversely, the Beyond Execution preprint finds that static
+checking performs best among the execution-free rewards in its diffusion configuration,
+with the preferred reward changing by task difficulty
+\citep{OuyangETAL2026StaticRewards}. Density, calibration, and credit assignment are
+therefore separate properties.
+
+\paragraph{In-sampling correction.}
+Masked-diffusion states are generally not executable, but the denoiser predicts a clean-state
+distribution at each reverse step. Constrained Discrete Diffusion (CDD) provides a
+peer-reviewed mechanism for correcting this proposal toward differentiable sequence-level
+constraints \citep{CardeiETAL2025CDD}. Its text and molecular experiments establish a
+sampling mechanism, not evidence of program correctness.
+
+CDC evaluates a decoded clean-state proposal, localises an implicated region, and modifies
+or remasks positions before reverse diffusion continues \citep{ShaoETAL2026CDC}. Its
+functional operator uses a learned execution surrogate rather than executing a masked
+program. With temperature and seed zero, 256 reverse steps, and a 512-token limit, the 2026
+preprint reports the open Dream-Coder 7B backbone increasing pass@1 from $34.1\%$ to $65.2\%$ on 164
+HumanEval-X C++ tasks and from $27.7\%$ to $59.2\%$ on 397 MBPP-C++ tasks. These
+within-paper results concern one backbone and deterministic seed, and are not comparable to
+the methods above. In addition, ``training-free'' applies to the frozen diffusion model,
+not the separately trained surrogate.
+
+CDC shows that verifier-derived information can modify a diffusion trajectory before
+completion. It does not show that exact execution can be queried densely on masked states or
+that intervention is cheaper than equal-compute sampling and repair. Learned critics,
+sparse checkpoints, and final exact tests remain untested under a common cost protocol.
+
+\paragraph{Takeaway.}
+Compiler, execution, and tests support distinct interventions with different costs and
+failure modes. Most evidence concerns completed autoregressive programs; diffusion-specific
+functional guidance relies on recent preprints and learned proxies for non-runnable states.
+Claims of improvement require hidden tests and equal model, verifier, and execution budgets;
+common protocols and verifier-integrated training remain open as discussed in
+Section~\ref{subsec:open-verifier-training}.
 
 \subsection{Formal and Neuro-Symbolic Verification}
 \label{subsec:verification-formal}
@@ -1444,6 +1589,7 @@ Discuss constrained generation from specifications, proof obligations, symbolic 
 Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
 
 \subsection{Synthesis: Revisability versus Validity}
+\label{subsec:verification-synthesis}
 \assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
 Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
 
@@ -1609,6 +1755,7 @@ Synthesize evidence related to:
 Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
 
 \subsection{Core Trade-Offs}
+\label{subsec:tradeoffs}
 \assignment{Jisan Ahmed}{Rahul Bharti, Pierre Francis, Sachi Rao}
 Analyze:
 \begin{itemize}[leftmargin=*]
