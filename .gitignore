@@ -1,0 +1,20 @@
+# LaTeX build output
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# Compiled PDF: rebuild from main.tex rather than committing it. Tracking it made
+# every section branch collide on a binary file. main-accepted.pdf stays tracked
+# on purpose as the reference camera-ready copy.
+Code_Generation_Survey/main.pdf
