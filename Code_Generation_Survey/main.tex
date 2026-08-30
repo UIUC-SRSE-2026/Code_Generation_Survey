@@ -211,87 +211,93 @@ Present a timeline from general discrete diffusion language models to code-speci
 \subsection{Masked and Absorbing-State Diffusion}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Xiangyu Peng}
 
-Discrete diffusion over token sequences (Section~\ref{sec:background}) is defined
-by a forward corruption process, and the choice of that process is a free design
-decision. \citet{austin2021d3pm} formalize it as a per-token transition matrix
-$Q_t$ and instantiate several variants, of which two are relevant here: a
-\emph{uniform} process, which transitions to any vocabulary item with equal
-probability and has a uniform stationary distribution, and an
-\emph{absorbing-state} process, in which each token either remains unchanged or
-transitions to a dedicated \texttt{[MASK]} state that it can never leave, giving
-a stationary distribution concentrated entirely on \texttt{[MASK]}. For the
-absorbing case $Q_t = (1-\beta_t)I + \beta_t \mathbf{1}m^{\top}$, where $m$ is
-the one-hot vector for \texttt{[MASK]} \citep{gong2025diffucoder}. Models built
-on this process are referred to interchangeably as absorbing-state or masked
-diffusion models; \citet{shi2024masked} treat the two names as synonymous, and we
-use \emph{masked diffusion} for the model class and \emph{absorbing-state
-corruption} for the forward process.
+Discrete diffusion over token sequences (Section~\ref{sec:background}) is
+specified by a forward corruption process, which \citet{austin2021d3pm} call an
+important design decision and formalize as a per-token transition matrix $Q_t$.
+Of the variants they instantiate, two are contrasted here. In the \emph{uniform}
+process, $Q_t = (1-\beta_t)I + (\beta_t/K)\,\mathbf{1}\mathbf{1}^{\top}$ for
+vocabulary size $K$: at each step a token is left unchanged with probability
+$1-\beta_t$ and otherwise resampled uniformly from the vocabulary, and the
+stationary distribution is uniform. In the \emph{absorbing-state} process,
+$Q_t = (1-\beta_t)I + \beta_t\,\mathbf{1}m^{\top}$ with $m$ the one-hot vector
+for a dedicated \texttt{[MASK]} state \citep{gong2025diffucoder}: a token is
+either unchanged or replaced by \texttt{[MASK]}, which it never leaves, so the
+sequence is fully masked in the limit. Models using the absorbing process are
+called absorbing-state or masked diffusion models, the two terms often used
+interchangeably---\citet{shi2024masked} write ``masked (or absorbing)
+diffusion''---and in this survey we use \emph{masked diffusion} for the model
+class and \emph{absorbing-state corruption} for the forward process.
 
-\paragraph{Evidence for the absorbing-state choice.}
-Three papers report controlled comparisons between the two processes.
-\citet{austin2021d3pm} evaluate both on LM1B with 12-layer models at a context
-length of 128, and report test perplexities at 128 inference steps of $139.2$ for
-uniform corruption and $80.1$ for absorbing-state corruption, against $43.6$ for
-an autoregressive transformer of the same size; they report the same ordering on
-character-level text8. \citet{lou2024sedd} compare an absorbing and a uniform
-variant of the same architecture at GPT-2 small and medium scale and report lower
-perplexity for the absorbing variant on all five zero-shot benchmarks evaluated
-at both sizes, for instance $50.92$ against $65.40$ on LAMBADA at the small
-scale. \citet{shi2024masked} and \citet{ou2025radd} likewise develop their
-frameworks for the absorbing case. These comparisons are consistent with one
-another, but all of them are conducted on natural language or images; we did not
-find a comparison of corruption processes on code, and Section~\ref{sec:open_problems}
-returns to this gap.
+\paragraph{Comparisons with uniform corruption.}
+Two of the papers examined here run a controlled comparison of the two
+processes. \citet{austin2021d3pm} train 12-layer models at context length 128 on
+One Billion Words (LM1B) and report test perplexity of $139.2$ for uniform and
+$80.1$ for absorbing-state corruption at 128 inference steps, against $43.6$ for
+an autoregressive transformer of the same size; the ordering holds at other step
+counts and on character-level text8 ($\le\!1.61$ versus $\le\!1.45$ bits per
+character). The reported comparison uses different loss configurations for the two processes rather than an identical training objective.
+ \citet{lou2024sedd} train an absorbing and a
+uniform variant of one architecture under the score-entropy objective at GPT-2
+small and medium scale, and report a lower zero-shot perplexity bound for the
+absorbing variant on all five datasets at both scales (for example $\le\!50.92$
+versus $\le\!65.40$ on LAMBADA at the small scale). \citet{shi2024masked} and
+\citet{ou2025radd} build on the absorbing process and cite these uniform numbers
+as baselines, but do not train uniform variants of their own. Both controlled
+comparisons are on natural-language perplexity; no comparison of corruption
+processes on code was identified among the papers examined for this survey, a
+gap Section~\ref{sec:open_problems} returns to.
 
 \paragraph{Relationship to masked language modeling.}
-The connection to masked language modeling is not merely an analogy, and
-\citet{austin2021d3pm} state it in three parts. First, they motivate the
-absorbing-state transition matrix by the success of BERT \citep{devlin2019bert}
-and conditional masked language models. Second, they show that a one-step
-diffusion process using a transition matrix combining uniform and absorbing
-components recovers the BERT denoising objective exactly. Third, they show that
-an absorbing-state model trained on the standard ELBO with the
-$x_0$-parameterization reduces to a reweighted masked language modeling
-objective. Later work sharpens the second direction: \citet{sahoo2024mdlm} derive
-a continuous-time bound that takes the form of a weighted average of masked
-language modeling losses, and \citet{shi2024masked} independently obtain the
-objective as a weighted integral of cross-entropy losses. What separates the two
-settings is therefore narrow but consequential. \citet{nie2025llada} identify it
-as the masking ratio: masked diffusion draws it randomly over $[0,1]$ whereas
-BERT fixes it, and only the former yields a bound on the negative log-likelihood;
-they note that the objective of \citet{chang2022maskgit} omits the corresponding
-$1/t$ weight and so lacks this link. \citet{ou2025radd} establish a further
-equivalence, showing that the training objective of absorbing discrete diffusion
-matches that of any-order autoregressive models, so that the diffusion likelihood
-bound can be read as an expected any-order autoregressive negative
-log-likelihood.
+\citet{austin2021d3pm} connect the absorbing process to masked language modeling
+in three steps: they motivate the absorbing transition matrix by BERT
+\citep{devlin2019bert} and conditional masked language models; they show that a
+one-step process with a mixed uniform-and-absorbing matrix and a fixed
+corruption rate (10\% of tokens masked, 5\% replaced uniformly) makes the
+variational bound equal to the BERT masked-language-modeling loss up to a
+constant; and they show that an absorbing-state model trained on the ELBO with
+the $x_0$-parameterization reduces to a reweighted generative masked-LM
+objective. \citet{sahoo2024mdlm} and \citet{shi2024masked} concurrently derive
+the continuous-time form of this objective as a weighted integral of
+masked-token cross-entropy losses and establish it as a variational bound on the
+log-likelihood. \citet{nie2025llada} use this to separate the diffusion
+objective from BERT: the bound holds when the masking level is sampled uniformly
+on $[0,1]$ and each level's loss carries a $1/t$ weight (their Eq.~3), whereas
+BERT fixes the masking ratio and the objective of \citet{chang2022maskgit} omits
+the $1/t$ weight, so neither is tied to a likelihood bound in the same way.
+\citet{ou2025radd} prove a further equivalence: the absorbing discrete diffusion
+training objective equals the any-order autoregressive objective---an expected
+negative log-likelihood over uniformly random generation orders---when the final
+total noise level tends to infinity, so the diffusion likelihood bound can be
+read as an expected any-order autoregressive negative log-likelihood.
 
 \paragraph{Adoption for code.}
-The code models surveyed in Section~\ref{sec:code_models} are built on this
-formulation rather than on alternative corruption processes.
-\citet{gong2025diffucoder} describe DiffuCoder in terms of the absorbing
-transition matrix above, and \citet{xie2025dreamcoder} state that Dream-Coder 7B
-uses absorbing-state diffusion trained with a weighted cross-entropy loss applied
-only at masked positions, which they describe as a tractable variational upper
-bound on the negative log-likelihood.
+Among the code diffusion models in this survey that specify their forward
+process, \citet{gong2025diffucoder} write DiffuCoder in terms of the absorbing
+transition matrix above and \citet{xie2025dreamcoder} state that Dream-Coder~7B
+uses absorbing-state diffusion; both train a mask predictor with a cross-entropy
+loss on masked positions, and Dream-Coder applies a time- and context-dependent
+weight to that loss during pretraining. Section~\ref{sec:code_models} treats
+code-specialized models in detail.
 
 \paragraph{Takeaway.}
-Absorbing-state corruption is the process on which the masked diffusion language
-models and the code diffusion models surveyed here are built, and the reported
-comparisons against uniform corruption favour it consistently, though those
-comparisons are confined to text and images. Its relationship to masked language
-modeling is now characterised precisely rather than by analogy: the training
-objective is a reweighted masked language modeling loss
-\citep{austin2021d3pm, sahoo2024mdlm, shi2024masked} and is equivalent to an
-any-order autoregressive objective \citep{ou2025radd}, with the randomized
-masking ratio the property that makes it a likelihood bound
-\citep{nie2025llada}. A likelihood gap to autoregressive models of matched size
-remains: on LM1B, \citet{sahoo2024mdlm} report a perplexity bound of $23.00$
-against $20.86$ for an autoregressive transformer trained on the same number of
-tokens. Whether the absorbing-state choice is also the right one for code, whose
-syntactic and referential structure the process does not model, is not settled by
-the evidence reviewed here; Section~\ref{sec:open_problems} treats
-structure-preserving corruption as an open problem.
+Absorbing-state corruption is the forward process used by the masked diffusion
+language models and the code diffusion models covered here. In the two
+controlled comparisons available---\citet{austin2021d3pm} and
+\citet{lou2024sedd}, both on natural-language perplexity---the absorbing process
+gives lower perplexity than uniform corruption; this is evidence from those
+experiments, not a general result, and no code comparison was found. The
+training objective is characterized precisely: a reweighted masked-LM loss
+\citep{austin2021d3pm, sahoo2024mdlm, shi2024masked} that is a variational bound
+on the negative log-likelihood under uniform masking-level sampling and $1/t$
+weighting \citep{nie2025llada}, and equal to an any-order autoregressive
+objective in the limit of infinite final noise \citep{ou2025radd}. A gap in the
+reported numbers to matched-size autoregressive models remains: on LM1B,
+\citet{sahoo2024mdlm} report a perplexity upper bound of $23.00$ for a masked
+diffusion model against an exact perplexity of $20.86$ for an autoregressive
+transformer of the same size, each trained on 327B tokens. Because the absorbing-state corruption operates independently 
+at the token level rather than explicitly encoding program syntax, scope, or types,
+whether a structure-sensitive corruption process would train better
+code models is an open question, examined in Section~\ref{sec:open_problems}.
 
 
 \subsection{Full-Sequence and Blockwise Diffusion}
