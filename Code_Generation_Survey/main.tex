@@ -233,7 +233,108 @@ Discuss variational objectives, denoising cross-entropy, score-based formulation
 
 \subsection{Initialization and Conversion from Autoregressive Models}
 \assignment{Anika Islam}{Asif Zubayer Palak, Naman Jha, Sumaiya Sinha}
-Compare training from scratch, warm-starting from masked models, and conversion from pretrained autoregressive checkpoints.
+
+Initialization determines how pretrained knowledge is transferred when moving from autoregressive (AR) language modeling to discrete diffusion. For code generation, this choice is particularly important because AR models learn under causal left-to-right conditioning, whereas diffusion models learn to reconstruct corrupted sequences using partially observed, potentially bidirectional context. The literature can therefore be organized into three strategies: training from scratch, warm-starting from masked or diffusion checkpoints, and converting pretrained AR checkpoints. These strategies trade off diffusion-objective compatibility, reuse of pretrained programming knowledge, and training cost.
+
+\paragraph{Training from scratch.}
+A diffusion model can be trained without inheriting parameters from an AR or masked-language-model checkpoint. Given a clean sequence
+$\mathbf{x}_0=(x_1,\ldots,x_n)$, a forward corruption process produces
+$\mathbf{x}_t$ according to $q_t(\mathbf{x}_t\mid\mathbf{x}_0)$, and the denoiser learns to recover the clean tokens. For an absorbing-mask process, a simplified denoising objective is
+\begin{equation}
+\mathcal{L}_{\mathrm{diff}}(\theta)
+=
+-\mathbb{E}_{\mathbf{x}_0,t,\mathbf{x}_t}
+\left[
+\sum_{i=1}^{n}
+\mathbf{1}[x_{t,i}=\mathrm{[MASK]}]
+\log p_{\theta}(x_{0,i}\mid\mathbf{x}_t)
+\right].
+\label{eq:diffusion_initialization}
+\end{equation}
+Unlike AR pretraining, this objective exposes the model to partially observed sequences and allows predictions to depend on both left and right context.
+
+LLaDA represents a large-scale example of this strategy, training an $8$B diffusion language model from scratch with a masking-based diffusion objective rather than converting an existing AR checkpoint \cite{NieETAL2025LLaDA}. CodeFusion similarly develops a diffusion model specifically for code generation rather than framing diffusion as a conversion of an existing AR code model \cite{SinghETAL2023CodeFusion}. The principal advantage of this strategy is objective consistency: the architecture and parameters are optimized for diffusion throughout training. Its main limitation is computational cost, since both general language knowledge and programming knowledge must be learned from the beginning.
+
+\paragraph{Warm-starting from masked or diffusion checkpoints.}
+A second strategy initializes the target model from a checkpoint that has already been trained with masked or diffusion-style prediction. This reduces the mismatch between initialization and the target denoising objective because the model has already learned to predict tokens under partially observed contexts. Warm-starting is particularly useful when adapting an existing diffusion model to a different corruption process, block structure, or domain.
+
+Block Diffusion illustrates the broader design space in which diffusion is combined with blockwise generation: the model performs diffusion within blocks while retaining autoregressive structure across blocks \cite{ArriolaETAL2025BlockDiffusion}. Such approaches highlight that a diffusion-compatible initialization can be advantageous when the target model changes the granularity of denoising rather than completely replacing the underlying representation. Nevertheless, warm-starting does not eliminate adaptation costs. Changes in the corruption schedule, block size, attention pattern, or generation order can still create a mismatch between the pretrained checkpoint and the target diffusion process.
+
+\paragraph{Conversion from pretrained autoregressive checkpoints.}
+The third strategy reuses a pretrained AR checkpoint and continues training it with a diffusion objective. An AR model is initially trained according to
+\begin{equation}
+p_{\theta_{\mathrm{AR}}}(\mathbf{x})
+=
+\prod_{i=1}^{n}
+p_{\theta_{\mathrm{AR}}}(x_i\mid x_{<i}),
+\label{eq:ar_factorization_initialization}
+\end{equation}
+and conversion initializes the diffusion parameters as
+\begin{equation}
+\theta_{\mathrm{diff}}^{(0)}
+=
+\theta_{\mathrm{AR}},
+\end{equation}
+after which the model is continually pretrained using $\mathcal{L}_{\mathrm{diff}}$. The main benefit is that lexical, semantic, and programming representations acquired during AR pretraining are retained rather than relearned from random initialization.
+
+DiffuLLaMA demonstrates the general feasibility of this strategy by adapting pretrained GPT-2 and LLaMA checkpoints into diffusion language models through continual pretraining. The authors report conversion of models ranging from $127$M to $7$B parameters using less than $200$B additional training tokens \cite{GongETAL2025DiffuLLaMA}. This approach therefore provides a practical alternative to training large diffusion models entirely from scratch.
+
+The same principle is relevant to code-specialized diffusion models. Stable-DiffCoder explicitly starts from a pre-annealing AR Seed-Coder checkpoint and performs block-diffusion continual pretraining while retaining the Seed-Coder architecture and data pipeline \cite{FanETAL2026StableDiffCoder}. The model uses a block size of $4$ and a tailored warmup and block-wise clipped noise schedule to stabilize the transition from AR training to diffusion training \cite{FanETAL2026StableDiffCoder}. Importantly, the controlled setup keeps the architecture and data pipeline aligned with the AR baseline, making the resulting comparison more informative about the effect of diffusion-based training itself \cite{FanETAL2026StableDiffCoder}.
+
+The principal difficulty of AR conversion is the mismatch between the conditioning structures of the two objectives. An AR model learns
+$p(x_i\mid x_{<i})$, whereas diffusion training requires prediction from a corrupted sequence whose visible context may occur on either side of the target position. Consequently, parameter reuse alone does not guarantee an effective diffusion model. Stable-DiffCoder addresses this transition through a warmup procedure that gradually increases mask-pattern difficulty and a block-wise noise schedule designed to provide non-trivial supervision within each diffusion block \cite{FanETAL2026StableDiffCoder}. This suggests that the conversion procedure and subsequent diffusion-training schedule are important components of the initialization strategy rather than implementation details.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of initialization strategies for discrete diffusion models.}
+\label{tab:initialization_strategies}
+\small
+\begin{tabular}{p{0.20\linewidth}p{0.23\linewidth}p{0.23\linewidth}p{0.24\linewidth}}
+\toprule
+\textbf{Strategy}
+&
+\textbf{Starting Point}
+&
+\textbf{Advantage}
+&
+\textbf{Limitation}
+\\
+\midrule
+
+Training from scratch
+&
+Randomly initialized diffusion model
+&
+No mismatch between initialization and diffusion objective
+&
+Highest training cost; programming knowledge must be learned from scratch
+\\
+
+Warm-starting
+&
+Pretrained masked or diffusion checkpoint
+&
+Already compatible with partial-context reconstruction
+&
+Still requires adaptation to the target corruption or generation scheme
+\\
+
+AR-to-diffusion conversion
+&
+Pretrained AR checkpoint
+&
+Reuses pretrained linguistic and programming knowledge
+&
+Requires transition from causal to bidirectional or blockwise conditioning
+\\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three strategies can therefore be viewed as a spectrum of objective compatibility. Training from scratch provides the cleanest diffusion-native optimization but gives up pretrained knowledge. Warm-starting retains representations that are already compatible with denoising, while AR conversion maximizes reuse of existing large-scale language and code knowledge at the cost of a larger objective mismatch. For code generation, this distinction is consequential because pretrained representations may encode useful regularities involving syntax, identifiers, APIs, and common program structures, while diffusion training must additionally teach the model to revise such structures under non-monotonic generation.
+
+Overall, existing evidence does not establish a universal ranking among the three strategies. From-scratch training is conceptually clean but computationally expensive; warm-starting reduces the mismatch when a diffusion-compatible checkpoint is available; and AR conversion offers an efficient route for reusing mature code-model representations. Results such as those of Stable-DiffCoder show that carefully designed AR-to-diffusion continual pretraining can be effective under controlled architecture and data conditions \cite{FanETAL2026StableDiffCoder}. However, the effect of initialization cannot be isolated unless model scale, training data, additional training tokens, compute, corruption schedule, and post-training are controlled. Thus, initialization should be treated as one component of the complete diffusion training recipe rather than as an independent explanation for differences in code-generation performance.
 
 \subsection{Sampling Schedules and Test-Time Compute}
 \assignment{Gayatri Sharma}{Akib Laam, Jisan Ahmed, Rahul Bharti}
