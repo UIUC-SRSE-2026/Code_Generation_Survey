@@ -211,18 +211,87 @@ Present a timeline from general discrete diffusion language models to code-speci
 \subsection{Masked and Absorbing-State Diffusion}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Xiangyu Peng}
 
-Autoregressive language models generate tokens left-to-right, conditioning each prediction only on previously generated tokens. 
-In contrast, many language and code generation tasks benefit from reasoning over bidirectional context. 
-Masked Language Modeling (MLM) addresses this limitation by reconstructing masked tokens using both preceding and succeeding context, 
-forming the basis for masked diffusion in discrete diffusion language models \citep{devlin2018bert}.
+Discrete diffusion over token sequences (Section~\ref{sec:background}) is defined
+by a forward corruption process, and the choice of that process is a free design
+decision. \citet{austin2021d3pm} formalize it as a per-token transition matrix
+$Q_t$ and instantiate several variants, of which two are relevant here: a
+\emph{uniform} process, which transitions to any vocabulary item with equal
+probability and has a uniform stationary distribution, and an
+\emph{absorbing-state} process, in which each token either remains unchanged or
+transitions to a dedicated \texttt{[MASK]} state that it can never leave, giving
+a stationary distribution concentrated entirely on \texttt{[MASK]}. For the
+absorbing case $Q_t = (1-\beta_t)I + \beta_t \mathbf{1}m^{\top}$, where $m$ is
+the one-hot vector for \texttt{[MASK]} \citep{gong2025diffucoder}. Models built
+on this process are referred to interchangeably as absorbing-state or masked
+diffusion models; \citet{shi2024masked} treat the two names as synonymous, and we
+use \emph{masked diffusion} for the model class and \emph{absorbing-state
+corruption} for the forward process.
 
-MLM trains a model to predict randomly masked tokens from their surrounding context. However, reconstruction is performed in a single denoising step and the objective does not define a generative decoding procedure. 
-Discrete diffusion extends this paradigm by treating generation as iterative denoising. Rather than masking tokens once, the forward diffusion process progressively corrupts a sequence, 
-while the reverse process reconstructs it over multiple denoising iterations. Among the various corruption processes proposed for discrete diffusion, absorbing-state corruption has become the predominant formulation for language modeling \citep{austin2021structured}.
+\paragraph{Evidence for the absorbing-state choice.}
+Three papers report controlled comparisons between the two processes.
+\citet{austin2021d3pm} evaluate both on LM1B with 12-layer models at a context
+length of 128, and report test perplexities at 128 inference steps of $139.2$ for
+uniform corruption and $80.1$ for absorbing-state corruption, against $43.6$ for
+an autoregressive transformer of the same size; they report the same ordering on
+character-level text8. \citet{lou2024sedd} compare an absorbing and a uniform
+variant of the same architecture at GPT-2 small and medium scale and report lower
+perplexity for the absorbing variant on all five zero-shot benchmarks evaluated
+at both sizes, for instance $50.92$ against $65.40$ on LAMBADA at the small
+scale. \citet{shi2024masked} and \citet{ou2025radd} likewise develop their
+frameworks for the absorbing case. These comparisons are consistent with one
+another, but all of them are conducted on natural language or images; we did not
+find a comparison of corruption processes on code, and Section~\ref{sec:open_problems}
+returns to this gap.
 
-In absorbing-state diffusion, the forward process gradually replaces tokens with an absorbing mask state until a highly corrupted sequence is obtained. 
-The reverse model reconstructs masked tokens by conditioning on the remaining visible context. Iterative denoising extends MLM from single-step masked prediction to sequence generation while preserving bidirectional conditioning.
-Consequently, absorbing-state diffusion forms the foundation of many modern discrete diffusion language models \citep{sahoo2024simple}.
+\paragraph{Relationship to masked language modeling.}
+The connection to masked language modeling is not merely an analogy, and
+\citet{austin2021d3pm} state it in three parts. First, they motivate the
+absorbing-state transition matrix by the success of BERT \citep{devlin2019bert}
+and conditional masked language models. Second, they show that a one-step
+diffusion process using a transition matrix combining uniform and absorbing
+components recovers the BERT denoising objective exactly. Third, they show that
+an absorbing-state model trained on the standard ELBO with the
+$x_0$-parameterization reduces to a reweighted masked language modeling
+objective. Later work sharpens the second direction: \citet{sahoo2024mdlm} derive
+a continuous-time bound that takes the form of a weighted average of masked
+language modeling losses, and \citet{shi2024masked} independently obtain the
+objective as a weighted integral of cross-entropy losses. What separates the two
+settings is therefore narrow but consequential. \citet{nie2025llada} identify it
+as the masking ratio: masked diffusion draws it randomly over $[0,1]$ whereas
+BERT fixes it, and only the former yields a bound on the negative log-likelihood;
+they note that the objective of \citet{chang2022maskgit} omits the corresponding
+$1/t$ weight and so lacks this link. \citet{ou2025radd} establish a further
+equivalence, showing that the training objective of absorbing discrete diffusion
+matches that of any-order autoregressive models, so that the diffusion likelihood
+bound can be read as an expected any-order autoregressive negative
+log-likelihood.
+
+\paragraph{Adoption for code.}
+The code models surveyed in Section~\ref{sec:code_models} are built on this
+formulation rather than on alternative corruption processes.
+\citet{gong2025diffucoder} describe DiffuCoder in terms of the absorbing
+transition matrix above, and \citet{xie2025dreamcoder} state that Dream-Coder 7B
+uses absorbing-state diffusion trained with a weighted cross-entropy loss applied
+only at masked positions, which they describe as a tractable variational upper
+bound on the negative log-likelihood.
+
+\paragraph{Takeaway.}
+Absorbing-state corruption is the process on which the masked diffusion language
+models and the code diffusion models surveyed here are built, and the reported
+comparisons against uniform corruption favour it consistently, though those
+comparisons are confined to text and images. Its relationship to masked language
+modeling is now characterised precisely rather than by analogy: the training
+objective is a reweighted masked language modeling loss
+\citep{austin2021d3pm, sahoo2024mdlm, shi2024masked} and is equivalent to an
+any-order autoregressive objective \citep{ou2025radd}, with the randomized
+masking ratio the property that makes it a likelihood bound
+\citep{nie2025llada}. A likelihood gap to autoregressive models of matched size
+remains: on LM1B, \citet{sahoo2024mdlm} report a perplexity bound of $23.00$
+against $20.86$ for an autoregressive transformer trained on the same number of
+tokens. Whether the absorbing-state choice is also the right one for code, whose
+syntactic and referential structure the process does not model, is not settled by
+the evidence reviewed here; Section~\ref{sec:open_problems} treats
+structure-preserving corruption as an open problem.
 
 
 \subsection{Full-Sequence and Blockwise Diffusion}
