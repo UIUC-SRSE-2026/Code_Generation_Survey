@@ -68,15 +68,68 @@ Discrete diffusion language models have emerged as a promising alternative to st
 \section{Introduction}
 \label{sec:introduction}
 
-\subsection{Motivation}
-\assignment{Tanishka Randive}{Devansh Upadhyay, Anika Islam}
-\begin{itemize}[leftmargin=*]
-    \item Explain why code generation is a distinctive sequence-generation problem: formal syntax, executable semantics, long-range dependencies, global consistency, and multiple valid solutions.
-    \item Summarize the dominance and limitations of left-to-right autoregressive code language models.
-    \item Motivate discrete diffusion as a family of iterative, non-monotonic, and potentially parallel generation methods.
-    \item Clarify that the survey evaluates both the promise and the limitations of diffusion-based code generation.
-\end{itemize}
 
+\subsection{Motivation}
+% Lead: Tanishka Randive | Support: Devansh Upadhyay, Anika Islam
+\assignment{Tanishka Randive}{Devansh Upadhyay, Anika Islam}
+Code generation differs from conventional natural language generation because
+generated programs must satisfy both formal and behavioral constraints. Programs
+must follow a strict programming-language grammar, while their correctness is
+ultimately determined by executable behavior rather than fluency or surface
+similarity. Code also contains program-specific structure, including identifiers
+and dependencies that must remain consistent throughout a program. Models such
+as CodeBERT and CodeT5 explicitly incorporate programming-language structure and
+identifier-aware objectives, reflecting these differences from conventional
+natural language modeling \citep{Feng2020CodeBERT,Wang2021CodeT5}. Moreover, a
+single specification can admit many syntactically different but functionally
+equivalent implementations, making execution-based evaluation and diverse
+candidate generation particularly important
+\citep{Chen2021Codex,Li2022AlphaCode}. Together, these properties make code
+generation a distinctive sequence-generation problem.
+
+Most existing code-generation systems rely on left-to-right autoregressive (AR)
+language models, which generate one token at a time. Although this paradigm has
+achieved strong performance, its sequential decoding process limits token-level
+parallelism and makes generation inherently monotonic. Discrete diffusion models
+offer a different generation paradigm: rather than committing to a single
+generation order, they iteratively denoise a partially specified sequence,
+allowing multiple positions to be refined using bidirectional context. This
+enables flexible generation orders and makes diffusion models naturally suited
+to tasks such as code infilling and editing, where only part of a program may
+need to be generated or revised. The same iterative process can also provide
+opportunities to incorporate verification or constraint feedback during
+generation rather than only after a complete program has been produced
+\citep{Gong2025DiffuCoder,Shao2026CDC}.
+
+Recent results illustrate why these properties are promising for code
+generation. DiffuCoder reports a 4.4 percentage-point improvement on EvalPlus
+through diffusion-native reinforcement learning \citep{Gong2025DiffuCoder}.
+DreamOn addresses the fixed-length limitation of diffusion-based code infilling
+and reports an average absolute improvement of 26.4 percentage points over
+diffusion baselines across its infilling benchmarks \citep{Wu2026DreamOn}.
+Similarly, Constrained Diffusion for Code (CDC) improves Dream-Coder 7B from
+34.1\% to 65.2\% pass@1 on HumanEval-X C++, a 31.1 percentage-point gain, by
+incorporating constraint feedback during denoising \citep{Shao2026CDC}. On the
+efficiency side, Mercury Coder Mini reports throughput of 1{,}109 tokens per
+second on NVIDIA H100 GPUs, illustrating the potential speed advantages of
+parallel token generation \citep{Khanna2025Mercury}.
+
+These figures are drawn from different systems, benchmarks, and evaluation
+settings, and are therefore not comparable with one another; several are
+within-paradigm results rather than comparisons against autoregressive
+baselines. We cite them as evidence that these properties are worth
+investigating, not as evidence of paradigm-level superiority, and
+Section~\ref{sec:evaluation} sets out the conditions under which such
+comparisons support conclusions about the generation paradigm itself.
+
+These results motivate this survey's central question: whether the flexibility,
+iterative refinement, parallel generation, and verification compatibility of
+discrete diffusion can provide meaningful advantages for code generation, and
+under what conditions these advantages outweigh their limitations. We therefore
+examine both the promise and the limitations of diffusion-based approaches,
+organizing existing work around how diffusion models address code-specific
+generation challenges, including generation quality, flexible generation,
+reasoning and planning, editing and infilling, efficiency, and correctness.
 \subsection{Scope and Definitions}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Biruk Abza}
 \begin{itemize}[leftmargin=*]
@@ -112,15 +165,55 @@ Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
 \label{sec:methodology}
 
 \subsection{Research Questions}
+\label{sec:research_questions}
+
 \assignment{Tanishka Randive}{Devansh Upadhyay, Muhammad Hassan}
-The review is guided by the following questions:
+
+This survey is guided by five research questions that structure the review from
+the underlying mechanisms of discrete diffusion models to their practical
+capabilities, competitiveness, and the reliability of the available evidence.
+
 \begin{enumerate}[leftmargin=*]
-    \item How are discrete diffusion processes adapted to source code?
-    \item Which model and training choices distinguish code-specialized diffusion systems?
-    \item Do diffusion models offer practical advantages for infilling, editing, planning, or verification?
-    \item Under what conditions are diffusion models competitive with autoregressive code language models?
-    \item Which claims are supported by comparable evidence, and which remain uncertain?
+
+    \item \emph{How are discrete diffusion processes adapted to source code?}\\
+    This question establishes the mechanisms underlying diffusion-based code
+    generation and examines how diffusion processes are adapted to the
+    structural and semantic properties of programs.
+
+    \item \emph{Which model and training choices distinguish code-specialized
+    diffusion systems?}\\
+    This question examines the architectural, training, and design choices that
+    distinguish systems developed specifically for source-code generation from
+    general-purpose diffusion language models.
+
+    \item \emph{Do diffusion models offer practical advantages for infilling,
+    editing, planning, or verification?}\\
+    This question evaluates whether the proposed properties of diffusion models,
+    such as iterative refinement and flexible generation, translate into useful
+    capabilities for practical code-generation tasks.
+
+    \item \emph{Under what conditions are diffusion models competitive with
+    autoregressive code language models?}\\
+    This question compares diffusion and autoregressive approaches across
+    generation quality, efficiency, task requirements, and deployment
+    conditions, treating competitiveness as conditional rather than absolute.
+
+    \item \emph{Which claims are supported by comparable evidence, and which
+    remain uncertain?}\\
+    This question examines the reliability of reported conclusions by
+    considering whether comparisons control for factors such as model scale,
+    training data, context length, decoding budget, benchmark versions, and
+    post-training status.
+
 \end{enumerate}
+
+The questions progress from understanding the underlying mechanisms of
+diffusion-based code generation, to examining the design of code-specialized
+systems, evaluating their practical capabilities, assessing their
+competitiveness against autoregressive models, and finally determining how
+confidently the available evidence supports these conclusions. Together, they
+provide the structure for the remainder of the survey and guide the search,
+selection, and evaluation of the literature.
 
 \subsection{Search Strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
