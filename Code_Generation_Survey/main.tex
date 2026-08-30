@@ -546,6 +546,72 @@ Cover supervised fine-tuning, instruction tuning, reinforcement learning, execut
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
 Compare parameter counts, training compute, openness of weights and code, and reproducibility.
 
+\subsection{Scaling, Compute, and Resource Availability}
+\assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
+
+\subsection{Scaling, Compute, and Resource Availability}
+\assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
+
+The scaling dynamics of discrete diffusion models for code diverge
+fundamentally from standard causal autoregressive (AR) paradigms. While
+AR architectures operate with strict token-level causal masking and scale
+test-time compute via sequence length or search rollouts, discrete code
+diffusion couples parameter scale ($N$) and pre-training data volume ($D$)
+with a variable number of forward model evaluations ($\text{NFE}$).
+Consequently, the operational envelope of code diffusion is governed by a
+multi-dimensional trade-off between parameter scaling, denoising iteration
+budgets, bidirectional memory footprints, and pipeline transparency.
+
+Unlike AR models where generation cost scales linearly with the sequence
+length of generated tokens $T$ ($O(T)$ forward passes), full-sequence
+masked diffusion models require $S = \text{NFE}$ forward passes over the
+entire sequence canvas ($O(S)$ passes), regardless of the actual output
+length. Pre-training on massive multi-language code corpora directly
+offsets step constraints; for instance, DiffuCoder \citep{gong2025diffucoder}
+leverages 130B pre-training code tokens to establish competitive baseline
+pass rates, mitigating the performance degradation typically observed under
+aggressive step-reduction regimes ($\text{NFE} \le 64$). Furthermore,
+post-training alignment acts as a crucial test-time compute multiplier:
+verifiable reward alignment methods---such as coupled-GRPO in DiffuCoder
+\citep{gong2025diffucoder}, which yields a $+4.4\%$ gain on EvalPlus, and
+execution-guided reinforcement learning in Dream-Coder 7B
+\citep{xie2025dreamcoder}, which achieves $21.4\%$ pass@1 on LiveCodeBench---significantly
+compress the required sampling budget by biasing early reverse trajectories
+toward syntactically valid and type-consistent subgraphs.
+
+Deploying diffusion models for program synthesis introduces distinct
+systems-level trade-offs between parallelism and memory consumption. Because
+discrete diffusion performs non-causal bidirectional attention across the
+full canvas at every denoising iteration ($O(\text{NFE} \cdot L^2)$ computational
+complexity), it cannot leverage standard static key-value (KV) caching and
+exhibits a higher instantaneous peak VRAM footprint than monotonic AR
+decoding. However, on enterprise-grade high-bandwidth hardware (such as NVIDIA
+H100 GPUs), parallel token generation yields substantial throughput
+advantages. For example, Mercury Coder \citep{inception2025mercury} reaches
+$90.0\%$ pass@1 on HumanEval while delivering 737 to 1,109 tokens per second
+by executing aggressive parallel non-causal updates across the sequence canvas.
+
+Code diffusion research currently spans a three-tier openness spectrum that
+directly impacts evaluation reproducibility and contamination audits. Tier 1
+encompasses fully open end-to-end pipelines, exemplified by Dream-Coder 7B
+\citep{xie2025dreamcoder}, which releases model checkpoints, data synthesis
+pipelines, and training recipes to enable rigorous verification of emergent
+any-order decoding. Tier 2 consists of open-weights masked LLMs, such as
+DiffuCoder \citep{gong2025diffucoder}, which provides public model parameters
+and training objectives while maintaining a proprietary 130B-token data
+curation pipeline. Tier 3 includes closed, hosted diffusion APIs, represented
+by Mercury Coder \citep{inception2025mercury}, which delivers high throughput
+and competitive benchmark accuracy but operates as a black-box service
+without open weights or verifiable training data.
+
+A critical limitation in the current literature is the absence of
+standardized, hardware-normalized diffusion benchmark suites that explicitly
+isolate step schedules ($\text{NFE}$) from parameter efficiency under
+identical execution environments. This makes it difficult to separate general
+non-autoregressive language modeling benefits from program-specific
+structural gains, motivating the analysis in Section 6.7 regarding which
+architectural features are genuinely code-specific.
+
 \subsection{Synthesis: What Makes a Diffusion Model Code-Specific?}
 \assignment{Shema Boris Benimana}{Tanishka Randive, Devansh Upadhyay}
 Identify design choices that are genuinely code-specific rather than inherited from general language diffusion.
