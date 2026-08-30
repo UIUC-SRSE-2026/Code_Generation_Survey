@@ -15,6 +15,9 @@
 \usepackage{multirow}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+\usepackage{placeins}
 
 \title{Discrete Diffusion Models for Code Generation:\\
 A Survey of Foundations, Capabilities, Verification, and Evaluation}
@@ -155,6 +158,7 @@ Discuss fast-moving preprint literature, incomplete reporting, proprietary syste
 Present the standard left-to-right factorization
 \begin{equation}
     p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+    \label{eq:ar}
 \end{equation}
 and summarize its strengths and limitations for code generation.
 
@@ -309,22 +313,28 @@ Separate conceptual advantages from empirical evidence and identify conditions u
 \label{sec:planning}
 
 \subsection{Generation Order as an Algorithmic Choice}
+\label{sec:generation_order}
 \assignment{Akib Laam}{Jisan Ahmed, Rahul Bharti}
 Contrast left-to-right, confidence-based, arbitrary-order, sketch-first, and interleaved generation.
 
 \subsection{Plan-Then-Denoise Methods}
+\label{sec:plan_then_denoise}
 \assignment{Akib Laam}{Jyot Bhuptani, Kriish Chheda, Amirkia Rafiei Oskooei}
 Review systems that first generate plans, sketches, signatures, tests, or structural outlines before denoising code.
 
+
 \subsection{Reasoning and Test-Time Computation}
+\label{sec:reasoning_test_time}
 \assignment{Gayatri Sharma}{Evani Menon, Hridya Jain, Amirkia Rafiei Oskooei}
 Discuss chain-of-thought-like reasoning, latent planning, self-refinement, search, and adaptive denoising steps.
 
 \subsection{Block-Autoregressive and Hybrid Models}
+\label{sec:hybrid_architectures}
 \assignment{Jisan Ahmed}{Rahul Bharti, Akib Laam}
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{sec:policy_optimization}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
@@ -495,8 +505,65 @@ What methods can reduce vulnerabilities, malicious behavior, license risks, and 
 What scaling laws govern diffusion code models, and how should hardware-aware speed comparisons be standardized?
 
 \subsection{Interpretability of Generation Order}
+\label{sec:interpretability_order}
 \assignment{Akib Laam}{Evani Menon, Ashank Kumar}
-Can generation trajectories reveal planning, uncertainty, or causal structure, and can these signals improve debugging?
+
+Diffusion models do not merely generate tokens in a fixed left-to-right order; their iterative denoising trajectory determines which parts of a program are resolved when. The open problem this raises is not simply whether that trajectory is observable -- it manifestly is -- but whether it provides an interpretable window into how a diffusion code model constructs a program. We decompose this into three questions before turning to a practical payoff. \emph{Planning}: does the order in which spans become resolved reflect construction of global program structure, rather than being assembled independently token-by-token? \emph{Uncertainty}: do confidence, entropy, remasking, or instability over the trajectory reveal where the model is unsure? \emph{Causality}: do earlier resolutions actually influence later ones, or are apparent dependencies merely correlated consequences of a shared underlying representation? If any of these signals are real and measurable, they could in principle support debugging, monitoring, adaptive computation, or verification.
+
+On uncertainty, the most direct existing evidence is not code-specific. An analysis of denoising trajectories in diffusion language models defines step-level entropy, confidence-margin, and a Rate-of-Entropy-Change instability signal, and shows on GSM8K that incorrect completions exhibit measurably higher and more volatile uncertainty trajectories than correct ones, with these ``zones of confusion'' shifting dynamically across problems and training stages \citep{chen2025confusionzones}. This is evidence at the level of the whole completion: incorrect solutions look different in aggregate from correct ones. It is a materially weaker claim than what a debugging application would need, and we want to keep the two distinct rather than let the first imply the second: existing evidence suggests trajectory-level uncertainty may contain information about overall correctness, but whether such signals \emph{localize} to specific erroneous spans within an otherwise-correct program remains unknown, for code or for the reasoning benchmarks this evidence comes from.
+
+On planning, the trajectory is at least not statistically inert. DiffuCoder's autoregressiveness metrics and entropy-sink phenomenon show that trajectory-level statistics can be defined and measured for code diffusion models specifically \citep{gong2025diffucoder}; a mechanistic-interpretability study of a separate diffusion model reports attribution evidence for a ``skeleton-first'' pattern when generating code \citep{engels2026diffusiongemma}; and a training-free plan-conditioning method shows that a model's attention to an externally supplied plan is highest early in denoising and declines toward uniform as the completion solidifies \citep{stsauver2026thinkfirst}. Read together, these are signals associated with structural skeleton formation, entropy concentration, and changing reliance on planning information over the course of denoising. But we do not think this evidence establishes \emph{planning} in any strong sense, and the gap matters: a model that reliably resolves function signatures before implementation is not thereby shown to have planned the implementation, since the same ordering could arise from a statistical regularity of the training distribution, where signature-then-body is simply how code is usually written. Distinguishing these possibilities is exactly what interpretability would need to establish -- future work would need to show that early-resolved tokens encode a representation of later program structure, rather than merely correlating with it.
+
+That distinction leads directly to the third question. Attribution methods, of the kind used above, characterize association between internal states and outputs; causal tracing and activation patching are a distinct and more demanding family of techniques, designed to establish that manipulating an internal computation \emph{changes} a behavior rather than merely correlating with it. The technique originates in work identifying and editing factual associations in autoregressive language models \citep{meng2022rome} and has since been extended to vision-language models, for example via controlled input perturbations to trace object representations \citep{li2026causaltracing}. We did not find either technique applied to a discrete diffusion code model in the literature we reviewed. Table~\ref{tab:interpretability_levels} places the evidence above on a scale of increasing evidentiary demand, from what has been measured to what would need to be shown.
+
+\begin{table}[t]
+\caption{Levels of evidence for interpreting diffusion code-generation trajectories, and where current evidence sits on this survey's reading of the literature. Each level subsumes the demands of the one above it.}
+\label{tab:interpretability_levels}
+\centering
+\small
+\begin{tabular}{@{}p{2.6cm}p{5.4cm}p{5.4cm}@{}}
+\toprule
+\textbf{Level} & \textbf{Question} & \textbf{Current status for code diffusion} \\
+\midrule
+Trajectory statistics & What gets resolved when, and with what confidence or entropy? & Established for code \citep{gong2025diffucoder}; established for math reasoning \citep{chen2025confusionzones} \\
+\addlinespace
+Attribution & Which internal states are associated with a given resolution? & One case study on code, via a general text-diffusion model \citep{engels2026diffusiongemma} \\
+\addlinespace
+Intervention & What changes when those states are manipulated? & Not found in the literature we reviewed \\
+\addlinespace
+Causal explanation & Does the manipulation alter downstream program construction? & Open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A concrete instance of the intervention level would identify an early-resolved token or span, intervene on its internal representation, and observe whether later token resolutions change relative to non-intervened controls -- asking whether an apparently important early decision \emph{causally} alters downstream program structure, rather than merely visualizing where attention or confidence happens to concentrate.
+
+Of the three questions, we think the clearest concrete opportunity is the one none of the work above addresses directly: debugging. Code offers a property the reasoning benchmarks above do not -- an executable, checkable ground truth -- which makes a specific question directly testable: can denoising trajectories predict where generated code will fail? Figure~\ref{fig:debugging_pipeline} sketches the experiment this would require: generate code on an execution-verifiable benchmark while recording trajectory signals (confidence, entropy, remasking frequency, and the order in which spans stabilize); establish ground truth via compilation, unit tests, and static or security analysis; align the two to ask whether defective spans show systematically different trajectory behavior; and, critically, test whether trajectory signals \emph{predict} failure and its location out of sample, rather than stopping at a correlation observed after the fact. A positive result would give diffusion code models a debugging signal not available from single-pass autoregressive decoding, which commits each token once and produces no revision history over the same positions to analyze -- as distinct from the single-pass, per-token confidence or entropy an autoregressive model does produce at the moment each token is generated -- with applications ranging from highlighting suspicious spans for human review to triggering targeted regeneration. A negative result would itself be informative, showing that the uncertainty-correctness relationship observed for reasoning does not straightforwardly transfer to executable program synthesis.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=1.6cm, minimum width=3.0cm, font=\small, fill=blue!4},
+  arr/.style={-{Latex[length=2.5mm]}, thick}
+]
+  \node[box] (gen) at (0,0) {Generate code\\\scriptsize execution-verifiable benchmark};
+  \node[box] (rec) at (4.2,0) {Record trajectory\\\scriptsize confidence, entropy,\\\scriptsize remasking, stabilization order};
+  \node[box] (gt) at (8.4,0) {Establish ground truth\\\scriptsize tests, compiler,\\\scriptsize static/security analysis};
+  \node[box] (align) at (12.6,0) {Align trajectory\\with defects};
+  \node[box, fill=green!5] (pred) at (16.8,0) {Test predictive value\\\scriptsize not just correlation};
+
+  \draw[arr] (gen) -- (rec);
+  \draw[arr] (rec) -- (gt);
+  \draw[arr] (gt) -- (align);
+  \draw[arr] (align) -- (pred);
+\end{tikzpicture}%
+}
+\caption{Proposed experimental pipeline for testing whether denoising trajectories carry a debugging signal. The final step is deliberately distinguished from the others: showing that trajectory signals \emph{predict} failure locations out of sample is a stronger and more useful claim than showing they merely correlate with defects observed after the fact.}
+\label{fig:debugging_pipeline}
+\end{figure}
+
+Taken together, these directions suggest a progression from descriptive analysis of denoising trajectories, toward testing whether they correspond to program structure and uncertainty, toward establishing whether they causally influence generation, toward using them for a practical task -- descriptive, interpretive, causal, and actionable, in that order, with current evidence concentrated almost entirely at the first stage. A methodological caveat applies here as elsewhere in this survey: the absence claims above (``we did not find,'' ``the least developed of the three'') reflect the targeted searches conducted for this open problem, not an exhaustive systematic review, and are best read as our current knowledge rather than proof that no such work exists.
 
 \subsection{Standardized Benchmarks and Reporting}
 \assignment{Arushi Waddepalli}{Naol Taye Dibaba, Sadif Ahmed, Daksh Kumar}
