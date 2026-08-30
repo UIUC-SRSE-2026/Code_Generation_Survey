@@ -176,6 +176,41 @@ and summarize its strengths and limitations for code generation.
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
+\paragraph{Forward corruption process.}
+Discrete diffusion defines generation by gradually corrupting a clean token sequence $x_0 = (x_1,\dots, x_N)$ and learning to reverse this process. Unlike continuous diffusion, which typically adds Gaussian noise, discrete diffusion operates directly over the vocabulary. A forward transition can be written as
+\begin{equation}
+	q(x_t \mid x_{t-1}) = \prod_{i=1}^{N} Q_t(x_{t,i} \mid x_{t-1,i}),
+\end{equation}
+
+where $Q_t$ is a token-level transition matrix at noise level $t$. The choice of $Q_t$ determines how information is removed from the sequence and is therefore one of the main differences among discrete diffusion formulations. At low noise levels, most of the original sequence is preserved; as $t$ increases, progressively less information remains.
+
+\paragraph{Corruption strategies.}
+The most common formulation uses \textbf{absorbing-mask corruption}, in which each token is either left unchanged or replaced by a special mask token. The mask state is absorbing, so at maximum noise the sequence consists entirely of masked positions. This formulation is closely related to masked language modeling and underlies much of the current discrete diffusion language-model literature.
+
+A second possibility is \textbf{uniform replacement}, where a corrupted token is replaced by another vocabulary token rather than by a dedicated mask state. The transition matrix can be written as 
+\begin{equation}
+	Q_t = (1-\beta_t) I + \beta_t \frac{\mathbf{1}\mathbf{1}^{\top}}{k},
+\end{equation}
+
+which approaches a uniform distribution over the vocabulary as noise increases. This formulation is useful for defining the broader discrete-diffusion design space.
+
+\paragraph{Blockwise diffusion}
+A different formulation changes not only how tokens are corrupted, but also how the sequence is factorized during generation. In blockwise diffusion, the sequence is divided into blocks,
+\begin{equation}
+	x=(x^1, \dots, x^K),
+\end{equation}
+
+Earlier blocks remain clean while the current block is denoised. This combines autoregressive structure across blocks with parallel or iterative refinement within each block. It is therefore better viewed as a hybrid of \textbf{generation-order design and diffusion corruption}, rather than simply as another token-level corruption matrix.
+
+\paragraph{Reverse process and training.}
+The model learns a reverse process
+\begin{equation}
+	p_\theta(x_{t-1} \mid x_t)
+\end{equation}
+
+that reconstructs less-corrupted sequences from their noisy versions. In masked diffusion, this is typically implemented with a Transformer that can attend to the entire corrupted sequence rather than using a causal mask. The model therefore predicts masked positions using bidirectional context, and multiple positions can be denoised in the same step.
+
+Training optimizes a diffusion likelihood objective, commonly expressed through a variational lower bound or an equivalent denoising objective. For blockwise diffusion, the objective applied to the masked positions of the current block while conditioning on the preceding clean blocks.
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
 Cover:
