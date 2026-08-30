@@ -158,18 +158,107 @@ Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse pr
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
 
-During inference, diffusion language models generate sequences by iteratively applying the learned reverse process 
-to transform a noisy sequence into a clean output. 
-Denoising may be performed over the entire sequence, where the model jointly predicts all masked or corrupted tokens at each reverse 
-step \citep{chen2024diffusion}, or at the block level, where the sequence is partitioned into 
-fixed-length blocks that are denoised independently \citep{arriola2025block, han2023ssd}. 
-To improve consistency across denoising iterations, some models employ self-conditioning, in which each denoising step is conditioned on the model's prediction from the previous iteration \citep{chen2022analog}.
+A trained denoising network does not by itself specify a decoder. Sampling from
+a masked diffusion language model additionally requires a \emph{denoising
+order}---a rule for deciding which positions to decode at each step
+\citep{israel2026planned}---together with a rule for assigning tokens to those
+positions and a stopping criterion. We use \emph{denoising step} for one reverse
+iteration, in which the network produces a categorical distribution over the
+vocabulary for every currently masked position, and report decoding cost as the
+number of function evaluations (NFE), the unit used consistently across the
+models surveyed here.
 
-During each denoising iteration, the model predicts a categorical distribution over the vocabulary for every masked position.
- Token-confidence scheduling retains high-confidence predictions while continuing to refine uncertain positions, 
- whereas iterative remasking reintroduces masks at low-confidence positions for subsequent refinement \citep{chang2022maskgit}.
-  The next sequence is obtained using either deterministic decoding, which selects the most probable token \citep{song2020denoising, chen2023fast}, 
-  or stochastic sampling, which samples from the predicted distribution at each masked position \citep{austin2021structured}. The reverse process continues until a predefined stopping criterion is satisfied, typically after a fixed number of denoising iterations or once the generated sequence has converged.
+\paragraph{Scope of a denoising step.}
+Full-sequence denoising conditions on the whole partially masked sequence at
+every step \citep{austin2021d3pm, sahoo2024mdlm, nie2025llada}. Block diffusion
+instead factorizes the sequence into contiguous blocks that are generated in
+order, with diffusion applied within a block conditioned on already-generated
+blocks \citep{arriola2025block}; \citet{sahoo2024mdlm} and \citet{nie2025llada}
+describe the same construction as semi-autoregressive generation. \citet{arriola2025block}
+motivate this factorization by its support for key--value caching and
+variable-length generation, neither of which is available under full-sequence
+denoising, and report that on OpenWebText with $L=1024$ and a fixed budget of
+1K NFEs, generative perplexity under GPT2-Large improves as the block size
+decreases ($33.4$, $30.4$ and $25.7$ for block sizes $16$, $8$ and $4$), against
+$46.8$ for MDLM and $14.1$ for an autoregressive model of the same size.
+\citet{nie2025llada} report the opposite ordering for LLaDA 8B Base, where
+full-sequence sampling gives the best overall benchmark performance and block
+sampling improves only on particular tasks. The two results are not directly
+comparable: they differ in model scale, training data, task, and metric, and the
+former measures generative perplexity on text while the latter measures
+downstream accuracy.
+
+\paragraph{Which positions to commit.}
+Masked diffusion samplers as implemented in \citet{sahoo2024mdlm} apply
+\emph{carry-over unmasking}: a position, once decoded, is copied unchanged by
+all later steps, so decoding is monotone and NFE is bounded by the sequence
+length \citep{arriola2025block}. What remains is the decision rule selecting how
+many and which positions to commit per step. \citet{nie2025llada} compare a
+random rule against a confidence-based rule that commits the highest-scoring
+predictions, following \citet{chang2022maskgit}, and report on LLaDA 8B Base at
+generation length and step count both fixed to 256 that the confidence-based
+rule raises HumanEval from $11.6$ to $32.9$ and MBPP from $21.0$ to $40.2$. This
+is a single-model ablation on two code benchmarks and, to our knowledge, is the
+most direct evidence available on this axis for code. ``Confidence'' is not a
+single quantity: \citet{gong2025diffucoder} note that LLaDA ranks positions by
+log-probability while Dream uses negative entropy. Comparisons of confidence-based
+rules across model families therefore need the scoring function stated.
+
+\paragraph{Token assignment and temperature.}
+Given the selected positions, a token is assigned either by taking the argmax of
+the predicted distribution, as in the sampler of \citet{nie2025llada}, or by
+sampling from it \citep{austin2021d3pm}. For code, \citet{gong2025diffucoder}
+report that temperature affects DiffuCoder's decoding order as well as its token
+choices: raising the temperature from $0.2$ to $1.2$ reduces their AR-ness
+measure, and shifts the accuracy profile so that pass@1 decreases while pass@10
+increases. They attribute the residual left-to-right bias at low temperature to
+an ``entropy sink'', in which positions adjacent to the prompt receive
+disproportionately high confidence; they present this as a hypothesis and state
+that its cause requires further verification.
+
+\paragraph{Stopping.}
+Under carry-over unmasking the step budget is bounded above by the sequence
+length, and \citet{gong2025diffucoder} observe that setting the number of steps
+equal to the sequence length---decoding one position per step---is common
+practice among diffusion language models. Stopping interacts with length control
+and with the decision rule in ways that are documented but not systematically
+studied. \citet{nie2025llada} report that heavy \verb|<EOS>| padding in
+supervised fine-tuning data causes the confidence-based rule to terminate
+generations prematurely, and that they set the \verb|<EOS>| confidence to zero
+during full-sequence sampling on HumanEval, MBPP, GSM8K, Math and GPQA to
+prevent this. Stopping rules for genuinely variable-length output are treated in
+Section~\ref{sec:infilling}.
+
+\paragraph{Takeaway.}
+The design space above is well defined, and individual papers report controlled
+ablations within it: the decision rule in \citet{nie2025llada}, the block size at
+matched NFE in \citet{arriola2025block}, and the sampling temperature in
+\citet{gong2025diffucoder}. These ablations do not compose into a cross-model
+picture, because they use different model families, training corpora,
+benchmarks, and step budgets. The magnitude of the resulting comparability
+problem is visible in \citet{arriola2025block}, where SSD-LM reaches a generative
+perplexity of $37.2$ at roughly 40K NFEs but $281.3$ at 1K NFEs, so a comparison
+that does not hold NFE fixed can reverse the ordering of two methods. Reported
+evidence on these choices is also concentrated on text benchmarks; among the
+papers surveyed here, only \citet{nie2025llada} and \citet{gong2025diffucoder}
+report code benchmarks while varying a sampling parameter. Whether conclusions
+about denoising order transfer from text to code is therefore not yet
+established. Section~\ref{sec:foundations} examines these mechanisms at the level
+of individual model families, and Section~\ref{sec:evaluation} returns to the
+comparability conditions under which decoding-budget claims can be interpreted.
+
+% During inference, diffusion language models generate sequences by iteratively applying the learned reverse process 
+% to transform a noisy sequence into a clean output. 
+% Denoising may be performed over the entire sequence, where the model jointly predicts all masked or corrupted tokens at each reverse 
+% step \citep{chen2024diffusion}, or at the block level, where the sequence is partitioned into 
+% fixed-length blocks that are denoised independently \citep{arriola2025block, han2023ssd}. 
+% To improve consistency across denoising iterations, some models employ self-conditioning, in which each denoising step is conditioned on the model's prediction from the previous iteration \citep{chen2022analog}.
+
+% During each denoising iteration, the model predicts a categorical distribution over the vocabulary for every masked position.
+%  Token-confidence scheduling retains high-confidence predictions while continuing to refine uncertain positions, 
+%  whereas iterative remasking reintroduces masks at low-confidence positions for subsequent refinement \citep{chang2022maskgit}.
+%   The next sequence is obtained using either deterministic decoding, which selects the most probable token \citep{song2020denoising, chen2023fast}, 
+%   or stochastic sampling, which samples from the predicted distribution at each masked position \citep{austin2021structured}. The reverse process continues until a predefined stopping criterion is satisfied, typically after a fixed number of denoising iterations or once the generated sequence has converged.
 
 \subsection{Why Code Is Different from Natural Language}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Anika Islam}
