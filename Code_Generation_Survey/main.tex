@@ -323,98 +323,126 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 \subsection{Levels of Constraint}
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 
-Constraints on generated code differ along two dimensions that are useful to
-separate: \emph{what} property is enforced, and \emph{how} and \emph{when}
-enforcement happens. This subsection introduces both, and the remainder of
-Section~\ref{sec:verification} examines each level in detail.
+Constraints on generated code differ along two dimensions worth separating:
+\emph{what} property is enforced, and \emph{how} and \emph{when} enforcement
+happens. The first is largely independent of the generation paradigm; the second
+is where diffusion decoding departs from autoregressive decoding, and it
+organizes the rest of Section~\ref{sec:verification}.
 
 \paragraph{A hierarchy of enforced properties.}
 Ordered by the strength of the property guaranteed, and correspondingly by the
 machinery required to check it:
 \begin{enumerate}[leftmargin=*]
     \item \textbf{Lexical and formatting.} Token-level well-formedness:
-    whitespace, indentation, delimiter matching, and identifier spelling.
-    Checkable by a lexer, and insufficient to establish syntactic validity.
+    whitespace, indentation, delimiter matching, and identifier spelling,
+    checkable by a lexer and insufficient to establish syntactic validity.
     \item \textbf{Grammar and syntax.} Membership in the formal language of the
-    target. The relevant language class matters: \citet{suresh2025dingo}
-    constrain diffusion models to regular languages, which
-    \citet{muendler2025constrained} note cannot express languages such as C++ or
-    JSON, and both \citet{muendler2025constrained} and \citet{zhang2026lave}
-    target context-free grammars for this reason (Section~\ref{sec:verification}).
-    \item \textbf{AST and structural.} Constraints stated over the syntax tree
-    rather than the token sequence. \citet{xue2026ancoder} use abstract syntax
-    tree structure to prioritize the resolution of keywords and identifiers
-    during denoising.
+    target. The language class is a design choice with consequences:
+    \citet{suresh2025dingo} enforce constraints expressed as regular
+    expressions, which suffices for fixed-schema JSON---they compile each JSON
+    schema into a regular expression---but which they note cannot express
+    languages that are context-free or context-sensitive. Both
+    \citet{muendler2025constrained} and \citet{zhang2026lave} therefore target
+    context-free grammars.
+    \item \textbf{AST and structural.} Constraints or preferences stated over the
+    syntax tree rather than the token sequence.
     \item \textbf{Type and scope.} Consistency of declarations, identifier
-    resolution, visibility, and type compatibility, checkable without execution
+    resolution, visibility, and type compatibility: checkable without execution,
     but requiring semantic analysis of a complete program.
     \item \textbf{Static analysis.} Data-flow analysis, abstract interpretation,
-    and lint-style checks, which cover correctness and security properties beyond
-    typing. \citet{shao2026cdc} apply static analysis to locate vulnerable
-    regions during generation.
-    \item \textbf{Compiler and execution feedback.} Signals obtained by compiling
-    or running a candidate program, which require a complete and compilable
-    program and therefore apply naturally after a candidate exists.
+    and lint-style checks, covering correctness and security properties beyond
+    typing. \citet{shao2026cdc} use static analysis to locate vulnerable regions
+    during generation.
+    \item \textbf{Compiler and execution feedback.} Signals obtained by
+    compiling or running a candidate, which require a complete program and so
+    apply once a candidate exists.
     \item \textbf{Tests, specifications, and formal verification.} Behavioural
     properties established against test suites, specifications, or proof
     obligations.
 \end{enumerate}
-Cost and coverage increase together along this ordering, and the levels are
-complementary rather than substitutable: grammatical validity does not imply type
-correctness, and passing tests does not imply the absence of the vulnerability
-classes targeted at level five.
+The levels are complementary rather than substitutable: grammatical validity does
+not imply type correctness, and passing tests does not imply the absence of the
+vulnerability classes targeted at level five. Levels one, four, six and seven are
+listed for completeness; we did not identify diffusion-specific mechanisms
+operating at them, which is itself discussed below.
 
-\paragraph{Where enforcement happens, and why diffusion changes the question.}
-The hierarchy above is not specific to diffusion, but the mechanism for applying
-it is. Constrained decoding for autoregressive models parses the generated prefix
-incrementally and rejects continuations that cannot extend it, as in
-\citet{scholak2021picard}. This construction assumes the partial output is a
-complete prefix. Diffusion decoders violate that assumption: positions are
-committed out of order, so the intermediate state is a sequence containing
-\texttt{[MASK]} at arbitrary positions rather than a prefix.
-\citet{zhang2026lave} identify this directly, observing that existing parsers
-process complete prefixes and are therefore inapplicable to the incomplete
-prefixes that diffusion models produce, and \citet{muendler2025constrained} make
-the same observation, reformulating constrained decoding as the question of
-whether a partial output with arbitrarily many holes can still be completed
-within the target language. Enforcement in diffusion systems accordingly takes
-several forms: hard filtering of proposed tokens at each denoising step
-\citep{muendler2025constrained, zhang2026lave}; soft structural priors that shape
-the order of resolution without forbidding any token \citep{xue2026ancoder}; and
-localized correction, in which analyzer or execution feedback is mapped back to
-token regions that are then re-masked and regenerated \citep{shao2026cdc}. The
-last of these has no direct autoregressive analogue, since it relies on the
-ability of a diffusion decoder to revisit committed positions.
+\paragraph{Why diffusion changes the enforcement question.}
+Constrained decoding for autoregressive models parses the generated prefix
+incrementally and rejects tokens that cannot extend it to a valid word, as in the
+incremental parser of \citet{scholak2021picard}. That construction assumes the
+partial output is a complete prefix. Diffusion decoders do not satisfy this
+assumption, because positions are committed out of order and the intermediate
+state contains \texttt{[MASK]} at arbitrary positions.
+\citet{zhang2026lave} state the consequence directly, observing that existing
+parsers process complete prefixes and are therefore inapplicable to the
+incomplete prefixes diffusion models produce; \citet{muendler2025constrained}
+reach the same conclusion and reformulate constrained decoding as an infilling
+question, asking whether a partial output with arbitrarily many holes can still
+be completed within the target language. \citet{suresh2025dingo} make a related
+observation about parallel prediction, arguing that decoding algorithms designed
+for sequential prediction do not preserve the model's output distribution when
+applied to diffusion models.
 
-\paragraph{Coverage of the hierarchy.}
-Reported work on diffusion code models is concentrated at particular levels
-rather than spread across them. The grammar level has dedicated methods with
-reported guarantees \citep{muendler2025constrained, zhang2026lave}, and the
-static-analysis and execution levels have been addressed together by
-\citet{shao2026cdc}. We did not find work that enforces type and scope
-constraints during diffusion decoding as a distinct mechanism, nor diffusion-specific
-formal verification; Sections~\ref{sec:verification} and~\ref{sec:open_problems}
-return to these gaps.
+Enforcement in diffusion systems accordingly takes two decode-time forms. The
+first is filtering: a proposed token is accepted only if the partial output
+remains completable, with \citet{muendler2025constrained} and
+\citet{zhang2026lave} testing this against a context-free grammar and
+\citet{suresh2025dingo} against a regular expression. The second is localized
+correction, in which feedback from a surrogate or a static analyzer is mapped
+back to the token regions responsible and those regions are re-masked and
+regenerated \citep{shao2026cdc}. Separately from decode-time enforcement,
+structure can be introduced during \emph{training}: \citet{xue2026ancoder} weight
+anchor tokens---keywords and identifiers---by their depth in the abstract syntax
+tree, so that a model trained this way resolves structurally salient positions
+earlier during denoising. They position this as an alternative to decode-time
+methods rather than a variant of them. Localized correction has no direct
+autoregressive analogue, since it depends on the diffusion decoder's editable
+intermediate state; this is our reading, though \citet{shao2026cdc} do contrast
+their approach with post-hoc filtering and whole-program regeneration.
 
-\paragraph{Takeaway.}
-The property hierarchy is standard, but the enforcement question is not: methods
-developed for autoregressive decoding rely on a complete prefix and do not
-transfer to diffusion decoders, a point made independently by
-\citet{muendler2025constrained} and \citet{zhang2026lave}. The compensating
-opportunity is that a diffusion decoder can revise committed positions, which
-\citet{shao2026cdc} exploit for localized correction. Evidence is unevenly
-distributed across the hierarchy, and the two grammar-level methods disagree about
-whether the earlier of them reliably preserves completability, so the strength of
-the guarantees available at that level is not yet settled.
+\paragraph{How strong are the guarantees at the grammar level?}
+The two context-free methods report different degrees of reliability, and the
+difference is traceable to what each certifies.
+\citet{muendler2025constrained} accept a proposed token when the intersection of
+the target grammar with the language of completions of the current partial output
+is non-empty, a test that is positive if and only if a valid completion exists.
+Their completion language admits arbitrarily many symbols between the fixed
+fragments, whereas a diffusion decoder on a fixed canvas assigns exactly one
+token per remaining \texttt{[MASK]}. The test therefore certifies completability
+in the language, not completability within the positions that remain. Consistent
+with this, \citet{muendler2025constrained} abort generation after 256 tokens or
+100 rejected proposals, and report results both counting aborted instances as
+invalid and repairing them by sampling directly from the intersection language.
+\citet{zhang2026lave} target exactly this gap: they verify a proposed token by
+sampling the remaining masked positions and parsing the resulting candidates, and
+their case study exhibits the failure mode, an intermediate state left with one
+\texttt{[MASK]} where a grammatical completion would require several tokens. The
+two papers are therefore not making contradictory claims about one quantity; they
+certify different notions of completability. \citet{zhang2026lave} also report a
+head-to-head comparison, improving syntactic@1 over
+\citet{muendler2025constrained} by $8.4$ points on their C++ benchmark with
+Dream-7B, though only on three of their five benchmarks, since grammars
+compatible with the earlier method were unavailable for Go and Java.
 
-% EVIDENCE: muendler2025constrained states its intersection test is non-empty iff
-% a valid completion exists, and reports guaranteed valid completions up to model
-% timeouts. zhang2026lave states that prior CFG-based dLLM constraining "often
-% leads to intermediate outputs that are impossible to complete" and cites that
-% work. We have not independently adjudicated this. Biruk/Hardik: please check
-% whether the two are measuring completability under different assumptions
-% (language-theoretic vs. bounded canvas vs. model-reachable) before 9.2 is
-% integrated.
+\paragraph{Coverage and takeaway.}
+Reported work on diffusion code models clusters at particular levels. The grammar
+level has dedicated methods \citep{suresh2025dingo, muendler2025constrained,
+zhang2026lave}; \citet{shao2026cdc} address static analysis together with
+functional correctness, the latter through a differentiable execution surrogate
+rather than actual execution; and \citet{xue2026ancoder} introduce syntactic
+structure through training. We did not identify work enforcing type or scope
+constraints during diffusion decoding as a distinct mechanism, nor
+diffusion-specific formal verification, so levels four, six and seven of the
+hierarchy are presently unoccupied in this literature;
+Section~\ref{sec:open_problems} returns to this. The property hierarchy itself is
+standard, but the enforcement question is not: methods built for autoregressive
+decoding assume a complete prefix and do not transfer, a point made independently
+by \citet{muendler2025constrained}, \citet{zhang2026lave} and
+\citet{suresh2025dingo}. The compensating opportunity is that a diffusion decoder
+can revise committed positions, which \citet{shao2026cdc} exploit. What remains
+unsettled is which notion of completability a decode-time constraint should
+certify, and at what cost; the evidence here is two methods evaluated on
+partially overlapping benchmarks.
 
 \subsection{Grammar- and AST-Guided Diffusion}
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
