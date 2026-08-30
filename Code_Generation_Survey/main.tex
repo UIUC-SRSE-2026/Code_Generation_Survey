@@ -445,22 +445,83 @@ Provide guidance on when to choose autoregressive, diffusion, or hybrid generati
 
 \subsection{Structure-Preserving Corruption and Denoising}
 \assignment{Rahul Bharti}{Biruk Abza, Shema Boris Benimana}
-Discrete diffusion models construct intermediate states through token level masking,
-for code, such corruption can remove syntactic and program dependencies, that could have provided useful information for reconstruction.
+The absorbing-state forward process of Section~\ref{sec:foundations} corrupts a
+program by replacing tokens with \texttt{[MASK]} independently of what those
+tokens denote, so a masked state carries no record of the syntactic or
+referential role of what was removed. As noted in
+Section~\ref{sec:foundations}, the evidence favouring this process over
+alternatives was collected on natural language and images, and we found no study
+that compares corruption processes on code. The design is therefore inherited
+rather than validated for this domain, which makes it a candidate for revision
+and the subject of this subsection.
 
-Existing work explore several ways to address this, but they operate at different stages.
-Structure can be incorporated into the forward process, the reverse process, or both.
+\paragraph{The available precedent is mixed.}
+Structure-aware corruption has been attempted before, within the paper that
+introduced the absorbing process. \citet{austin2021d3pm} evaluate two structured
+alternatives: for images, a discretized Gaussian process that transitions
+preferentially between similar intensities, which they report improves results
+substantially; and for text, a process transitioning between tokens that are
+neighbours in embedding space, which narrowly improved over uniform corruption on
+text8 and was worse than it on LM1B ($149.5$ against $137.9$). They describe the
+latter as a surprising negative result and conclude that not all notions of
+structure are meaningful, and that embedding similarity in particular may not be
+a meaningful notion of locality for a diffusion process. The contrast is
+informative for code: structure helped where the underlying relation was exact
+and metric, and did not where it was a learned approximation. Program structure
+is exact and machine-checkable, which is a reason to expect the code case may
+behave differently, but this is a conjecture and not something the reported
+evidence establishes.
 
-Outside of diffusion,AST-T5 explores AST aware segmentation and subtree corruption during pretraining,
-it masks AST-derived subtrees rather than arbitrary spans.\cite{GongETAL2024ASTT5}
+\paragraph{What has been built so far.}
+Existing approaches introduce structure at different stages, and separating them
+clarifies what remains open. On the forward side and outside diffusion,
+\citet{gong2024astt5} align the corrupted spans of a T5-style objective with
+abstract syntax tree subtrees rather than arbitrary spans, and report their
+largest gains on code-to-code tasks, exceeding CodeT5 by two points of exact
+match on Bugs2Fix and three on Java--C\# transpilation, with more modest
+differences on HumanEval and MBPP. Within diffusion, the forward process has been
+modified in weaker ways: \citet{xie2025dreamcoder} apply a token-level
+reweighting $w(t, x_t, n)$ that they describe as assigning higher noise rates to
+harder-to-predict tokens, a formulation that is position- and context-dependent
+and could in principle be made structure-dependent, and
+\citet{fan2026stablediffcoder} adopt a block-wise clipped noise schedule chosen
+to guarantee non-trivial supervision within each block, arguing that the
+corruption pattern determines how informative the resulting denoising contexts
+are. On the reverse side, \citet{xue2026ancoder} leave the forward process
+unchanged and instead order resolution by syntactic salience, unmasking keywords
+and identifiers early to scaffold the remainder. No system we reviewed makes the
+forward process itself preserve a program invariant.
 
-Stable-Diffcoder shows that the choice of corruption patterns affects the informativeness and learnability of denoising contexts \cite{FanETAL2026StableDiffCoder}.
-Another work, AnCoder uses AST-derived anchors to expose structurally important tokens earlier in reverse process, providing a hierarchical scaffold for subsequent generation \cite{XueETAL2026AnCoder}.
+\paragraph{The design tension.}
+Placing structure in the forward process biases the distribution of states the
+model is trained to denoise, whereas placing it in the reverse process leaves
+that distribution general and asks the denoiser to infer structure it was never
+explicitly shown. The first carries a risk that the survey has already
+encountered: \citet{fan2026stablediffcoder} argue that a model performs best when
+the corrupted states seen in training resemble those met at inference
+(Section~\ref{sec:foundations}). A forward process restricted to, say, deleting
+well-formed subtrees would never present the partially formed states that arise
+during multi-region infilling, which is precisely the setting the constrained
+decoding methods of Section~\ref{sec:verification} must operate in. Narrowing
+the forward process to preserve structure and keeping it broad enough to cover
+inference-time states are therefore competing objectives, and no reported work
+quantifies the exchange.
 
-These approaches expose a fundamental trade off. Making the forward process more structure-aware can encode structural bias into training distribution. but excessive constraints may restrict distribution of corrupted contexts that may limit range of conditional reconstruction problems it can handle during denoising.
-conversely, relying on reverse process to introduce structure preserves a general forward process but places burden on reverse process to infer structural dependencies.
-
-How forward processes can preserve richer program invariants such as scope, types, and semantics while remaining learnable remains an open problem.
+\paragraph{Open questions.}
+Three follow from the gaps identified earlier rather than from the topic in
+general. First, whether structure-aware corruption helps for code at all is
+untested, and the comparison that Section~\ref{sec:foundations} found missing
+--- absorbing against uniform against a structure-aware process, on code
+benchmarks at matched decoding budgets --- is the experiment that would settle
+it. Second, the invariants worth preserving are not all equally tractable:
+bracket and block structure is context-free and decidable on partial programs,
+whereas scope and type consistency are the levels at which
+Section~\ref{sec:verification} found no diffusion-specific mechanism, and a
+forward process that preserved them would have to define what a type-correct
+partially masked program is. Third, if structure enters the forward process, the
+likelihood bounds by which these models are compared are taken with respect to
+that process, so a structure-aware model and a uniformly masked one are no longer
+being scored on the same quantity; how to compare them fairly is unresolved.
 
 \subsection{Dynamic and Unbounded Program Length}
 \assignment{Jisan Ahmed}{Neevan Redkar, Rahul Bharti}
