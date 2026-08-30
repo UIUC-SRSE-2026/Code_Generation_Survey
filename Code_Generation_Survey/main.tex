@@ -217,83 +217,122 @@ Explain foundational formulations and their relationship to masked language mode
 
 Given the absorbing-state formulation of Section~\ref{sec:foundations}, a
 further design choice is the granularity at which denoising is applied. Under
-\emph{full-sequence denoising}, every masked position in the sequence is
-predicted from one bidirectional context at each denoising step
-\citep{sahoo2024mdlm, nie2025llada}. \citet{arriola2025block} instead factorize
-the sequence into $B$ contiguous blocks of length $L'$ and model
+\emph{full-sequence denoising}, every masked position is predicted from one
+bidirectional context at each denoising step \citep{sahoo2024mdlm,
+nie2025llada}. \citet{arriola2025block} instead partition the sequence into $B$
+contiguous blocks of length $L'$ and factorize
 \begin{equation}
     \log p_\theta(x) = \sum_{b=1}^{B} \log p_\theta(x_b \mid x_{<b}),
 \end{equation}
-where each block conditional is modelled by discrete diffusion within that
-block, conditioned on previously generated blocks. The construction is
-autoregressive across blocks and diffusion within them, and $L'$ interpolates
-between the two families: $L'=L$ recovers full-sequence diffusion and $L'=1$
-recovers autoregressive generation. The same construction is referred to as
-semi-autoregressive generation by \citet{sahoo2024mdlm} and \citet{nie2025llada}.
+modelling each block conditional by discrete diffusion within that block,
+conditioned on previously generated blocks. The construction is autoregressive
+across blocks and diffusion within them. Taking $B=1$ leaves a single diffusion
+term over the whole sequence, and at $L'=1$ \citet{arriola2025block} show the
+objective is equivalent in expectation to the autoregressive negative
+log-likelihood; the behaviour actually observed at that setting is discussed
+below.
+
+Terminology needs care here. \citet{arriola2025block} \emph{train} a model for
+this factorization and call the resulting class semi-autoregressive.
+\citet{sahoo2024mdlm} and \citet{nie2025llada} apply the same word to
+\emph{samplers}: MDLM supplies semi-autoregressive samplers, and
+\citet{nie2025llada} report that LLaDA supports blockwise sampling ``without
+requiring any further modifications or retraining''. Blockwise decoding of a
+full-sequence-trained model is therefore not the same object as a model trained
+under the block factorization, and the two should not be read as interchangeable
+(Section~\ref{sec:background}).
 
 \paragraph{What the block factorization is introduced to provide.}
-\citet{arriola2025block} motivate the factorization by two properties that
-full-sequence denoising lacks. Because denoising conditions on bidirectional
-context over the whole canvas, a full-sequence model cannot reuse key--value
-caches across denoising steps; conditioning each block only on completed blocks
-restores that reuse. Second, a full-sequence model generates a fixed-length
-canvas, whereas generating blocks in sequence admits variable-length output:
-\citet{arriola2025block} report samples roughly ten times longer than those of a
-full-sequence baseline restricted to its training context, and longer than the
-training context itself.
+\citet{arriola2025block} motivate it by two properties that full-sequence
+denoising lacks. First, because denoising conditions on bidirectional context
+over the whole canvas, a full-sequence model cannot reuse key--value caches
+across denoising steps, whereas conditioning each block only on completed blocks
+restores that reuse. Second, a full-sequence diffusion model is limited to the
+output context length fixed at training time, whereas generating blocks in
+sequence allows generation to continue past it. Sampling until an
+end-of-sequence token or a drop in sample entropy, they record generation
+lengths over 500 samples on OpenWebText: a maximum of $9982$ tokens against
+$1024$ for SEDD \citep{lou2024sedd}, which is capped at its training context, or
+up to roughly ten times longer. The median lengths are close ($798$ against
+$1021$), so the gain is in the reachable maximum rather than in typical sample
+length.
 
 \paragraph{Evidence on block size.}
-The reported effect of $L'$ differs between studies, and the difference tracks
-whether block structure was present during training. \citet{arriola2025block},
-who train with block structure, report on LM1B at 65B tokens that perplexity
-improves monotonically as blocks shrink---$\le\!30.60$, $\le\!29.83$ and
-$\le\!28.23$ for $L'$ of $16$, $8$ and $4$---against $\le\!31.78$ for a
-full-sequence model and $22.83$ for an autoregressive transformer.
-\citet{nie2025llada}, who apply block sampling to a model trained with
-full-sequence masked diffusion, report the opposite ordering on LLaDA 8B Base,
-where HumanEval accuracy rises with block length ($14.6$, $15.9$, $19.5$ and
-$29.9$ for $L'$ of $2$, $4$, $8$ and $32$) and full-sequence sampling is best at
-$35.4$. \citet{fan2026stablediffcoder} offer an account consistent with both
-observations, arguing that performance is highest when the contexts seen during
-training resemble those encountered at inference, so that a model trained at
-block size $B$ decodes best at block size $B$. On this reading the two results
-locate the optimum of a training choice rather than establishing a preferred
-block size in general.
+Two studies vary $L'$, but on different axes, and their results answer different
+questions. \citet{arriola2025block} vary it as a \emph{training} choice: from a
+base model pre-trained at $L'=L$, they fine-tune separate variants under
+different $L'$ and report on LM1B, at a context length of 128 and a budget of
+65B tokens, perplexity bounds of $\le\!30.60$, $\le\!29.83$ and $\le\!28.23$ for
+$L'$ of $16$, $8$ and $4$, against $\le\!31.78$ for the full-sequence model MDLM
+\citep{sahoo2024mdlm}. Because their LM1B preprocessing differs from earlier
+work, they retrain the autoregressive baseline, SEDD and MDLM under their own
+setup, which makes the comparison internally controlled; the autoregressive
+baseline reaches a perplexity of $22.83$. The diffusion figures are variational
+upper bounds and the autoregressive figure is not, so the two are not quantities
+of the same kind.
 
-Two caveats limit how far the perplexity comparison can be pushed.
-\citet{arriola2025block} note that their bound is tight at $L'=1$ and becomes
-looser as $L'\to L$, so perplexities reported at different block sizes are
-bounds of differing tightness rather than directly comparable quantities. They
-also report that at $L'=1$, where the objective equals the autoregressive
-likelihood in expectation, high gradient variance still leaves the model short of
-autoregressive perplexity, and identify that variance as a limiting factor.
+\citet{nie2025llada} vary $L'$ as a \emph{sampling} choice on a fixed
+full-sequence-trained model, and find the reverse direction: on LLaDA~8B Base,
+HumanEval accuracy rises with block length---$26.2$, $27.4$, $31.1$ and $32.3$
+for $L'$ of $2$, $4$, $8$ and $32$ under their fixed-length blockwise
+strategy---and is highest at $35.4$ under full-sequence sampling. Their
+variable-length blockwise strategy shows the same upward trend from a lower
+base, but terminates on an end-of-sequence token instead of at a fixed length,
+so it varies the stopping rule as well as the block size and is not matched to
+the full-sequence setting.
+
+Because one result concerns the block size a model is trained for and the other
+the block size it is decoded with, the two are not in direct conflict.
+\citet{fan2026stablediffcoder} give one account under which both are expected,
+arguing that performance is highest when the contexts seen during training
+resemble those met at inference, so that a model trained at a given block size
+decodes best at that size. Two caveats bound the perplexity evidence.
+\citet{arriola2025block} note that their bound is tight at $L'=1$ and looser as
+$L'\to L$, so perplexities at different block sizes are bounds of differing
+tightness. Their $L'=1$ case study is also more informative than the equivalence
+in expectation alone suggests: trained on 16B tokens of LM1B under the standard
+schedule, the model reaches $\le\!25.56$ against $22.88$ for the autoregressive
+baseline, a gap they attribute to computing the loss on masked positions only.
+Redesigning the forward process to mask every token removes the gap, giving
+$22.88$ and reducing the measured variance of the objective from $1.52$ to
+$0.11$. On their evidence the variance is a property of how the objective is
+ordinarily trained rather than an inherent cost of the block factorization.
 
 \paragraph{Evidence for code.}
-\citet{fan2026stablediffcoder} provide the one comparison we found that holds
-data, architecture and training pipeline fixed between a block diffusion code
-model and an autoregressive one. Stable-DiffCoder-8B, continually pre-trained
-with block size $4$ on 1.3T tokens from an autoregressive checkpoint, exceeds its
-autoregressive counterpart on three of the four EvalPlus base-model metrics
-reported (HumanEval $79.3$ against $77.4$, HumanEval+ $73.8$ against $68.3$,
-MBPP $83.6$ against $82.0$) and falls below it on the fourth (MBPP+ $67.7$
-against $69.0$). This is a single preprint study at one block size and one
-scale.
+\citet{fan2026stablediffcoder} report the closest comparison we identified
+between a block diffusion code model and an autoregressive one.
+Stable-DiffCoder-8B reuses the architecture and data of Seed-Coder-8B and is
+continually pre-trained with block size $4$ on 1.3T tokens starting from that
+model's pre-annealing checkpoint. On the four EvalPlus base-model metrics
+reported it exceeds Seed-Coder-8B on three (HumanEval $79.3$ against $77.4$,
+HumanEval+ $73.8$ against $68.3$, MBPP $83.6$ against $82.0$) and falls below it
+on the fourth (MBPP+ $67.7$ against $69.0$), where MBPP denotes the
+human-verified 399-task EvalPlus subset. Training compute is not matched, since
+the diffusion model receives the additional 1.3T-token stage; the authors'
+compute-matched curriculum comparisons are conducted separately at 2.5B scale.
+The paper states the EvalPlus chat-style prompting template for Stable-DiffCoder
+but not for the baselines, so the evaluation protocol is not fully specified.
+This is a single preprint study at one block size and one model scale.
 
 \paragraph{Takeaway.}
-Block diffusion is best characterised as a parameterized family containing
-full-sequence diffusion and autoregressive generation as endpoints, and the
-reported evidence supports the mechanisms claimed for it: key--value cache reuse
-and variable-length generation \citep{arriola2025block}. What the evidence does
-not yet establish is a preferred operating point. Block-size trends run in
-opposite directions in \citet{arriola2025block} and \citet{nie2025llada}, are
-reconcilable only through the training-inference alignment argument of
-\citet{fan2026stablediffcoder}, and rest in part on likelihood bounds whose
-tightness varies with the quantity being compared. The latency side of the
-trade-off is the least documented: the studies reviewed here report perplexity,
-benchmark accuracy and NFE, and \citet{fan2026stablediffcoder} state explicitly
-that their comparison precedes any accounting of inference-time speed. Wall-clock
-comparisons under matched decoding budgets are treated in
-Section~\ref{sec:evaluation}.
+Block diffusion is a parameterized family whose endpoints are full-sequence
+diffusion and, at $L'=1$, an objective equivalent in expectation to the
+autoregressive one; the reported evidence supports the two mechanisms claimed
+for it, key--value cache reuse and generation beyond the training context
+\citep{arriola2025block}. The evidence does not establish a preferred block
+size. The trends reported by \citet{arriola2025block} and \citet{nie2025llada}
+run in different directions, but they vary block size at training and at
+sampling time respectively, on different datasets, metrics and model scales, so
+they are not a disagreement about a common quantity; the training--inference
+alignment argument of \citet{fan2026stablediffcoder} offers one account under
+which both are expected. The perplexity evidence also rests partly on bounds
+whose tightness varies with block size. Inference cost is the least documented
+side of the comparison: \citet{nie2025llada} report throughput against an
+autoregressive model, but we identified no wall-clock measurement isolating
+blockwise from full-sequence decoding, and \citet{fan2026stablediffcoder} report
+no inference-speed measurement, describing such an advantage only as potential.
+Section~\ref{sec:evaluation} returns to the conditions under which efficiency
+claims can be compared.
 
 \subsection{Training Objectives and Parameterizations}
 \assignment{Shema Boris Benimana}{Xiangyu Peng, Kalkidan Mengistu, Nazmus Sakib}
