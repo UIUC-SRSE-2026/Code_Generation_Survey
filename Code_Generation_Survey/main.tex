@@ -3118,8 +3118,126 @@ What is supported by the evidence assembled across this section is that the choi
 How can forward processes preserve program syntax, scope, types, and semantics while remaining learnable?
 
 \subsection{Dynamic and Unbounded Program Length}
+\label{subsec:dynamic-unbounded-length}
 \assignment{Jisan Ahmed}{Neevan Redkar, Rahul Bharti}
-How can diffusion models generate long, variable-length programs without wasteful fixed canvases?
+
+Removing a fixed output canvas is necessary for long program generation, but it
+is not sufficient.  The length mechanisms reviewed in
+Section~\ref{sec:infilling} distinguish outputs of different visible lengths
+from inference that actually changes sequence topology.  A stronger notion of
+\emph{extensible} generation requires the model to allocate new regions without
+choosing a final length in advance; an operationally \emph{unbounded} system
+would also need incremental rather than full-canvas computation, persistent
+program state beyond the active window, revision of earlier commitments, and a
+reliable stopping rule.  These requirements are separable.  In particular, an
+EOS-trimmed or predicted-length response is variable in appearance but remains
+bounded by its allocated canvas, whereas a model defined over variable-
+dimensional sequences may still have finite context, memory, or inference caps.
+
+Existing canvas-control methods mainly relocate the bound.  Training-free
+LR-DLLM searches over candidate span lengths and corrects a length-dependent
+confidence bias, but pays additional forward evaluations and searches only
+within a configured range \citep{ChengETAL2026LengthRegularization}.  DreamOn learns
+internal expansion and deletion states and provides direct code evidence that
+both operations matter, yet its HumanEval-Infilling and SantaCoder-FIM
+experiments cap expansion at $L_{\max}=128$ and use a 1024-token training context
+\citep{WuETAL2026DreamOn}.  Native variable-dimensional processes remove the master
+canvas more fundamentally.  FlexMDM starts from an empty sequence and learns
+both token unmasking and mask insertion; DID instead defines a forward deletion
+process and a reverse insertion process without processing placeholder masks or
+padded positions \citep{KimETAL2026FlexMDM,DingETAL2026DID}.  Their theoretical state
+spaces support variable length, but reverse generation does not provide general
+insertion--deletion editing: FlexMDM and DID insert while generating rather than
+reliably deleting already committed content.  Moreover, FlexMDM's code evidence
+is single-line HumanEval-Infilling, while DID reports language-modeling rather
+than executable-code experiments.  Native topology therefore resolves advance
+allocation, not long-program coherence or systems scaling.
+
+The most practical route to repeated extension currently makes the global
+generation spine autoregressive and keeps diffusion local.  Block Diffusion
+conditions on completed blocks causally, denoises the active block
+bidirectionally, and caches the completed prefix; a 110M-parameter model trained
+with context length 1024
+generated OpenWebText samples beyond 2000 tokens, demonstrating extension beyond
+its training horizon \citep{ArriolaETAL2025BlockDiffusion}.  This result is not long-
+code evidence, and the same study required an entropy guard for degenerate
+run-on samples.  EOS-led dLLM-Var and Truncated Block Generation similarly append
+masked blocks as needed, but reported code evaluations use finite generation
+caps or task-specific block, truncation, and continuation thresholds
+\citep{YangETAL2025DLLMVariableLength,ZhouETAL2026TruncatedBlocks}.  Autoregression across blocks thus
+supplies recurrence and cacheability, while diffusion supplies parallel or
+iterative refinement inside the active region.  It also creates an irrevocable
+commitment boundary: a completed block can contain a delimiter, declaration, or
+data-flow error that becomes the premise for every later block.  Flexible token
+sets, concurrent multi-block denoising, and reopening selected blocks weaken
+this boundary, respectively, but retain bounded active sets or editing windows
+and currently lack long executable-code validation
+\citep{ArriolaKuleshovETAL2026SetDiffusion,JinETAL2026MultiBlockDiffusion,MouETAL2026MultiBlockEditing}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/unbounded_length_figure.png}
+    \caption{Capability gaps and commitment boundaries for dynamic-length
+    generation.  (a) The categorical entries in
+    Table~\ref{tab:unbounded-length-requirements} are mapped to radial levels
+    (no${}=0$, partial${}=0.5$, yes${}=1$); they are capability codes, not
+    comparable performance measurements.  Every current family lacks
+    executable long-program evidence.  (b) Causal block commitment permits
+    incremental generation and caching but prevents later blocks from repairing
+    a committed error; flexible or concurrent blocks recover bounded revision,
+    not unrestricted global editing.  The boxed Block Diffusion result is
+    boundary evidence for general-text extrapolation, not reliable long-code
+    generation \citep{ArriolaETAL2025BlockDiffusion}.}
+    \label{fig:unbounded-length}
+\end{figure}
+
+Figure~\ref{fig:unbounded-length} makes the shared evidence gap and the block
+commitment boundary visible, while
+Table~\ref{tab:unbounded-length-requirements} preserves the exact categorical
+coding.  Closing the gap requires a structure-aware policy that decides whether
+to extend, refine, or reopen a region; boundaries should follow program units
+rather than fixed token counts or confidence alone.  A compact, updateable state
+must preserve identifiers, scope, types, control/data flow, imports, and tests
+after raw tokens leave the active window.  Insertions and revisions must repair
+positional encodings and cached states without forcing global recomputation,
+while stopping should reflect syntactic closure and semantic completion rather
+than merely EOS calibration or exhausted masks.
+
+Evaluation is the immediate bottleneck: current code evidence is concentrated
+on short Python functions and infills.  Future studies should stratify
+executable tasks by target length and dependency distance and jointly report
+functional correctness, stopping errors, model evaluations per emitted token,
+peak memory, unused positions, revision radius, and performance beyond both
+training length and context.  Until such evidence exists, ``unbounded'' should
+identify an algorithmic support property, not an empirical claim about reliable
+long-program generation.
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.12}
+    \caption{Requirements exposed by dynamic and long program generation.
+    ``Partial'' marks family-level heterogeneity or a capability limited by a
+    configured maximum, one-way insertion, or a bounded revision window.  The
+    final column asks for executable long-program evidence, not variable-length
+    text or short function completion.}
+    \label{tab:unbounded-length-requirements}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{lccccc}
+        \toprule
+        Family & No preset canvas & Internal resize & Incremental state & Earlier revision & Long-code evidence \\
+        \midrule
+        Prediction/padded canvas & no & no & no & no & no \\
+        Search or learned edits & partial & yes & no & partial & no \\
+        Native insertion diffusion & yes & partial & no & no & no \\
+        AR blocks, local diffusion & yes & no & yes & no & no \\
+        Flexible/concurrent blocks & yes & partial & yes & partial & no \\
+        Target capability & yes & yes & yes & yes & required \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+\FloatBarrier
 
 \subsection{Repository-Level and Long-Context Generation}
 \assignment{Amirkia Rafiei Oskooei}{Devansh Upadhyay, Naol Taye Dibaba, Beg\"um Atay}
