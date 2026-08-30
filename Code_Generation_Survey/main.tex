@@ -10,7 +10,10 @@
 
 \usepackage{url}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{float}
@@ -1414,7 +1417,229 @@ The optimal operating envelope in discrete diffusion code generation pairs non-l
 \subsection{Block-Autoregressive and Hybrid Models}
 \label{sec:hybrid_architectures}
 \assignment{Jisan Ahmed}{Rahul Bharti, Akib Laam}
-Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
+Hybrid models are most usefully distinguished by their \emph{commitment
+boundary}: which decisions are made causally and become stable, and which
+remain available for parallel prediction or iterative revision.  For a sequence
+partitioned into $B$ contiguous blocks, the canonical block-autoregressive
+factorization is
+\begin{equation}
+    p_\theta(\vy \mid c)
+    = \prod_{b=1}^{B} p_\theta(\vy_b \mid c,\vy_{<b}),
+    \label{eq:block-ar-factorization}
+\end{equation}
+where each block conditional is implemented by diffusion rather than by a
+left-to-right token model.  Completed blocks provide a causal prefix that can be
+cached, while the active block admits bidirectional denoising and multi-token
+updates.  This moves serial dependence from tokens to blocks and permits the
+sequence to grow until EOS, but it also makes completed blocks difficult to
+revise.  In code, the block boundary is therefore not merely a throughput knob:
+it determines whether a delimiter pair, expression, statement, or local
+data-flow dependency can be resolved jointly.  Moreover, ``autoregressive
+global structure'' here denotes a conditional generation spine, not by itself
+an explicit semantic plan.
+
+SSD-LM established this semi-autoregressive pattern by generating text blocks
+left-to-right and diffusing within each block, thereby recovering flexible
+output length and local bidirectional context \citep{HanETAL2022SSDLM}.  Block
+Diffusion subsequently formalized the interpolation between token-level
+autoregression and full-sequence diffusion, including exact reuse of the
+key--value cache for completed blocks \citep{ArriolaETAL2025BlockDiffusion}.  Recent
+AR-to-diffusion conversions make the comparison more code-relevant.  In a
+controlled 2B study, SDAR retained much of its autoregressive source model's
+HumanEval and MBPP performance (40.0 versus 42.1 and 42.9 versus 44.4,
+respectively), whereas a full masked-diffusion baseline scored 21.3 and 27.2.
+At 30B-A3B, however, the direction was mixed: SDAR exceeded its AR counterpart
+on HumanEval (87.2 versus 84.8) but trailed it on MBPP (71.6 versus 75.1)
+\citep{ChengETAL2025SDAR}.  Thus AR initialization and blockwise conditioning can
+preserve code capability, but do not establish a uniform advantage from local
+bidirectionality.
+
+Fixed blocks are only one possible frontier.  D2F begins denoising a future
+block before its predecessor is fully settled, creating a pipeline across
+partially resolved blocks; on Dream-Base-7B it raised HumanEval throughput from
+20.2 to 73.2 tokens/s ($3.6\times$) while score improved slightly from 54.3 to
+55.5, and MBPP throughput rose from 10.4 to 105 tokens/s ($10.1\times$) with
+score improving from 56.2 to 56.4 \citep{WangETAL2025D2F}.  This is direct code evidence for inter-block overlap, but
+the method adds distillation and confidence thresholds, and later blocks are
+conditioned on an incomplete premise.  AdaBlock instead changes block size at
+inference from confidence dynamics, reducing premature commitment and delayed
+unmasking without retraining \citep{LuETAL2025AdaBlock}; its notion of a semantic
+boundary is still statistical rather than grounded in an AST, scope, or
+control-flow graph.  Set Diffusion generalizes the frontier further by
+factorizing over variable-position, variable-length token sets and updating a
+set-causal cache after each step \citep{ArriolaKuleshovETAL2026SetDiffusion}.  It provides a
+clean route to insertion and non-contiguous generation, but its reported
+evidence covers language, summarization, and mathematics rather than code.
+These methods show that the central choice is not simply block size, but when
+and on what evidence a region becomes irrevocable.
+
+Figure~\ref{fig:commitment-boundary} summarizes where the six families place
+causal authority, while Table~\ref{tab:hybrid-ar-diffusion} separates their
+representative code results from the inference each result supports.
+
+A second family reverses the hierarchy: diffusion chooses the global order or
+location, whereas autoregression enforces coherence inside each chosen region.
+ReFusion reorganizes unresolved positions into slots, selects slots in a
+diffusion-like order, and fills tokens autoregressively within each slot
+\citep{LiETAL2025ReFusion}.  In its 120K-example controlled retraining comparison,
+ReFusion improved HumanEval over the corresponding Qwen3-8B AR model (70.12
+versus 63.72) but underperformed it on MBPP (58.20 versus 66.00), cautioning
+against interpreting a non-linear generation trace as evidence of better global
+reasoning.  CoDiLA keeps a bidirectional code DLM as the global scheduler but
+soft-conditions a small AR model on its token marginals to generate a locally
+joint block \citep{HerscheETAL2026CoDiLa}.  This directly targets a code-specific
+failure of parallel marginal sampling: individually plausible tokens may form
+an invalid joint phrase.  At four tokens per step, CoDiLA increased pass@1 over
+Dream-Coder from 24.4 to 51.8 on HumanEval and from 33.9 to 55.6 on MBPP, with
+moderate throughput reductions; at eight tokens per step, code-extraction
+failures on HumanEval fell from 70\% to 16\%.  The gain is strongest evidence
+that local causal structure matters, but it is limited to small blocks and adds
+an auxiliary model and tokenizer interface.  Neither result demonstrates that
+the global scheduler has formed a repository-level plan.
+
+Other hybrids retain autoregression as the final authority and use diffusion as
+a proposal mechanism.  TiDAR combines parallel diffusion drafting and causal
+acceptance in one forward pass with an exact cache \citep{LiuETAL2025TiDAR}, while
+FLARE converts a hybrid-attention checkpoint so that the same model supports an
+AR-trust path and a diffusion-trust path \citep{ZhuETAL2026FLARE}.  The latter's
+code results reveal the remaining asymmetry: at 9B, diffusion-trust scored 82.32
+versus 92.07 for AR-trust on HumanEval and 5.71 versus 49.71 on LiveCodeBench
+v6, although the authors identify extraction and truncation as sources of
+under-reporting.  With separate models, DFlash uses a lightweight block-
+diffusion drafter whose proposals are verified by the target AR model; on one
+H200 with Qwen3-8B it reported 5.14$\times$, 4.65$\times$, and 5.51$\times$
+speedups on HumanEval, MBPP, and LiveCodeBench, respectively
+\citep{ChenETAL2026DFlash}.  xPress adds a lightweight causal refiner and uses a few
+parallel iterations to propagate dependencies across the draft, raising the
+reported HumanEval speedup from 5.0$\times$ to 6.6$\times$ in the same target
+and hardware setting \citep{WangETAL2026XPress}.  Because the target AR verifier
+determines the accepted output, these are compelling systems results but do not
+improve the target distribution or constitute diffusion-based reasoning.
+
+The reverse staging---an AR draft followed by diffusion repair---offers a more
+literal form of local revision.  Speculative Refinement preserves low-entropy
+tokens from an AR draft and remasks the rest for a diffusion model, but its
+HumanEval score at 64 refinement steps (25.61) remained below the AR draft alone
+(44.51) \citep{GuptaETAL2026SpeculativeRefinement}.  This negative result exposes a general
+\emph{refinement tension}: a second model can supply a useful structural prior
+when the diffusion baseline fails, yet can also overwrite correct decisions.
+It follows that editability is not equivalent to effective error correction;
+hybrids need calibrated acceptance, rollback, or executable feedback.
+
+\begin{figure*}[t]
+    \centering
+    \begin{tikzpicture}[
+        font=\footnotesize,
+        fam/.style={rectangle, draw, rounded corners, align=center,
+                    text width=2.8cm, minimum height=1.2cm,
+                    fill=blue!5, inner sep=3pt},
+        axisarrow/.style={-{Latex[length=2.5mm]}, thick}
+    ]
+        \draw[axisarrow] (0,0) -- (15.5,0);
+        \node[anchor=west] at (0,0.25) {\textbf{More causal commitment}};
+        \node[anchor=east] at (15.5,0.25) {\textbf{More parallel/revisable state}};
+
+        \node[fam] (b1) at (1.5,1.7)
+            {Diffusion draft, AR verify\\DFlash, xPress};
+        \node[fam] (b2) at (4.0,-1.7)
+            {Unified dual paths\\TiDAR, FLARE};
+        \node[fam] (b3) at (6.5,1.7)
+            {AR across blocks\\SSD-LM, Block Diffusion, SDAR};
+        \node[fam] (b4) at (9.0,-1.7)
+            {Overlapping / adaptive frontiers\\D2F, AdaBlock, Set Diffusion};
+        \node[fam] (b5) at (11.5,1.7)
+            {Global diffusion, local AR\\ReFusion, CoDiLA};
+        \node[fam] (b6) at (14.0,-1.7)
+            {AR draft, diffusion revision\\Speculative Refinement};
+
+        \draw[gray, dashed] (1.5,0) -- (b1.south);
+        \draw[gray, dashed] (4.0,0) -- (b2.north);
+        \draw[gray, dashed] (6.5,0) -- (b3.south);
+        \draw[gray, dashed] (9.0,0) -- (b4.north);
+        \draw[gray, dashed] (11.5,0) -- (b5.south);
+        \draw[gray, dashed] (14.0,0) -- (b6.north);
+        \foreach \x in {1.5,4.0,6.5,9.0,11.5,14.0}
+            \filldraw[black] (\x,0) circle (1.4pt);
+    \end{tikzpicture}
+    \caption{A qualitative commitment-boundary spectrum for hybrid
+    autoregressive--diffusion families.  Position estimates how much final
+    state is irrevocably authorized by a causal mechanism rather than left to
+    parallel prediction or revision; it is not a ranking of quality, speed, or
+    diffusion compute.  Dual-path models can move along the spectrum by changing
+    which path is trusted.  Quantitative evidence appears in
+    Table~\ref{tab:hybrid-ar-diffusion}.}
+    \label{fig:commitment-boundary}
+\end{figure*}
+
+\begin{table*}[t]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.15}
+    \caption{Representative code evidence for the hybrid families in
+    Figure~\ref{fig:commitment-boundary}.  Arrows denote the within-paper
+    comparison named in each cell, not a cross-paper ranking.  Scores and speed
+    are not cross-paper comparable because models, data, prompts, decoding
+    budgets, output lengths, software, and hardware differ.}
+    \label{tab:hybrid-ar-diffusion}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{0.19\textwidth}
+                    >{\raggedright\arraybackslash}p{0.23\textwidth}
+                    >{\raggedright\arraybackslash}p{0.31\textwidth}
+                    >{\raggedright\arraybackslash}p{0.20\textwidth}}
+        \toprule
+        Family and evidence source & Commitment and local update & Representative code result & Supported interpretation and limit \\
+        \midrule
+        AR across blocks: SDAR \citep{ChengETAL2025SDAR}
+        & Fixed left-to-right blocks; bidirectional diffusion within the active block
+        & 2B, AR$\rightarrow$SDAR: HumanEval 42.1$\rightarrow$40.0; MBPP 44.4$\rightarrow$42.9. 30B-A3B: HumanEval 84.8$\rightarrow$87.2; MBPP 75.1$\rightarrow$71.6
+        & Capability is largely preserved but benchmark- and scale-dependent; fixed boundaries remain irrevocable \\
+
+        Overlapping frontier: D2F \citep{WangETAL2025D2F}
+        & A future block starts before its predecessor is settled
+        & Dream-Base-7B, HumanEval: 20.2$\rightarrow$73.2 tokens/s and 54.3$\rightarrow$55.5 score; MBPP: 10.4$\rightarrow$105 tokens/s and 56.2$\rightarrow$56.4 score
+        & Strong within-model systems gain with slight quality improvement; adds distillation, thresholds, and incomplete-prefix risk \\
+
+        Global diffusion, local AR: ReFusion and CoDiLA \citep{LiETAL2025ReFusion,HerscheETAL2026CoDiLa}
+        & Diffusion selects slots/regions; AR models joint dependencies locally
+        & ReFusion controlled AR$\rightarrow$hybrid: HumanEval 63.72$\rightarrow$70.12; MBPP 66.00$\rightarrow$58.20. CoDiLA at four tokens/step: HumanEval 24.4$\rightarrow$51.8; MBPP 33.9$\rightarrow$55.6
+        & Strong local-coherence evidence, but mixed across tasks; auxiliary interfaces and small blocks, mainly Python functions \\
+
+        Unified dual paths: FLARE \citep{ZhuETAL2026FLARE}
+        & One checkpoint supplies diffusion proposals and an AR trust/verification path
+        & FLARE-9B, AR-Trust/Diffusion-Trust: HumanEval 92.07/82.32$^{*}$; LiveCodeBench v6 49.71/5.71$^{*}$
+        & The trusted path matters substantially; $^{*}$the paper flags extraction or length-limit under-reporting \\
+
+        Diffusion draft, AR verification: DFlash and xPress \citep{ChenETAL2026DFlash,WangETAL2026XPress}
+        & Diffusion proposes a block; the target AR model accepts a valid prefix
+        & Qwen3-8B DFlash: 5.14$\times$/4.65$\times$/5.51$\times$ on HumanEval/MBPP/LiveCodeBench; xPress raises HumanEval 5.0$\times$$\rightarrow$6.6$\times$
+        & Preserves the target AR distribution, not program correctness; hardware- and serving-specific \\
+
+        AR draft, diffusion revision: Speculative Refinement \citep{GuptaETAL2026SpeculativeRefinement}
+        & An AR scaffold fixes low-entropy tokens; diffusion revises the remainder
+        & HumanEval at 64 refinement steps: 25.61 versus 44.51 for the AR draft alone
+        & Direct evidence of refinement tension in one model pair; two-model and evaluation-pipeline mismatch \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+Taken together, the literature supports a narrower conclusion than the phrase
+``AR for planning, diffusion for realization'' suggests.  Blockwise causality
+provides ordering, length flexibility, and cacheable state; local AR decoding
+preserves multi-token syntax; diffusion supplies parallel proposals and a
+revisable frontier.  Indeed, recent analysis finds that block-diffusion models
+adapted from AR checkpoints remain strongly aligned with left-to-right
+commitment, and that indiscriminate parallel commitment can sharply reduce
+quality \citep{HouKwokETAL2026PARD}.  The strongest code evidence is still concentrated
+on HumanEval, MBPP, and LiveCodeBench under paper-specific serving conditions;
+there is little controlled evidence for cross-file consistency, long-horizon
+repair, or semantic rollback.  A code-native hybrid should therefore learn
+boundaries around syntactic and semantic units, defer low-confidence global
+decisions, and reopen committed regions when compilation, types, tests, or
+repository dependencies contradict them.  Learning such commitment and
+rollback policies from execution feedback provides the natural connection to
+reinforcement learning in the next subsection.
+
+\clearpage
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
 \label{sec:policy_optimization}
