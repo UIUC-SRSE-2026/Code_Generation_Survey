@@ -1,20 +1,124 @@
-# LaTeX build output
+# .gitignore for a LaTeX paper repository.
+#
+# Everything here is a file the compiler regenerates from the sources. Source
+# files, figures and the bibliography are all tracked.
+#
+# Note on PDFs: *.pdf is deliberately NOT ignored. Figures in LaTeX projects are
+# often PDFs, and a blanket rule silently stops anyone from adding one, which is
+# hard to notice and annoying to diagnose. Instead the built PDF is ignored by
+# name at the bottom of this file: tracking it made every section branch collide
+# on a binary nobody reviews. main-accepted.pdf stays tracked on purpose as the
+# reference camera-ready copy.
+
+# --- core LaTeX build output ---
 *.aux
 *.log
 *.out
-*.bbl
-*.blg
 *.toc
 *.lof
 *.lot
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+*.synctex(busy)
+*.synctex.gz(busy)
+*.pdfsync
+*.dvi
+*.xdv
+*.ps
+
+# --- bibliography ---
+*.bbl
+*.blg
+*.brf
+*.bcf
+*.run.xml
+*-blx.bib
+*-blx.aux
+
+# --- index, glossary, nomenclature ---
+*.idx
+*.ind
+*.ilg
+*.glo
+*.gls
+*.glg
+*.glsdefs
+*.acn
+*.acr
+*.alg
+*.xdy
+*.nlo
+*.nls
+*.nlg
+
+# --- cross-referencing and hyperref helpers ---
+*.lol
+*.loa
+*.thm
+*.tdo
+*.upa
+*.upb
+*.xref
+
+# --- beamer, if slides are ever added ---
 *.nav
 *.snm
 *.vrb
 
-# Compiled PDF: rebuild from main.tex rather than committing it. Tracking it made
-# every section branch collide on a binary file. main-accepted.pdf stays tracked
-# on purpose as the reference camera-ready copy.
+# --- editing and change-tracking packages ---
+*.soc
+*.sav
+*.spl
+*.wrt
+*.cut
+
+# --- code listing and execution packages ---
+_minted*/
+*.pyg
+pythontex-files-*/
+*.pytxcode
+sage-plots-for-*.tex
+*.sagetex.sage
+*.sagetex.py
+*.sagetex.scmd
+
+# --- latexmk and build directories ---
+build/
+out/
+output/
+.latexmk/
+*.latexmk
+
+# --- editors and LaTeX IDEs ---
+.texpadtmp/
+# WinEdt
+*.tps
+*.bak
+*.backup
+*~
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- operating system clutter ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# --- local tooling, not part of the paper ---
+# Session notes written by a local editor plugin. Not part of the manuscript and
+# not something the team should have to review. If it is already tracked,
+# untrack it with: git rm -r --cached .remember
+.remember/
+
+# --- the built PDF (see note at top) ---
+# Untracked with: git rm --cached Code_Generation_Survey/main.pdf
+# Rebuild it from main.tex; main-accepted.pdf is intentionally still tracked.
 Code_Generation_Survey/main.pdf
