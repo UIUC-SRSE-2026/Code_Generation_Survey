@@ -2726,10 +2726,132 @@ therefore report functional correctness, robustness under feedback, joint
 functionality--security success, repair success, edit locality, and the
 additional computational cost of verification together rather than treating
 security or correctness as isolated metrics.
+% section 9.7 content added
 \subsection{Synthesis: Revisability versus Validity}
 \label{subsec:verification-synthesis}
 \assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
-Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
+
+Diffusion models generate code through iterative denoising, not a single
+left-to-right pass. This raises a core question. Does revisability make it
+easier to enforce correctness constraints during generation? Or does it 
+simply shift the responsibility for validity somewhere else? Code demands 
+multiple layers of correctness at once --- syntax, structure, types, static 
+properties, execution, and tests, following the constraint hierarchy 
+introduced in Section~9.1. This subsection asks whether diffusion's 
+editability actually helps satisfy these layers, and if so, which ones.
+
+Validity itself is not a single property. Different verification mechanisms
+target different failure modes: grammar and CFG constraints catch syntactic
+errors; static analysis and type checking catch structural and some semantic
+errors; execution- and test-based signals catch functional errors; and
+security-focused tools catch a further class of undesirable properties that
+can co-occur with otherwise correct code. A mechanism that helps at one
+layer of this hierarchy does not automatically help at another, so any claim
+about a diffusion advantage needs to specify which layer is at stake.
+
+The constraint techniques covered in Section~9 don't all work the same way,
+and they sit at different points in this hierarchy. Grammar- and CFG-based
+approaches \citep{scholak2021picard,mundler2025constraineddiffusion,zhang2026lave}
+operate on generation order and structural guidance, targeting syntactic
+validity. Static-analysis and RL-reward methods, like
+\citet{ouyang2026beyondexecution}'s static-analysis rewards and
+hint-conditioned diffusion sampling, work by shaping the training signal
+instead, targeting structural correctness and, indirectly, functional
+correctness. Security-focused work
+\citep{he2023sven,liu2024hallucode,spracklen2024packagehallucinations,wendlinger2026scscode}
+takes a different angle entirely, evaluating validity as a property of the
+finished output, largely independent of how that output was generated.
+
+The clearest, though still qualified, case for revisability comes from
+grammar-constrained decoding. \citet{scholak2021picard}'s PICARD is
+fundamentally autoregressive: it rejects tokens that violate a prefix
+constraint, one step at a time, left to right. This is a mature and
+effective mechanism in its own right, with a fixed prefix that makes
+validity checking straightforward. Diffusion methods face a different
+problem: an update anywhere in a partially filled sequence has to be
+checked for whether the whole thing can still resolve into something valid,
+since there is no fixed prefix to anchor the check.
+\citet{mundler2025constraineddiffusion} handle this by testing whether a
+partial output can still be completed into a valid string in the target
+grammar. \citet{zhang2026lave} do something similar with lookahead,
+preserving the possibility of a valid completion as denoising proceeds. This
+is best framed as a potential structural advantage rather than a
+settled one: iterative, non-monotonic revision means invalid partial states
+can in principle be caught and corrected mid-generation rather than only
+rejected after the fact, but autoregressive constrained decoding already
+prevents many invalid states from ever being generated. The comparison is
+therefore between two different strategies for avoiding invalidity ---
+prevention versus detection-and-repair --- rather than one method having
+constraints and the other not.
+
+This trade-off cuts in both directions. Autoregressive methods benefit from
+a mature, well-understood mechanism for sequential constraint enforcement,
+anchored to a fixed left-to-right prefix. Diffusion methods benefit from the
+ability to revise globally rather than being locked into early decisions,
+which matters when local choices interact with distant parts of the
+program. But diffusion also introduces a distinct cost: because outputs are
+only ever partially denoised, validity has to be re-checked repeatedly as
+the sequence evolves, rather than incrementally extended and checked once
+per new token. Whether the benefit of global revision outweighs this
+repeated-validation cost is not yet established by the current evidence.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.75\textwidth]{diagram.png}
+    \caption{Comparison of constraint integration in autoregressive and diffusion-based
+    code generation. Autoregressive generation performs sequential prefix-level
+    constraint checking, whereas diffusion generation repeatedly checks and
+    refines evolving partial states. The verification layers range from syntax
+    and grammar to structural, type, static-analysis, execution, testing, and
+    formal verification. The comparison emphasizes when and how constraints
+    are integrated rather than claiming a general validity advantage for either
+    generation paradigm.}
+    \label{fig:revisability-validity}
+\end{figure*}
+
+The training-based methods tell a less clean story.
+\citet{ouyang2026beyondexecution} find that static-analysis rewards do help,
+but how much depends heavily on the task --- execution-free signals work well
+in some settings and fall flat in others. And for edit-based or RL-guided
+approaches more broadly, revisability doesn't buy much on its own. The model
+still has to learn to connect a given edit to a validity signal, which isn't
+obviously easier than doing the same thing through autoregressive
+fine-tuning.
+
+The most consequential limitation in this literature is an evidence gap,
+not any specific technical shortcoming, and it is worth stating as a central
+conclusion rather than a caveat: current evidence supports improved
+constraint handling for diffusion models in some settings, but it does not
+yet establish a general validity advantage over autoregressive generation.
+Grammar-constrained diffusion papers report better constraint satisfaction
+than unconstrained baselines, but hardly any of them run a head-to-head
+comparison against constrained autoregressive decoding under matched
+benchmarks and decoding budgets. The security and hallucination literature
+has a similar limitation: \citet{he2023sven}, \citet{liu2024hallucode}, and
+\citet{spracklen2024packagehallucinations} report vulnerability and
+hallucination rates for LLM-generated code in general, without isolating
+diffusion as the cause. \citet{wendlinger2026scscode} steer internal
+representations toward secure output but are likewise evaluated independent
+of generation order. So it's hard to say whether diffusion offers something
+genuinely different here, or whether it's just another place to plug in
+tools that would work regardless of architecture.
+
+Even the strongest results come with caveats worth flagging. Reported gains
+from constrained decoding are often entangled with the added cost of
+grammar checking and repeated denoising passes, and few papers say much
+about whether the constraints hurt output diversity. RL-based methods,
+meanwhile, still need better ablations to separate what the reward signal is
+doing from what the base model could already do on its own.
+
+Put together, revisability gives diffusion models a plausible route to
+catching invalid partial code, particularly for constraints that can be
+checked before generation finishes. What it does not do is guarantee
+semantic or executable correctness on its own; that still depends on how
+strong the verification signal is, which layer of the validity hierarchy it
+targets, and where in the generation process it is applied. Whether this
+translates into a real advantage over autoregressive generation, under
+matched compute and verification budgets, is the central open question the
+next section takes up directly.
 
 \section{Evaluation and Comparison with Autoregressive Code Models}
 \label{sec:evaluation}
