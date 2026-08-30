@@ -130,14 +130,50 @@ examine both the promise and the limitations of diffusion-based approaches,
 organizing existing work around how diffusion models address code-specific
 generation challenges, including generation quality, flexible generation,
 reasoning and planning, editing and infilling, efficiency, and correctness.
+% EDITOR: cutoff date and search window ?
 \subsection{Scope and Definitions}
-\assignment{Shema Boris Benimana}{Rahul Bharti, Biruk Abza}
-\begin{itemize}[leftmargin=*]
-    \item Define what is included under \emph{discrete diffusion models}.
-    \item Distinguish diffusion models from generic masked language models, non-autoregressive transformers, edit models, and continuous latent diffusion.
-    \item Define the code-generation tasks covered: synthesis, completion, infilling, editing, repair, translation, and repository-level generation.
-    \item State the publication cutoff date and the treatment of preprints, proprietary models, and unpublished technical reports.
-\end{itemize}
+\label{sec:scope}
+Lead: Evani Menon \quad Support: Rahul Bharti, Biruk Abza
+
+This survey defines a \emph{discrete diffusion model} as a generative model over discrete
+token sequences that is trained with an explicit forward corruption process
+$q(x_t \mid x_{t-1})$ and a learned reverse process $p_\theta(x_{t-1} \mid x_t)$, where
+generation proceeds through a sequence of denoising steps rather than a single
+left-to-right pass. We restrict this scope to models whose corruption and denoising are
+defined over discrete tokens (e.g., absorbing-mask, uniform, or block corruption), as
+opposed to models that diffuse in a continuous latent space.
+
+We distinguish this family from four related but distinct approaches. Generic masked
+language models (e.g., BERT-style encoders) predict masked tokens in a single forward
+pass and are not trained with an iterative multi-step corruption/denoising schedule.
+Non-autoregressive transformers for translation or generation often predict all tokens
+in parallel but typically lack an explicit diffusion-style forward process or iterative
+refinement schedule. Edit-based models generate code through discrete edit operations
+(insertions, deletions, substitutions) conditioned on a prior draft, which may overlap
+with diffusion-based editing but does not by itself imply a diffusion formulation.
+Continuous latent diffusion models apply the diffusion framework in a continuous
+embedding space and then decode back to discrete tokens; we exclude these unless they
+are paired with a discrete corruption process over the token sequence itself.
+
+The code-generation tasks covered by this survey include: function- and program-level
+\emph{synthesis} from natural-language or partial specifications; \emph{completion} of a
+prefix; \emph{infilling} of one or more spans given surrounding context; \emph{editing}
+and \emph{repair} of existing code, including test-driven repair; \emph{translation}
+between programming languages; and \emph{repository-level generation}, where the model
+must reason over multi-file context and dependencies.
+
+This survey includes peer-reviewed publications, preprints, and technical reports
+current as of the time of writing; the exact search and screening window is detailed in
+Section~\ref{sec:methodology}. Peer-reviewed publications and preprints are both
+included but are explicitly labeled by evidentiary status throughout, following the
+distinction drawn in Section~\ref{sec:methodology}. Proprietary or
+product-announcement-only systems are included only when accompanied by a technical
+report or reproducible benchmark results, and are flagged as such wherever they are
+discussed.
+
+In scope, this survey covers models satisfying the discrete-diffusion definition above
+applied to source code; it excludes purely continuous-latent code diffusion and
+non-iterative non-autoregressive decoders unless they are used as a direct comparator.
 
 \subsection{Survey Contributions}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Muhammad Hassan}
