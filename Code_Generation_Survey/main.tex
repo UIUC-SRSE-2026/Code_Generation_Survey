@@ -542,7 +542,204 @@ Code diffusion models increasingly move beyond a simple fully bidirectional Tran
 \subsection{Post-Training and Alignment}
 \label{subsec:models-posttraining}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
-Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
+Post-training converts a pretrained diffusion code model into a system that follows
+instructions and optimises program-level properties. The principal stages mirror those of
+autoregressive code models, namely supervised fine-tuning (SFT), reinforcement learning
+(RL), and preference optimisation. Their implementation nevertheless differs because a
+masked diffusion model scores responses through corrupted states rather than a
+left-to-right token factorisation. In the survey taxonomy, SFT changes the conditional
+denoising distribution, whereas RL and preference optimisation introduce outcome-level or
+pairwise supervision. Verifiers may also filter training data or supply rewards, which
+must be distinguished from their use during sampling and repair. Section~\ref{subsec:planning-rl}
+reviews diffusion-specific policy estimators and stability mechanisms, while
+Sections~\ref{subsec:verification-static} and~\ref{subsec:verification-execution} review
+the verifier interfaces themselves. This subsection compares the roles and evidence for
+the post-training stages.
+
+Table~\ref{tab:posttraining-stages} summarises representative pipelines. The rows are not
+performance comparisons because the models differ in scale, initialisation, data, and
+evaluation protocol. They show two recurring patterns. First, supervised task or
+instruction tuning is nearly universal, but among the model reports listed here, only
+DiffuCoder and Dream-Coder add code-specific RL with verifiable rewards. Second,
+preference optimisation has been demonstrated for a general masked diffusion model, but
+not yet with preferences constructed specifically for a code-specialised diffusion model.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Representative post-training pipelines relevant to diffusion code generation.
+``Evidence boundary'' identifies systems that inform the design space without directly
+establishing the corresponding result for a code-specialised diffusion model. Dataset
+sizes are reported by the cited sources and are not measures of effective supervision.}
+\label{tab:posttraining-stages}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}
+                    >{\raggedright\arraybackslash}p{0.29\linewidth}
+                    >{\raggedright\arraybackslash}p{0.25\linewidth}
+                    >{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
+\toprule
+System & Supervised stage & Further alignment & Evidence boundary \\
+\midrule
+CodeFusion \citep{SinghETAL2023CodeFusion} &
+Paired natural-language and code fine-tuning after code pretraining &
+None reported &
+Early continuous diffusion model; EMNLP 2023 \\
+LLaDA \citep{NieETAL2025LLaDA} &
+4.5M prompt-response pairs with masking restricted to responses &
+None in the original report &
+General masked diffusion model, not code-specialised \\
+DiffuCoder \citep{GongETAL2025DiffuCoder} &
+436K code instruction samples after adapting Qwen2.5-Coder &
+Coupled-GRPO on 21K test-verifiable tasks &
+Code-specific diffusion RL; ICLR 2026 \\
+Dream-Coder \citep{XieETAL2025DreamCoder} &
+5M code instruction examples with random truncation &
+GRPO-style RL on 17K prompts with unit-test rewards &
+Code-specific preprint; no SFT-only versus RL ablation \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} &
+Reuses the Seed-Coder instruction-tuning data &
+None reported &
+Code-specific preprint; SFT-only post-training \\
+AnCoder \citep{XueETAL2026AnCoder} &
+3.35M Python examples, approximately 1.1B tokens &
+None reported &
+Code-specific preprint; structural auxiliary supervision \\
+Qwen2.5-Coder \citep{HuiETAL2024Qwen25Coder} &
+Coarse-to-fine SFT plus fill-in-the-middle instruction data &
+Offline DPO from execution- and model-judged preferences &
+Autoregressive code-model comparator \\
+LLaDA 1.5 \citep{ZhuETAL2026LLaDA15} &
+Starts from LLaDA's SFT checkpoint &
+Variance-reduced preference optimisation on 350K general pairs &
+General diffusion comparator; ACL 2026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Supervised and instruction tuning.}
+CodeFusion provides an early instance of task adaptation: it first learns a continuous
+diffusion representation from unlabelled code and then fine-tunes its encoder, denoiser,
+and decoder on paired natural-language and program examples
+\citep{SinghETAL2023CodeFusion}. At larger scale, LLaDA concatenates a prompt and response,
+keeps the prompt visible, and applies the denoising loss only within the response region;
+its 4.5M-pair SFT stage creates the instruction-following checkpoint used by later work
+\citep{NieETAL2025LLaDA}. These examples establish supervised conditional denoising, but
+neither isolates code-specific instruction design.
+
+Recent code-specialised systems commonly initialise from an autoregressive code model and
+then apply diffusion adaptation before instruction tuning. DiffuCoder uses 436K instruction
+samples, Dream-Coder uses 5M filtered examples, Stable-DiffCoder reuses its autoregressive
+counterpart's SFT data, and AnCoder trains on 3.35M Python examples
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder,FanETAL2026StableDiffCoder,XueETAL2026AnCoder}.
+The counts should not be interpreted as a ranking: the sources do not report matched data
+quality, token reuse, optimisation budgets, or contamination controls. Qwen2.5-Coder
+provides a more explicit autoregressive reference, using broad low-quality instruction
+data followed by smaller high-quality data selected through rejection sampling, and mixing
+fill-in-the-middle examples into SFT to preserve long-context completion ability
+\citep{HuiETAL2024Qwen25Coder}. The diffusion reports do not provide controlled evidence
+that this coarse-to-fine recipe transfers unchanged.
+
+SFT also interacts with the fixed output canvas. LLaDA treats padded end-of-sequence tokens
+as maskable targets, while Dream-Coder uses random truncation during SFT and an
+inference-time padding-logit penalty to reduce premature padding and unstable lengths
+\citep{NieETAL2025LLaDA,XieETAL2025DreamCoder}. The cost of the first choice is measurable:
+the LLaDA 1.5 authors report that this padding scheme leads LLaDA to emit excessive
+end-of-sequence tokens and truncate outputs, and that suppressing that token's confidence at
+inference raises HumanEval from $47.6$ to $49.4$ under an otherwise identical configuration
+\citep{ZhuETAL2026LLaDA15}. These choices affect post-training, but the broader comparison
+among padding vocabularies, variable-length objectives, and decoding corrections belongs in
+Section~\ref{sec:infilling}. Including that literature here would conflate instruction
+alignment with length modelling.
+
+\paragraph{Reinforcement learning and execution rewards.}
+DiffuCoder and Dream-Coder place RL after SFT and restrict it to smaller sets of prompts
+with executable tests. DiffuCoder applies coupled-GRPO to 21K difficult tasks and combines
+test-derived functional feedback with output-format feedback
+\citep{GongETAL2025DiffuCoder}. Dream-Coder curates 17K prompts, requires at least five unit
+tests, removes near-duplicates, and excludes tasks that Qwen2.5-Coder 7B Instruct solves in
+all eight sampled generations before applying a GRPO-style method in sandboxed environments
+\citep{XieETAL2025DreamCoder}. The filtering improves reward usability, but it also changes
+the training distribution. Consequently, final checkpoint results do not identify the
+effect of the optimiser independently of task selection and test adequacy.
+
+The stage evidence is limited. DiffuCoder reports an SFT checkpoint and a subsequent
+coupled-GRPO checkpoint: EvalPlus rises from $63.6$ to $67.9$ and BigCodeBench Full from
+$35.7$ to $40.4$, while BigCodeBench Hard falls from $12.2$ to $10.8$, so the reward stage
+does not dominate every evaluated subset \citep{GongETAL2025DiffuCoder}. Dream-Coder reports
+final base and instruct checkpoints but does not provide a matched SFT-only versus RL
+comparison \citep{XieETAL2025DreamCoder}. Stable-DiffCoder omits RL altogether and still
+reports results competitive with similarly sized autoregressive and diffusion instruction
+models \citep{FanETAL2026StableDiffCoder}. AnCoder also omits it, but its best configuration
+reaches $5.45$ HumanEval pass@1 at $809$M parameters against $26.83$ for the $494$M
+autoregressive model used to initialise it, so its omission carries little evidential weight
+\citep{XueETAL2026AnCoder}. The available evidence therefore supports RL as one viable
+post-training stage, not as a necessary component or as the sole cause of the gains reported
+by RL-trained systems.
+
+\paragraph{Static-analysis rewards and reward calibration.}
+Execution supplies a direct semantic signal only for the provided tests, and it becomes
+sparse when all sampled programs fail. The Beyond Execution preprint holds its trainer,
+base checkpoints, and evaluation harness fixed while comparing format, syntax, similarity,
+static-checking, and test-execution rewards for DiffuCoder and Dream-Coder
+\citep{OuyangETAL2026StaticRewards}. In that setting, a graded Pylint reward is the strongest
+standalone execution-free reward for DiffuCoder, giving $67.1$ on HumanEval against $53.9$
+for the execution reward under the study's strict all-of-three evaluation protocol, while
+reducing rollout time by $9.4\%$. The ordering is not universal. For Dream-Coder the same
+reward gives $4.0$ on LiveCodeBench, below the format and similarity rewards at $8.1$ and
+$7.5$, so reward effectiveness changes by model, benchmark, and task difficulty, and static
+checking does not prove functional correctness.
+
+Denser execution feedback is also not necessarily better aligned. A controlled study of
+autoregressive models compares binary all-tests rewards with the fraction of tests passed
+under GRPO and RLOO. Pass-rate rewards accelerate some early training but do not reliably
+improve final pass@$k$; the analysis attributes this to partial solutions producing weak or
+conflicting update directions toward complete correctness
+\citep{LiETAL2026PassRate}. This is transfer evidence rather than a diffusion experiment,
+but it rules out treating reward density as a sufficient design criterion. Reward
+informativeness, calibration, execution cost, and diffusion-specific credit assignment
+must be evaluated separately. Section~\ref{subsec:planning-rl} examines the latter issue.
+
+\paragraph{Preference optimisation.}
+Preference optimisation is better established at the boundary of the code-diffusion
+literature than within it. Qwen2.5-Coder performs offline DPO after SFT. It constructs
+preferences for self-contained programs through generated tests in a multilingual sandbox
+and uses model-based judgement for complex snippets that are not readily executable, then
+mixes code and general preference data during optimisation
+\citep{HuiETAL2024Qwen25Coder}. This provides a code-specific preference-construction
+recipe, but the policy is autoregressive.
+
+LLaDA 1.5 supplies the complementary diffusion evidence. Its variance-reduced preference
+optimisation lowers the variance of the evidence lower bound preference score estimator
+through sampling budget, allocation across timesteps, and antithetic coupling between the
+policy and reference estimates. Across three runs differing only in random seed, it reports
+mean scores above the single-run SFT-only LLaDA reference on HumanEval ($52.0 \pm 0.7$
+against $49.4$) and MBPP ($42.3 \pm 0.8$ against $41.0$), from preference data of which only
+$5\%$ is code generation. The improvement is attributable to that variance treatment rather
+than to preference optimisation alone: applying DPO without it lowers HumanEval to $48.2$,
+below the SFT model. The evaluation also reports task-specific inference configurations
+selected by tuning the sampling strategy, answer length, and, for semi-autoregressive
+sampling, block length \citep{ZhuETAL2026LLaDA15}. The result demonstrates that preference
+optimisation can improve code benchmarks for a masked diffusion model. It does not show
+that execution-derived code preferences have been used to align a code-specialised
+diffusion model.
+
+\paragraph{Evidence limits and takeaway.}
+Non-functional alignment is even less mature. Autoregressive work has aligned code models
+through security-oriented continuous prefixes and online RL with learned vulnerability
+rewards \citep{HeVechev2023SVEN,WuETAL2026SecCoderX}, but neither approach has been evaluated
+on a diffusion code model. These results identify candidate alignment signals rather than
+direct evidence for the present model family; reliability and security are reviewed in
+Section~\ref{subsec:verification-security}.
+
+Overall, supervised task or instruction tuning is the only common post-training stage across the
+reviewed code-diffusion systems. Execution-based RL has direct code evidence from two model
+families, and static analysis can provide useful lower-cost feedback when execution rewards
+are sparse, but reward rankings are conditional on the model, benchmark, and difficulty.
+Preference optimisation has complementary evidence from an autoregressive code model and a
+general masked diffusion model, not a code-specialised diffusion implementation. Matched
+stage ablations, multilingual and repository-level evaluations, and joint studies of
+functional, security, and preference objectives remain absent. The literature therefore
+establishes feasible post-training components, but not a single validated recipe or a
+causal ranking of its stages.
 
 \subsection{Scaling, Compute, and Resource Availability}
 \assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
@@ -976,6 +1173,7 @@ Introduce a hierarchy:
 Review structure-aware corruption, tree-based generation, and constrained token selection.
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
+\label{subsec:verification-static}
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
 Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
 
@@ -990,6 +1188,7 @@ Review rejection, reranking, iterative repair, reward shaping, and verifier-in-t
 Discuss constrained generation from specifications, proof obligations, symbolic execution, and formal guarantees.
 
 \subsection{Reliability and Security}
+\label{subsec:verification-security}
 \assignment{Tanishka Randive}{Laiba Atique, Derya Atasoy, Sadif Ahmed, Shema Boris Benimana}
 Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
 
