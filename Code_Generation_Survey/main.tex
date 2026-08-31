@@ -324,125 +324,112 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 
 Constraints on generated code differ along two dimensions worth separating:
-\emph{what} property is enforced, and \emph{how} and \emph{when} enforcement
-happens. The first is largely independent of the generation paradigm; the second
-is where diffusion decoding departs from autoregressive decoding, and it
-organizes the rest of Section~\ref{sec:verification}.
+which property is enforced, and how and when enforcement happens. The first is
+largely independent of the generation paradigm and orders by the strength of the
+guarantee, from token-level well-formedness to behavioural correctness, with the
+cost of checking rising in step. Lower levels are inexpensive and eliminate
+lexical and syntactic errors; higher levels give progressively stronger semantic
+guarantees at greater expense, and systems commonly combine them, applying cheap
+constraints during generation and stronger verification to a completed
+candidate. Table~\ref{tab:levels} sets out the hierarchy that organizes this
+section. The levels are complementary rather than substitutable: grammatical
+validity does not imply type correctness, and passing a test suite does not
+imply the absence of the vulnerability classes that static analysis targets.
 
-\paragraph{A hierarchy of enforced properties.}
-Ordered by the strength of the property guaranteed, and correspondingly by the
-machinery required to check it:
-\begin{enumerate}[leftmargin=*]
-    \item \textbf{Lexical and formatting.} Token-level well-formedness:
-    whitespace, indentation, delimiter matching, and identifier spelling,
-    checkable by a lexer and insufficient to establish syntactic validity.
-    \item \textbf{Grammar and syntax.} Membership in the formal language of the
-    target. The language class is a design choice with consequences:
-    \citet{suresh2025dingo} enforce constraints expressed as regular
-    expressions, which suffices for fixed-schema JSON---they compile each JSON
-    schema into a regular expression---but which they note cannot express
-    languages that are context-free or context-sensitive. Both
-    \citet{muendler2025constrained} and \citet{zhang2026lave} therefore target
-    context-free grammars.
-    \item \textbf{AST and structural.} Constraints or preferences stated over the
-    syntax tree rather than the token sequence.
-    \item \textbf{Type and scope.} Consistency of declarations, identifier
-    resolution, visibility, and type compatibility: checkable without execution,
-    but requiring semantic analysis of a complete program.
-    \item \textbf{Static analysis.} Data-flow analysis, abstract interpretation,
-    and lint-style checks, covering correctness and security properties beyond
-    typing. \citet{shao2026cdc} use static analysis to locate vulnerable regions
-    during generation.
-    \item \textbf{Compiler and execution feedback.} Signals obtained by
-    compiling or running a candidate, which require a complete program and so
-    apply once a candidate exists.
-    \item \textbf{Tests, specifications, and formal verification.} Behavioural
-    properties established against test suites, specifications, or proof
-    obligations.
-\end{enumerate}
-The levels are complementary rather than substitutable: grammatical validity does
-not imply type correctness, and passing tests does not imply the absence of the
-vulnerability classes targeted at level five. Levels one, four, six and seven are
-listed for completeness; we did not identify diffusion-specific mechanisms
-operating at them, which is itself discussed below.
+Within a level, the formal machinery chosen bounds what can be expressed.
+\citet{suresh2025dingo} enforce constraints given as regular expressions, which
+suffices for fixed-schema JSON---they compile each schema into a regular
+expression---but which cannot express context-free or context-sensitive
+languages; \citet{muendler2025constrained} and \citet{zhang2026lave} therefore
+target context-free grammars, which capture the syntax of common programming
+languages.
 
-\paragraph{Why diffusion changes the enforcement question.}
+The second dimension is where diffusion departs from autoregressive decoding.
 Constrained decoding for autoregressive models parses the generated prefix
-incrementally and rejects tokens that cannot extend it to a valid word, as in the
-incremental parser of \citet{scholak2021picard}. That construction assumes the
-partial output is a complete prefix. Diffusion decoders do not satisfy this
-assumption, because positions are committed out of order and the intermediate
-state contains \texttt{[MASK]} at arbitrary positions.
-\citet{zhang2026lave} state the consequence directly, observing that existing
-parsers process complete prefixes and are therefore inapplicable to the
-incomplete prefixes diffusion models produce; \citet{muendler2025constrained}
-reach the same conclusion and reformulate constrained decoding as an infilling
-question, asking whether a partial output with arbitrarily many holes can still
-be completed within the target language. \citet{suresh2025dingo} make a related
-observation about parallel prediction, arguing that decoding algorithms designed
-for sequential prediction do not preserve the model's output distribution when
-applied to diffusion models.
+incrementally and rejects tokens that cannot extend it to a valid word, as in
+the incremental parser of \citet{scholak2021picard}. That construction assumes
+the partial output is a complete prefix, and diffusion decoders do not satisfy
+the assumption, because positions are committed out of order and intermediate
+states carry \texttt{[MASK]} at arbitrary positions. \citet{zhang2026lave} state
+the contrast directly, observing that autoregressive intermediate outputs form
+complete prefixes whereas diffusion outputs are often incomplete ones.
+\citet{muendler2025constrained} reach the same conclusion and reformulate
+constrained decoding as an infilling question, asking whether a partial output
+can be completed to a valid word in the target language, a formulation that also
+subsumes multi-region infilling. \citet{suresh2025dingo} make a related point
+about parallel prediction, arguing that algorithms designed for sequential
+prediction do not preserve the model's output distribution when applied to
+diffusion models. That autoregressive enforcement machinery does not transfer is
+reached independently by three groups, and is the most firmly supported claim in
+this section.
 
-Enforcement in diffusion systems accordingly takes two decode-time forms. The
-first is filtering: a proposed token is accepted only if the partial output
-remains completable, with \citet{muendler2025constrained} and
-\citet{zhang2026lave} testing this against a context-free grammar and
-\citet{suresh2025dingo} against a regular expression. The second is localized
-correction, in which feedback from a surrogate or a static analyzer is mapped
-back to the token regions responsible and those regions are re-masked and
-regenerated \citep{shao2026cdc}. Separately from decode-time enforcement,
-structure can be introduced during \emph{training}: \citet{xue2026ancoder} weight
-anchor tokens---keywords and identifiers---by their depth in the abstract syntax
-tree, so that a model trained this way resolves structurally salient positions
-earlier during denoising. They position this as an alternative to decode-time
-methods rather than a variant of them. Localized correction has no direct
-autoregressive analogue, since it depends on the diffusion decoder's editable
-intermediate state; this is our reading, though \citet{shao2026cdc} do contrast
-their approach with post-hoc filtering and whole-program regeneration.
+What the paradigm offers in exchange is an intermediate state that remains
+revisable. \citet{shao2026cdc} state this as the design opportunity: because
+each denoising step exposes a global program state, it provides an intervention
+point at which constraints can be applied before the code is committed. The
+reported mechanisms exploit it at three different strengths. The strongest give
+decode-time guarantees by filtering proposals against a formal language
+\citep{suresh2025dingo, muendler2025constrained, zhang2026lave}. An intermediate
+form steers rather than guarantees: \citet{shao2026cdc} combine program analysis
+with optimization to locate constraint-relevant regions of the intermediate
+state and locally adjust the denoising trajectory. The weakest supplies a
+structural prior rather than a constraint: \citet{xue2026ancoder} train a
+two-stage model whose anchor network prioritizes unmasking keywords and
+identifiers in order of syntactic hierarchy, biasing the model toward resolving
+structurally salient positions early without enforcing any property. The
+distinction matters when reading reported results, since only the first supports
+a claim of validity by construction.
 
-\paragraph{How strong are the guarantees at the grammar level?}
-The two context-free methods report different degrees of reliability, and the
-difference is traceable to what each certifies.
-\citet{muendler2025constrained} accept a proposed token when the intersection of
-the target grammar with the language of completions of the current partial output
-is non-empty, a test that is positive if and only if a valid completion exists.
-Their completion language admits arbitrarily many symbols between the fixed
-fragments, whereas a diffusion decoder on a fixed canvas assigns exactly one
-token per remaining \texttt{[MASK]}. The test therefore certifies completability
-in the language, not completability within the positions that remain. Consistent
-with this, \citet{muendler2025constrained} abort generation after 256 tokens or
-100 rejected proposals, and report results both counting aborted instances as
-invalid and repairing them by sampling directly from the intersection language.
-\citet{zhang2026lave} target exactly this gap: they verify a proposed token by
-sampling the remaining masked positions and parsing the resulting candidates, and
-their case study exhibits the failure mode, an intermediate state left with one
-\texttt{[MASK]} where a grammatical completion would require several tokens. The
-two papers are therefore not making contradictory claims about one quantity; they
-certify different notions of completability. \citet{zhang2026lave} also report a
-head-to-head comparison, exceeding \citet{muendler2025constrained} by $8.4$\% in
-syntactic@1 on their C++ benchmark with Dream-7B, though on only three of their
-five benchmarks, since grammars compatible with the earlier method were
-unavailable for Go and Java.
+Coverage across the hierarchy is uneven. Diffusion-specific mechanisms cluster
+at the grammar and structural levels, with one method addressing static
+analysis. No mechanism operating during diffusion decoding was identified for
+type and scope constraints, and none for compiler, execution, test, or
+formal-verification feedback. The last group is not merely unexplored: those
+signals require a complete program, so they apply to a finished candidate rather
+than to a partially masked state, which places them outside decode-time
+enforcement as the other levels practise it. Type and scope constraints carry no
+such obstacle, and their absence is a genuine gap that
+Section~\ref{sec:open_problems} takes up.
 
-\paragraph{Coverage and takeaway.}
-Reported work on diffusion code models clusters at particular levels. The grammar
-level has dedicated methods \citep{suresh2025dingo, muendler2025constrained,
-zhang2026lave}; \citet{shao2026cdc} address static analysis together with
-functional correctness, the latter through a differentiable execution surrogate
-rather than actual execution; and \citet{xue2026ancoder} introduce syntactic
-structure through training. We did not identify work enforcing type or scope
-constraints during diffusion decoding as a distinct mechanism, nor
-diffusion-specific formal verification, so levels four, six and seven of the
-hierarchy are presently unoccupied in this literature;
-Section~\ref{sec:open_problems} returns to this. The property hierarchy itself is
-standard, but the enforcement question is not: methods built for autoregressive
-decoding assume a complete prefix and do not transfer, a point made independently
-by \citet{muendler2025constrained}, \citet{zhang2026lave} and
-\citet{suresh2025dingo}. The compensating opportunity is that a diffusion decoder
-can revise committed positions, which \citet{shao2026cdc} exploit. What remains
-unsettled is which notion of completability a decode-time constraint should
-certify, and at what cost; the evidence here is two methods evaluated on
-partially overlapping benchmarks.
+The property hierarchy is standard and paradigm-independent; the enforcement
+question is not. Machinery built for autoregressive decoding assumes a complete
+prefix and does not transfer, and the compensating opportunity is an editable
+intermediate state that has no autoregressive analogue. The methods exploiting it
+differ in the strength of what they deliver, from provable filtering through
+steering to structural bias, and they presently occupy three of the seven levels.
+The subsections that follow examine the levels in turn, beginning with grammar
+and AST guidance, and closing by weighing the revisability they rely on against
+the validity it is meant to secure.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Levels of constraint on generated code, ordered by the strength of the
+property enforced and correspondingly by the machinery needed to check it. The
+last column records mechanisms identified among the papers reviewed for this
+survey that operate on a diffusion model; ``none identified'' indicates absence
+of such a mechanism, not that the level is unimportant or unaddressed for
+autoregressive models. Levels 6 and 7 require a complete program and so apply to
+a finished candidate rather than to a partially masked intermediate state. Only
+the level-2 methods enforce their property by construction; the level-3 and
+level-5 entries bias or steer generation without guaranteeing it.}
+\label{tab:levels}
+\begin{tabular}{@{}llll@{}}
+\toprule
+& Level & Property enforced & Diffusion-specific mechanism identified \\
+\midrule
+1 & Lexical, formatting & Token well-formedness, lexer-checkable & none identified \\
+2 & Grammar, syntax & Membership in the target formal language & DINGO \citep{suresh2025dingo}, regular; \\
+ & & & \citet{muendler2025constrained}, LAVE \\
+ & & & \citep{zhang2026lave}, context-free \\
+3 & AST, structural & Constraints or priors over the syntax tree & AnCoder \citep{xue2026ancoder}, prior only \\
+4 & Type, scope & Declaration, resolution, visibility, typing & none identified \\
+5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{shao2026cdc}, steering \\
+6 & Compiler, execution & Compile or run a complete candidate & none identified \\
+7 & Tests, specs, proofs & Behaviour against tests, specs, or proofs & none identified \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Grammar- and AST-Guided Diffusion}
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
