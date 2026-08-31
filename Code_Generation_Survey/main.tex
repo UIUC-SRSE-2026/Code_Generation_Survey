@@ -159,105 +159,66 @@ Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse pr
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
 
 A trained denoising network does not by itself specify a decoder. Sampling from
-a masked diffusion language model additionally requires a rule for which masked
-positions to decode at each step---\citet{israel2026planned} call this a
-\emph{denoising order}---a rule for assigning tokens to those positions, and a
-stopping criterion. We use \emph{denoising step} for one reverse iteration, in
-which the network produces a categorical distribution over the vocabulary at
-every currently masked position, and report decoding cost as the number of
-network function evaluations (NFE), following \citet{arriola2025block} and
-\citet{nie2025llada}.
+a masked diffusion model additionally requires a rule for which masked positions
+to update at each step, a rule for assigning tokens to the positions that are
+kept, and a criterion for stopping. We use \emph{denoising step} for one reverse
+iteration, in which the network produces a categorical distribution over the
+vocabulary at every currently masked position, and follow
+\citet{arriola2025block} and \citet{nie2025llada} in reporting decoding cost as
+the number of network function evaluations (NFE).
 
-\paragraph{Scope of a denoising step.}
-Under \emph{full-sequence denoising}, every masked position is updated at each
-step from the full bidirectional context; \citet{nie2025llada} call this
-\emph{pure diffusion sampling}, and it is the setting assumed by
-\citet{austin2021d3pm} and \citet{sahoo2024mdlm}. A \emph{blockwise} alternative
-confines each step to a contiguous span and generates spans in order. Two
-distinct things are described this way and should not be equated.
-\citet{arriola2025block} define block diffusion as a model that is \emph{trained}
-to generate autoregressively across blocks with diffusion inside each block; that
-paradigm, and the evidence on block size that accompanies it, is treated in
-Section~\ref{sec:foundations}. Separately, \citet{nie2025llada} show that a model
-trained with ordinary full masked diffusion can be \emph{sampled} blockwise
-without any retraining, by running the standard reverse process within a block
-and moving left to right across blocks; \citet{sahoo2024mdlm} and
-\citet{nie2025llada} call the fixed-length form of this semi-autoregressive
-generation.
+Denoising strategies differ first in the \emph{scope} of a step. Under
+\emph{full-sequence} denoising, every masked position is updated from a single
+bidirectional pass over the whole canvas \citep{sahoo2024mdlm}; \citet{nie2025llada}
+call this pure diffusion sampling. Under \emph{blockwise} denoising, each step is
+confined to a contiguous span and spans are completed in order. Two distinct
+objects are described this way: a model \emph{trained} to generate
+autoregressively across blocks with diffusion inside each block
+\citep{arriola2025block}, and a full-sequence-trained model \emph{sampled}
+blockwise without retraining \citep{nie2025llada}. The distinction matters for
+interpreting reported results and is developed in the subsection on
+full-sequence and blockwise diffusion below.
 
-As a sampling choice on a fixed model, \citet{nie2025llada} ablate this on
-LLaDA~8B Base over BBH, GSM8K, MATH, HumanEval, and MBPP, comparing
-autoregressive, blockwise, and pure diffusion sampling. They summarise the result
-as pure diffusion sampling achieving the best overall performance: in their
-Table~7 it is best or tied-best on each of the five benchmarks, and among the
-blockwise runs performance improves as the block length grows. On LLaDA~8B
-Instruct the outcome is benchmark-dependent: pure diffusion sampling is best on
-five of the seven reported metrics, while the blockwise form is higher on GSM8K
-and MATH, which \citet{nie2025llada} attribute to pure diffusion sampling
-terminating early on this checkpoint because of heavy end-of-sequence padding in
-the fine-tuning data, rather than to an advantage of block structure.
+A second choice is which predicted positions to keep. The masked diffusion
+samplers of \citet{sahoo2024mdlm} have a \emph{carry-over unmasking} property:
+once a position is unmasked, later steps copy it unchanged, which
+\citet{arriola2025block} note bounds the number of denoising steps by the
+sequence length. What a schedule still controls is how many positions to commit
+per step and which ones. \emph{Confidence-based} selection keeps the
+highest-scoring predictions and returns the remainder to the masked state,
+following \citet{chang2022maskgit}; under \emph{random remasking} the positions
+returned are chosen without reference to the prediction. What counts as
+confidence is model-specific---\citet{gong2025diffucoder} note that LLaDA ranks
+positions by token log-probability whereas Dream uses negative predictive
+entropy---so confidence-based rules are comparable across models only once the
+score is stated. Selection policies and step budgets are examined in the
+subsection on sampling schedules and test-time compute.
 
-\paragraph{Which positions to commit.}
-The masked diffusion samplers of \citet{sahoo2024mdlm} have a \emph{carry-over
-unmasking} property: once a position is unmasked, subsequent steps copy it
-unchanged. \citet{arriola2025block} note that this bounds the number of denoising
-steps by the sequence length, since no position is decoded twice. What a schedule
-still controls is how many positions to commit per step and which ones.
-\citet{nie2025llada} compare two rules on LLaDA~8B Base with generation length
-and step count both fixed at 256: \emph{random remasking}, which returns a random
-subset of the predicted positions to the masked state, and \emph{low-confidence
-remasking}, which returns the lowest-scoring predictions and follows
-\citet{chang2022maskgit}. In their Table~9, low-confidence remasking raises
-HumanEval from $11.6$ to $32.9$ and MBPP from $21.0$ to $40.2$; this is a
-single-model comparison on two code benchmarks. What counts as ``confidence'' is
-model-specific: \citet{gong2025diffucoder} note that LLaDA ranks positions by
-token log-probability whereas Dream uses negative predictive entropy, so
-confidence-based rules are comparable across models only once the score is
-stated.
+\emph{Self-conditioning}, in which the denoiser is additionally conditioned on
+its own prediction from the previous step, was introduced for diffusion over
+discrete data in a continuous embedding \citep{chen2023analogbits}. Among the
+masked diffusion models reviewed here it is cited but not adopted, and no
+comparative evidence for it in this setting was identified.
 
-\paragraph{Assigning tokens, and the effect of temperature.}
-At a committed position the token is taken as the argmax of the predicted
-distribution, as in the sampler of \citet{nie2025llada}, or sampled from it
-\citep{austin2021d3pm}. \citet{gong2025diffucoder} report that for DiffuCoder
-temperature affects the order of generation and not only the choice of token:
-raising it from $0.2$ to $1.2$ lowers their autoregressive-ness (AR-ness) metric
-and increases output diversity, with pass@1 tending to fall and pass@10 to rise
-on HumanEval. They observe a residual left-to-right bias at low temperature,
-which they name the \emph{entropy sink} and present as a hypothesis whose cause,
-they state, needs further verification.
+At a position that is kept, the token is either taken as the argmax of the
+predicted distribution, as in the sampler of \citet{nie2025llada}, or sampled
+from it \citep{austin2021d3pm}. This choice is not confined to token identity:
+\citet{gong2025diffucoder} report that for DiffuCoder the sampling temperature
+also affects the order in which positions are resolved, so deterministic and
+stochastic sampling differ in generation order as well as in output diversity.
+Stopping follows partly from carry-over unmasking, which caps the step count at
+the sequence length, and partly from how the end-of-sequence token is handled:
+\citet{nie2025llada} report that a checkpoint fine-tuned on heavily
+end-of-sequence-padded data terminates early under confidence-based selection,
+and adjust that token's confidence to counter it. Stopping for genuinely
+variable-length output is treated in Section~\ref{sec:infilling}.
 
-\paragraph{Stopping.}
-Because carry-over unmasking commits at least one position per step and never
-revisits one, the number of denoising steps cannot exceed the sequence length;
-\citet{gong2025diffucoder} note that setting the step count equal to the sequence
-length, one position per step, is common practice among diffusion language
-models. Stopping also depends on how the end-of-sequence token is handled.
-\citet{nie2025llada} report that for LLaDA~8B Instruct, whose fine-tuning data is
-heavily padded with end-of-sequence tokens, pure diffusion sampling yields
-outputs with a very high proportion of those tokens and correspondingly short
-generations---which they describe as early termination under low-confidence
-remasking---and that they set the end-of-sequence token's confidence to zero
-during pure diffusion sampling on HumanEval, MBPP, GSM8K, MATH, and GPQA to
-counter it. Stopping for genuinely variable-length output is treated in
-Section~\ref{sec:infilling}.
-
-\paragraph{Takeaway.}
-Each of the choices above has been ablated in isolation: the commit rule and the
-sampling block length by \citet{nie2025llada}, and the sampling temperature by
-\citet{gong2025diffucoder}. These ablations use different models, corpora,
-benchmarks, and step budgets, so they do not combine into a single account of how
-the choices interact. Sensitivity to the decoding budget can be large: in
-Table~7 of \citet{arriola2025block}, on OpenWebText at length 1024, the same
-SSD-LM model has a generative perplexity of $37.2$ when run at roughly 40K
-function evaluations and $281.3$ at about 1K, so a generative-perplexity
-comparison that does not fix the budget can place a method above or below its
-baselines on that setting alone. Among the work summarised here, the sampling
-ablations that use code benchmarks are those of \citet{nie2025llada} and
-\citet{gong2025diffucoder}; the others report text or image benchmarks, so
-whether findings about denoising order carry over to code is not established.
-Section~\ref{sec:foundations} treats full-sequence and block diffusion as model
-paradigms, and Section~\ref{sec:evaluation} returns to the conditions under which
-decoding-budget claims can be compared.
+These choices are made at decoding time on a fixed model, independently of the
+corruption process and the training objective, and a model may therefore be
+evaluated under several of them. Section~\ref{sec:taxonomy} places them among
+the survey's taxonomy axes, and Section~\ref{sec:foundations} examines the two
+that carry the most design weight: the granularity of a denoising step, and the
+schedule that allocates steps across a generation.
 
 \subsection{Why Code Is Different from Natural Language}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Anika Islam}
