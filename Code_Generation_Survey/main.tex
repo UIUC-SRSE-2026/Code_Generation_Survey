@@ -322,16 +322,97 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 
 \subsection{Levels of Constraint}
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
-Introduce a hierarchy:
-\begin{enumerate}[leftmargin=*]
-    \item lexical and formatting constraints;
-    \item grammar and syntax constraints;
-    \item AST and structural constraints;
-    \item type and scope constraints;
-    \item static-analysis constraints;
-    \item compiler and execution feedback;
-    \item tests, specifications, and formal verification.
-\end{enumerate}
+
+Constraints on generated code differ along two dimensions worth separating:
+which property is enforced, and how and when enforcement happens. The first is
+largely independent of the generation paradigm. It orders by the strength of the
+guarantee, from token-level well-formedness to behavioural correctness, with the
+cost of checking rising in step, so that inexpensive constraints can be applied
+during generation while stronger verification is reserved for a completed
+candidate. Table~\ref{tab:levels} sets out the seven levels that organize this
+section.
+
+The levels are complementary rather than substitutable: grammatical validity
+does not imply type correctness, and passing a test suite does not imply the
+absence of the vulnerability classes that static analysis targets. Nor is a
+level a single technique. Within one, the formal machinery chosen bounds what
+can be expressed---regular expressions suffice for a fixed JSON schema but not
+for a programming language grammar \citep{suresh2025dingo,
+muendler2025constrained}---so two methods placed at the same level may certify
+different properties, a distinction the subsections that follow return to.
+
+The second dimension is where diffusion departs from autoregressive decoding.
+Constrained decoding for autoregressive models parses the generated prefix
+incrementally and rejects tokens that cannot extend it to a valid word, as in
+the incremental parser of \citet{scholak2021picard}. That construction assumes
+the partial output is a complete prefix, and diffusion decoders do not satisfy
+the assumption, because positions are committed out of order and intermediate
+states carry \texttt{[MASK]} at arbitrary positions. Three groups reach this
+conclusion independently \citep{muendler2025constrained, zhang2026lave,
+suresh2025dingo}, which makes it the most firmly supported claim in this
+section. What the paradigm offers in exchange is an intermediate state that
+remains revisable: \citet{shao2026cdc} note that because each denoising step
+exposes a global program state, it provides an intervention point at which
+constraints can be applied before the code is committed. The mechanisms built on
+these observations exploit the opening at three strengths---filtering against a
+formal language, steering that adjusts the denoising trajectory, and structural
+priors that bias generation without enforcing anything---of which only the first
+can support a claim of validity by construction, and then only where its check
+is exact rather than sampling-based \citep{muendler2025constrained,
+zhang2026lave}. That distinction,
+rather than the level a method targets, is what separates the guarantees
+reported in the subsections below.
+
+Coverage across the hierarchy is uneven. Diffusion-specific mechanisms cluster
+at the grammar and structural levels, with one method addressing static
+analysis. No mechanism operating during diffusion decoding was identified for
+type and scope constraints, and none for compiler, execution, test, or
+formal-verification feedback. The last group is not merely unexplored: those
+signals require a complete program, so they apply to a finished candidate rather
+than to a partially masked state, which places them outside decode-time
+enforcement as the other levels practise it. Type and scope constraints carry no
+such obstacle, and their absence is a genuine gap that
+Section~\ref{sec:open_problems} takes up.
+
+The property hierarchy is standard and paradigm-independent; the enforcement
+question is not. Machinery built for autoregressive decoding assumes a complete
+prefix and does not transfer, and the compensating opportunity is an editable
+intermediate state with no autoregressive analogue. The methods exploiting it
+occupy three of the seven levels and differ in the strength of what they
+deliver. The subsections that follow take the levels in turn, beginning with
+grammar and AST guidance and closing with the trade-off between the revisability
+they rely on and the validity it is meant to secure.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Levels of constraint on generated code, ordered by the strength of the
+property enforced and correspondingly by the machinery needed to check it. The
+last column records mechanisms identified among the papers reviewed for this
+survey that operate on a diffusion model; ``none identified'' indicates absence
+of such a mechanism, not that the level is unimportant or unaddressed for
+autoregressive models. Levels 6 and 7 require a complete program and so apply to
+a finished candidate rather than to a partially masked intermediate state. Only the level-2 methods filter against a formal language, and what they certify
+differs (see text); the level-3 and level-5 entries bias or steer generation
+without guaranteeing it. Each mechanism
+is treated in the subsection covering its level.}
+\label{tab:levels}
+\begin{tabular}{@{}llll@{}}
+\toprule
+& Level & Property enforced & Diffusion-specific mechanism identified \\
+\midrule
+1 & Lexical, formatting & Token well-formedness, lexer-checkable & none identified \\
+2 & Grammar, syntax & Membership in the target formal language & DINGO \citep{suresh2025dingo}, regular; \\
+ & & & \citet{muendler2025constrained}, LAVE \\
+ & & & \citep{zhang2026lave}, context-free \\
+3 & AST, structural & Constraints or priors over the syntax tree & AnCoder \citep{xue2026ancoder}, prior only \\
+4 & Type, scope & Declaration, resolution, visibility, typing & none identified \\
+5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{shao2026cdc}, steering \\
+6 & Compiler, execution & Compile or run a complete candidate & none identified \\
+7 & Tests, specs, proofs & Behaviour against tests, specs, or proofs & none identified \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Grammar- and AST-Guided Diffusion}
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
