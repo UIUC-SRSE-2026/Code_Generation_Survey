@@ -325,24 +325,21 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 
 Constraints on generated code differ along two dimensions worth separating:
 which property is enforced, and how and when enforcement happens. The first is
-largely independent of the generation paradigm and orders by the strength of the
+largely independent of the generation paradigm. It orders by the strength of the
 guarantee, from token-level well-formedness to behavioural correctness, with the
-cost of checking rising in step. Lower levels are inexpensive and eliminate
-lexical and syntactic errors; higher levels give progressively stronger semantic
-guarantees at greater expense, and systems commonly combine them, applying cheap
-constraints during generation and stronger verification to a completed
-candidate. Table~\ref{tab:levels} sets out the hierarchy that organizes this
-section. The levels are complementary rather than substitutable: grammatical
-validity does not imply type correctness, and passing a test suite does not
-imply the absence of the vulnerability classes that static analysis targets.
+cost of checking rising in step, so that inexpensive constraints can be applied
+during generation while stronger verification is reserved for a completed
+candidate. Table~\ref{tab:levels} sets out the seven levels that organize this
+section.
 
-Within a level, the formal machinery chosen bounds what can be expressed.
-\citet{suresh2025dingo} enforce constraints given as regular expressions, which
-suffices for fixed-schema JSON---they compile each schema into a regular
-expression---but which cannot express context-free or context-sensitive
-languages; \citet{muendler2025constrained} and \citet{zhang2026lave} therefore
-target context-free grammars, which capture the syntax of common programming
-languages.
+The levels are complementary rather than substitutable: grammatical validity
+does not imply type correctness, and passing a test suite does not imply the
+absence of the vulnerability classes that static analysis targets. Nor is a
+level a single technique. Within one, the formal machinery chosen bounds what
+can be expressed---regular expressions suffice for a fixed JSON schema but not
+for a programming language grammar \citep{suresh2025dingo,
+muendler2025constrained}---so two methods placed at the same level may certify
+different properties, a distinction the subsections that follow return to.
 
 The second dimension is where diffusion departs from autoregressive decoding.
 Constrained decoding for autoregressive models parses the generated prefix
@@ -350,35 +347,19 @@ incrementally and rejects tokens that cannot extend it to a valid word, as in
 the incremental parser of \citet{scholak2021picard}. That construction assumes
 the partial output is a complete prefix, and diffusion decoders do not satisfy
 the assumption, because positions are committed out of order and intermediate
-states carry \texttt{[MASK]} at arbitrary positions. \citet{zhang2026lave} state
-the contrast directly, observing that autoregressive intermediate outputs form
-complete prefixes whereas diffusion outputs are often incomplete ones.
-\citet{muendler2025constrained} reach the same conclusion and reformulate
-constrained decoding as an infilling question, asking whether a partial output
-can be completed to a valid word in the target language, a formulation that also
-subsumes multi-region infilling. \citet{suresh2025dingo} make a related point
-about parallel prediction, arguing that algorithms designed for sequential
-prediction do not preserve the model's output distribution when applied to
-diffusion models. That autoregressive enforcement machinery does not transfer is
-reached independently by three groups, and is the most firmly supported claim in
-this section.
-
-What the paradigm offers in exchange is an intermediate state that remains
-revisable. \citet{shao2026cdc} state this as the design opportunity: because
-each denoising step exposes a global program state, it provides an intervention
-point at which constraints can be applied before the code is committed. The
-reported mechanisms exploit it at three different strengths. The strongest give
-decode-time guarantees by filtering proposals against a formal language
-\citep{suresh2025dingo, muendler2025constrained, zhang2026lave}. An intermediate
-form steers rather than guarantees: \citet{shao2026cdc} combine program analysis
-with optimization to locate constraint-relevant regions of the intermediate
-state and locally adjust the denoising trajectory. The weakest supplies a
-structural prior rather than a constraint: \citet{xue2026ancoder} train a
-two-stage model whose anchor network prioritizes unmasking keywords and
-identifiers in order of syntactic hierarchy, biasing the model toward resolving
-structurally salient positions early without enforcing any property. The
-distinction matters when reading reported results, since only the first supports
-a claim of validity by construction.
+states carry \texttt{[MASK]} at arbitrary positions. Three groups reach this
+conclusion independently \citep{muendler2025constrained, zhang2026lave,
+suresh2025dingo}, which makes it the most firmly supported claim in this
+section. What the paradigm offers in exchange is an intermediate state that
+remains revisable: \citet{shao2026cdc} note that because each denoising step
+exposes a global program state, it provides an intervention point at which
+constraints can be applied before the code is committed. The mechanisms built on
+these observations exploit the opening at three strengths---provable filtering
+against a formal language, steering that adjusts the denoising trajectory, and
+structural priors that bias generation without enforcing anything---of which
+only the first supports a claim of validity by construction. That distinction,
+rather than the level a method targets, is what separates the guarantees
+reported in the subsections below.
 
 Coverage across the hierarchy is uneven. Diffusion-specific mechanisms cluster
 at the grammar and structural levels, with one method addressing static
@@ -394,12 +375,11 @@ Section~\ref{sec:open_problems} takes up.
 The property hierarchy is standard and paradigm-independent; the enforcement
 question is not. Machinery built for autoregressive decoding assumes a complete
 prefix and does not transfer, and the compensating opportunity is an editable
-intermediate state that has no autoregressive analogue. The methods exploiting it
-differ in the strength of what they deliver, from provable filtering through
-steering to structural bias, and they presently occupy three of the seven levels.
-The subsections that follow examine the levels in turn, beginning with grammar
-and AST guidance, and closing by weighing the revisability they rely on against
-the validity it is meant to secure.
+intermediate state with no autoregressive analogue. The methods exploiting it
+occupy three of the seven levels and differ in the strength of what they
+deliver. The subsections that follow take the levels in turn, beginning with
+grammar and AST guidance and closing with the trade-off between the revisability
+they rely on and the validity it is meant to secure.
 
 \begin{table}[t]
 \centering
@@ -412,7 +392,8 @@ of such a mechanism, not that the level is unimportant or unaddressed for
 autoregressive models. Levels 6 and 7 require a complete program and so apply to
 a finished candidate rather than to a partially masked intermediate state. Only
 the level-2 methods enforce their property by construction; the level-3 and
-level-5 entries bias or steer generation without guaranteeing it.}
+level-5 entries bias or steer generation without guaranteeing it. Each mechanism
+is treated in the subsection covering its level.}
 \label{tab:levels}
 \begin{tabular}{@{}llll@{}}
 \toprule
