@@ -449,40 +449,34 @@ Provide guidance on when to choose autoregressive, diffusion, or hybrid generati
 Section~\ref{sec:foundations} takes the absorbing forward process as given, and
 the controlled comparisons supporting it were run on natural language; no study
 comparing corruption processes on code was identified. For this domain the
-design is inherited rather than validated, which makes the forward process a
-candidate for revision. The open question is whether a corruption process that
+design is inherited rather than validated. The open question is whether a corruption process that
 respects program structure would train better code models, and whether such a
 process can remain learnable.
 
 The available precedent is mixed, and it comes from the work that introduced the
 absorbing process. \citet{austin2021d3pm} evaluate two structured alternatives.
 For images, a discretized Gaussian process transitioning preferentially between
-similar intensities outperforms both alternatives under a matched objective: on
-CIFAR-10 at $L_{vb}$ it reaches a Fr\'echet Inception Distance of $15.30$
-against $41.28$ for absorbing and $51.27$ for uniform corruption, with
-negative log-likelihood bounds ordered the same way. For text, a process
-transitioning between tokens that are neighbours in embedding space improved
-only narrowly over uniform corruption on character-level text8 and was worse on
-LM1B; \citet{austin2021d3pm} call this a surprising negative result and conclude
-that not all notions of structure are meaningful, suggesting that embedding
-similarity may not be a meaningful kind of locality for a diffusion process. One
-caveat qualifies both comparisons: each process is paired with the noise
-schedule reported best for it---their uniform CIFAR-10 model records an FID of
-$79.86$ under a linear schedule against $51.27$ under a cosine one---so what is
+similar intensities improves substantially on both alternatives under a matched
+objective, reaching a Fr\'echet Inception Distance of $15.30$ on CIFAR-10
+against $41.28$ for absorbing corruption. For text, a process transitioning
+between tokens that are neighbours in embedding space improved only narrowly
+over uniform corruption on text8 and was worse on LM1B; \citet{austin2021d3pm}
+call this a surprising negative result and conclude that not all notions of
+structure are meaningful. A methodological caveat qualifies both comparisons:
+each process is paired with the noise schedule reported best for it, so what is
 compared is well-configured instances of each process rather than transition
-matrices alone. The two domains also differ in a way that may matter: the image
-process encodes an exact metric relation, whereas embedding neighbourhood is a
-learned approximation. Program structure is exact, but the evidence does not
-establish that code would follow the image case.
+matrices alone. Structure-awareness therefore does not by itself imply
+improvement. The two domains do differ in a way that may
+matter---the image relation is exact, embedding neighbourhood a learned
+approximation---but nothing establishes that code, whose structure is also
+exact, would follow the image case.
 
-Existing work introduces structure at three points, and separating them shows
-what remains open. Outside diffusion, \citet{gong2024astt5} align a T5
+Existing work introduces structure at three points. Outside diffusion, \citet{gong2024astt5} align a T5
 span-corruption objective with abstract syntax tree subtrees rather than
 arbitrary spans; in an ablation holding architecture, data and compute fixed,
-HumanEval pass@1 rises from $5.2$ for a T5 baseline to $7.2$ with AST-aware
-segmentation and $9.6$ with subtree corruption added, then to $14.0$ once the
-mask rate is also raised, so structure-aware corruption contributes less than
-the mask-rate change does. Within diffusion, the modifications reported are
+AST-aware segmentation and subtree corruption together raise HumanEval pass@1
+from $5.2$ to $9.6$, though a further increase in the mask rate contributes more
+than subtree corruption alone does. Within diffusion, the modifications reported are
 weaker: an AST-depth-dependent noising schedule that leaves denoising unchanged
 \citep{zeng2025treediff}, described by \citet{xue2026ancoder} rather than
 reviewed directly, alongside schedule adjustments not derived from program
@@ -516,18 +510,17 @@ exchange.
 Three questions follow. First, whether structure-aware forward corruption helps
 diffusion models for code is untested, and the comparison required is absorbing
 against uniform against a structure-preserving process, within a diffusion
-model, on code benchmarks at matched decoding budgets; the mixed precedent above
-is a reason to run that comparison rather than to assume its outcome. Second,
+model, on code benchmarks at matched decoding budgets; the mixed precedent is a
+reason to run it rather than assume its outcome. Second,
 the invariants worth preserving are not equally tractable: bracket and block
 structure is context-free, and \citet{muendler2025constrained} give a decision
 procedure for whether a partial program with holes admits a valid completion, so
 it is checkable on intermediate states, whereas a process preserving scope or
 type consistency would first have to define what a type-correct partially masked
-program is. Third, a variational bound is defined with respect to the forward
-process inducing it, so bounds obtained under different corruption processes are
-not the same quantity; this constrains how likelihood results are reported
-rather than preventing evaluation, since execution and downstream metrics are
-unaffected.
+program is. Third, because a variational bound is defined with respect to the forward
+process inducing it, likelihood results obtained under different corruption
+processes would not be directly comparable, and evaluation would have to rest on
+execution and downstream metrics.
 
 \subsection{Dynamic and Unbounded Program Length}
 \assignment{Jisan Ahmed}{Neevan Redkar, Rahul Bharti}
