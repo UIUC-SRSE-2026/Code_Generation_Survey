@@ -255,9 +255,11 @@ advantage only as potential. Section~\ref{sec:evaluation} returns to the
 conditions under which efficiency claims can be compared.
 
 Block size has been varied by two studies whose results run in opposite
-directions (Table~\ref{tab:blocksize}). \citet{arriola2025block} vary $L'$ as a
-\emph{training} choice, fine-tuning separate models from a full-sequence base,
-and report perplexity bounds improving as blocks shrink. \citet{nie2025llada}
+directions (Table~\ref{tab:blocksize}). \citet{arriola2025block} vary $L'$ as a \emph{training} choice, fine-tuning
+separate models from a full-sequence base, and report perplexity bounds
+improving as blocks shrink; because their LM1B preprocessing differs from
+earlier work, they retrain the autoregressive, SEDD and MDLM baselines under
+their own setup, which makes that comparison internally controlled. \citet{nie2025llada}
 vary it as a \emph{sampling} choice on one fixed full-sequence-trained
 checkpoint, and report full-sequence sampling best overall, with blockwise
 accuracy rising toward it as blocks grow. Because one concerns the block size a
@@ -279,8 +281,9 @@ the estimator rather than of the model. The $L'=1$ endpoint also does not behave
 as the equivalence in expectation alone would suggest: trained on 16B tokens of
 LM1B, that model reaches ${\le}\,25.56$ against $22.88$ for an autoregressive
 baseline, a gap \citet{arriola2025block} attribute to computing the loss on
-masked positions only and close to $22.88$ under a tuned noise schedule, which
-also reduces the measured variance of the objective from $1.52$ to $0.11$. On
+masked positions only and close to $22.88$ under a tuned noise schedule. In a separate measurement
+taken after 328M tokens, that schedule reduces the variance of the objective
+from $1.52$ to $0.11$. On
 their evidence that variance is a property of how the objective is ordinarily
 trained rather than an inherent cost of the block factorization.
 
