@@ -164,8 +164,9 @@ to update at each step, a rule for assigning tokens to the positions that are
 kept, and a criterion for stopping. We use \emph{denoising step} for one reverse
 iteration, in which the network produces a categorical distribution over the
 vocabulary at every currently masked position, and follow
-\citet{arriola2025block} and \citet{nie2025llada} in reporting decoding cost as
-the number of network function evaluations (NFE).
+\citet{arriola2025block} in reporting decoding cost as the number of network
+function evaluations (NFE); \citet{nie2025llada} instead report the number of
+sampling steps.
 
 Denoising strategies differ first in the \emph{scope} of a step. Under
 \emph{full-sequence} denoising, every masked position is updated from a single
@@ -195,8 +196,8 @@ score is stated. Selection policies and step budgets are examined in the
 subsection on sampling schedules and test-time compute.
 
 \emph{Self-conditioning}, in which the denoiser is additionally conditioned on
-its own prediction from the previous step, was introduced for diffusion over
-discrete data in a continuous embedding \citep{chen2023analogbits}. Among the
+its own prediction from the previous step, was introduced for diffusion models over discrete
+data \citep{chen2023analogbits}. Among the
 masked diffusion models reviewed here it is cited but not adopted, and no
 comparative evidence for it in this setting was identified.
 
@@ -210,7 +211,8 @@ Stopping follows partly from carry-over unmasking, which caps the step count at
 the sequence length, and partly from how the end-of-sequence token is handled:
 \citet{nie2025llada} report that a checkpoint fine-tuned on heavily
 end-of-sequence-padded data terminates early under confidence-based selection,
-and adjust that token's confidence to counter it. Stopping for genuinely
+and set that token's confidence to zero during pure diffusion sampling to
+counter it. Stopping for genuinely
 variable-length output is treated in Section~\ref{sec:infilling}.
 
 These choices are made at decoding time on a fixed model, independently of the
