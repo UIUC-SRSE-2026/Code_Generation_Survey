@@ -354,10 +354,12 @@ section. What the paradigm offers in exchange is an intermediate state that
 remains revisable: \citet{shao2026cdc} note that because each denoising step
 exposes a global program state, it provides an intervention point at which
 constraints can be applied before the code is committed. The mechanisms built on
-these observations exploit the opening at three strengths---provable filtering
-against a formal language, steering that adjusts the denoising trajectory, and
-structural priors that bias generation without enforcing anything---of which
-only the first supports a claim of validity by construction. That distinction,
+these observations exploit the opening at three strengths---filtering against a
+formal language, steering that adjusts the denoising trajectory, and structural
+priors that bias generation without enforcing anything---of which only the first
+can support a claim of validity by construction, and then only where its check
+is exact rather than sampling-based \citep{muendler2025constrained,
+zhang2026lave}. That distinction,
 rather than the level a method targets, is what separates the guarantees
 reported in the subsections below.
 
@@ -390,9 +392,9 @@ last column records mechanisms identified among the papers reviewed for this
 survey that operate on a diffusion model; ``none identified'' indicates absence
 of such a mechanism, not that the level is unimportant or unaddressed for
 autoregressive models. Levels 6 and 7 require a complete program and so apply to
-a finished candidate rather than to a partially masked intermediate state. Only
-the level-2 methods enforce their property by construction; the level-3 and
-level-5 entries bias or steer generation without guaranteeing it. Each mechanism
+a finished candidate rather than to a partially masked intermediate state. Only the level-2 methods filter against a formal language, and what they certify
+differs (see text); the level-3 and level-5 entries bias or steer generation
+without guaranteeing it. Each mechanism
 is treated in the subsection covering its level.}
 \label{tab:levels}
 \begin{tabular}{@{}llll@{}}
