@@ -479,8 +479,11 @@ from $5.2$ to $9.6$, though a further increase in the mask rate contributes more
 than subtree corruption alone does. Within diffusion, the modifications reported are
 weaker: an AST-depth-dependent noising schedule that leaves denoising unchanged
 \citep{zeng2025treediff}, described by \citet{xue2026ancoder} rather than
-reviewed directly, alongside schedule adjustments not derived from program
-structure at all \citep{xie2025dreamcoder, fan2026stablediffcoder}. Third,
+reviewed directly; a token-level noise rescheduling that assigns higher noise
+rates to harder-to-predict tokens, which \citet{xie2025dreamcoder} note can be
+designed on the structure of $x_t$; and a block-wise clipped noise schedule
+chosen to guarantee non-trivial supervision within each block
+\citep{fan2026stablediffcoder}. Third,
 structure can enter the training objective instead of the forward process:
 \citet{xue2026ancoder} leave corruption untouched and supervise an auxiliary
 prediction that prioritizes resolving keywords and identifiers by syntactic
