@@ -157,16 +157,70 @@ Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse pr
 
 \subsection{Denoising and Sampling}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
-Cover:
-\begin{itemize}[leftmargin=*]
-    \item full-sequence denoising;
-    \item token-confidence scheduling;
-    \item blockwise denoising;
-    \item self-conditioning;
-    \item iterative remasking;
-    \item deterministic and stochastic sampling;
-    \item stopping rules.
-\end{itemize}
+
+A trained denoising network does not by itself specify a decoder. Sampling from
+a masked diffusion model additionally requires a rule for which masked positions
+to update at each step, a rule for assigning tokens to the positions that are
+kept, and a criterion for stopping. We use \emph{denoising step} for one reverse
+iteration, in which the network produces a categorical distribution over the
+vocabulary at every currently masked position, and follow
+\citet{arriola2025block} in reporting decoding cost as the number of network
+function evaluations (NFE); \citet{nie2025llada} instead report the number of
+sampling steps.
+
+Denoising strategies differ first in the \emph{scope} of a step. Under
+\emph{full-sequence} denoising, every masked position is updated from a single
+bidirectional pass over the whole canvas \citep{sahoo2024mdlm}; \citet{nie2025llada}
+call this pure diffusion sampling. Under \emph{blockwise} denoising, each step is
+confined to a contiguous span and spans are completed in order. Two distinct
+objects are described this way: a model \emph{trained} to generate
+autoregressively across blocks with diffusion inside each block
+\citep{arriola2025block}, and a full-sequence-trained model \emph{sampled}
+blockwise without retraining \citep{nie2025llada}. The distinction matters for
+interpreting reported results and is developed in the subsection on
+full-sequence and blockwise diffusion below.
+
+A second choice is which predicted positions to keep. The masked diffusion
+samplers of \citet{sahoo2024mdlm} have a \emph{carry-over unmasking} property:
+once a position is unmasked, later steps copy it unchanged, which
+\citet{arriola2025block} note bounds the number of denoising steps by the
+sequence length. What a schedule still controls is how many positions to commit
+per step and which ones. \emph{Confidence-based} selection keeps the
+highest-scoring predictions and returns the remainder to the masked state,
+following \citet{chang2022maskgit}; under \emph{random remasking} the positions
+returned are chosen without reference to the prediction. What counts as
+confidence is model-specific---\citet{gong2025diffucoder} note that LLaDA ranks
+positions by token log-probability whereas Dream uses negative predictive
+entropy---so confidence-based rules are comparable across models only once the
+score is stated. Selection policies and step budgets are examined in the
+subsection on sampling schedules and test-time compute.
+
+\emph{Self-conditioning}, in which the denoiser is additionally conditioned on
+its own prediction from the previous step, was introduced for diffusion models over discrete
+data \citep{chen2023analogbits}. Among the
+masked diffusion models reviewed here it is cited but not adopted, and no
+comparative evidence for it in this setting was identified.
+
+At a position that is kept, the token is either taken as the argmax of the
+predicted distribution, as in the sampler of \citet{nie2025llada}, or sampled
+from it \citep{austin2021d3pm}. This choice is not confined to token identity:
+\citet{gong2025diffucoder} report that for DiffuCoder the sampling temperature
+also affects the order in which positions are resolved, so deterministic and
+stochastic sampling differ in generation order as well as in output diversity.
+Stopping follows partly from carry-over unmasking, which caps the step count at
+the sequence length, and partly from how the end-of-sequence token is handled:
+\citet{nie2025llada} report that a checkpoint fine-tuned on heavily
+end-of-sequence-padded data terminates early under confidence-based selection,
+and set that token's confidence to zero during pure diffusion sampling to
+counter it. Stopping for genuinely
+variable-length output is treated in Section~\ref{sec:infilling}.
+
+These choices are made at decoding time on a fixed model, independently of the
+corruption process and the training objective, and a model may therefore be
+evaluated under several of them. Section~\ref{sec:taxonomy} places them among
+the survey's taxonomy axes, and Section~\ref{sec:foundations} examines the two
+that carry the most design weight: the granularity of a denoising step, and the
+schedule that allocates steps across a generation.
 
 \subsection{Why Code Is Different from Natural Language}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Anika Islam}
