@@ -210,7 +210,111 @@ Present a timeline from general discrete diffusion language models to code-speci
 
 \subsection{Masked and Absorbing-State Diffusion}
 \assignment{Rahul Bharti}{Shema Boris Benimana, Xiangyu Peng}
-Explain foundational formulations and their relationship to masked language modeling.
+
+The choice of forward corruption process determines the intermediate states a
+model learns to denoise. \citet{austin2021d3pm} formalize it as a per-token
+transition matrix $Q_t$ and instantiate several variants, two of which are
+compared directly in the subsequent literature. Under \emph{uniform} corruption,
+$Q_t = (1-\beta_t)I + (\beta_t/K)\,\mathbf{1}\mathbf{1}^{\top}$ for vocabulary
+size $K$, a token is left unchanged with probability $1-\beta_t$ and otherwise
+resampled uniformly, giving a uniform stationary distribution. Under
+\emph{absorbing-state} corruption,
+$Q_t = (1-\beta_t)I + \beta_t\,\mathbf{1}m^{\top}$ with $m$ the one-hot vector
+for a dedicated \texttt{[MASK]} symbol \citep{austin2021d3pm, gong2025diffucoder}, a token is
+either unchanged or masked, irreversibly, so the sequence is fully masked in the
+limit. The intermediate states differ in kind: uniform corruption leaves every
+position occupied but an unmarked subset of them wrong, whereas absorbing
+corruption leaves the surviving tokens correct and the corrupted positions
+explicitly identified. Models built on the second are called absorbing-state or
+masked diffusion models interchangeably \citep{shi2024masked}; we use
+\emph{masked diffusion} for the model class and \emph{absorbing-state
+corruption} for the forward process.
+
+The absorbing process became dominant partly because the objective it induces
+was already familiar. \citet{austin2021d3pm} motivate the absorbing matrix by
+BERT \citep{devlin2019bert} and conditional masked language models, and show
+that an absorbing model trained on the ELBO with the $x_0$-parameterization
+reduces to a reweighted generative masked-LM objective. \citet{sahoo2024mdlm}
+and \citet{shi2024masked} derive its continuous-time form and establish it as a
+variational bound on the log-likelihood, and \citet{ou2025radd} show that it
+coincides with an any-order autoregressive objective in the limit of infinite
+final noise. No comparable reduction is reported for uniform corruption. These
+characterizations are developed in the subsection on training objectives below.
+
+Two controlled comparisons of the two processes are available
+(Table~\ref{tab:corruption}), and both report lower perplexity for absorbing
+corruption at every scale and decoding budget covered. \citet{austin2021d3pm} report each
+process at its best configuration in their main tables, finding the auxiliary
+hybrid loss $L_{\lambda=0.01}$ best for absorbing models and $L_{vb}$ better for
+uniform ones, and pairing each with a different noise schedule. An appendix
+comparison on text8 nonetheless holds the objective fixed, and absorbing leads
+under both: ${\le}1.47$ against ${\le}1.61$ under $L_{vb}$, and ${\le}1.44$
+against ${\le}1.91$ under $L_{\lambda=0.01}$. On their own ablation the schedule
+choice is worth about $0.01$ bits per character for uniform corruption, so
+neither configuration difference accounts for the direction of the result.
+\citet{lou2024sedd} match objective, architecture and tokenizer, training
+absorbing and uniform variants under the score-entropy loss, and report the same
+ordering on all five of their evaluation corpora at both GPT-2 scales, though
+the noise schedule used for each variant is not stated separately. No further comparison has been run: \citet{shi2024masked} and
+\citet{ou2025radd} build on the absorbing process and cite these results as
+baselines without training uniform variants. The margin over uniform corruption
+should not be read as a margin over autoregressive modeling; under matched
+training on LM1B, \citet{sahoo2024mdlm} report a bound of ${\le}\,23.00$ for a
+110M-parameter masked diffusion model against $20.86$ for an equal-size
+autoregressive transformer.
+
+All of this evidence is on natural language. Code diffusion models adopt the
+absorbing process rather than testing it: DiffuCoder is specified in terms of
+the absorbing transition matrix above \citep{gong2025diffucoder} and
+Dream-Coder~7B states its use of absorbing-state diffusion
+\citep{xie2025dreamcoder}, both trained with cross-entropy on masked
+positions (Section~\ref{sec:code_models}). Neither reports a
+corruption-process ablation, and no controlled comparison on a code benchmark
+was identified among the papers reviewed for this survey. Because absorbing
+corruption acts on tokens independently of the syntactic or referential role of
+what they denote, whether a structure-sensitive forward process would train
+better code models remains open (Section~\ref{sec:open_problems}).
+
+Absorbing-state corruption is therefore the forward process of the masked
+diffusion language models and the code diffusion models covered here, better
+supported than uniform corruption in both available comparisons---one of which
+holds the objective fixed---and equipped with a precise characterization as a
+reweighted masked-LM loss and a variational bound on the negative
+log-likelihood \citep{austin2021d3pm, sahoo2024mdlm, shi2024masked, ou2025radd}.
+What the evidence does not establish is anything specific to code: both
+comparisons measure natural-language perplexity, no code comparison exists, and
+the closest matched-training result still trails an equal-size autoregressive
+model. The remainder of this section takes the corruption process as given,
+beginning with the granularity at which masked states are denoised.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Controlled comparisons of uniform against absorbing-state corruption,
+from D3PM \citep{austin2021d3pm} and SEDD \citep{lou2024sedd}. Values are test
+perplexity except the text8 row, which is bits per character; lower is better,
+and the better of the two diffusion columns is bold. Values preceded by $\le$
+are variational upper bounds, whereas the autoregressive references are exact,
+so that column is context rather than a matched comparison. SEDD reports the
+same ordering on all five of its evaluation corpora at both scales, with LAMBADA
+shown as representative, and reports no measure of variance. On text8 D3PM
+report both processes under both objectives, and absorbing leads under each; the
+figures shown are from their main table, where each process is at its best. No controlled
+comparison on a code benchmark was identified.}
+\label{tab:corruption}
+\begin{tabular}{@{}llccrl@{}}
+\toprule
+Study & Setting & Uniform & Absorbing & AR ref.$^{\dagger}$ & Objective matched? \\
+\midrule
+D3PM & LM1B, 12L, ctx 128, 128 steps & $139.2{\pm}1.2$ & $\mathbf{80.1{\pm}1.2}$ & $43.6$ & Each at its best loss \\
+D3PM & text8, ctx 256, 1000 steps & ${\le}1.61{\pm}0.02$ & $\mathbf{{\le}1.45{\pm}0.02}$ & $1.23$ & Both losses reported \\
+SEDD & LAMBADA, GPT-2 S, zero-shot & ${\le}65.40$ & $\mathbf{{\le}50.92}$ & $45.04$ & Yes (score entropy) \\
+SEDD & LAMBADA, GPT-2 M, zero-shot & ${\le}51.28$ & $\mathbf{{\le}42.77}$ & $35.66$ & Yes (score entropy) \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Any code benchmark:} no controlled comparison identified.} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Full-Sequence and Blockwise Diffusion}
 \assignment{Rahul Bharti}{Jisan Ahmed, Shema Boris Benimana}
