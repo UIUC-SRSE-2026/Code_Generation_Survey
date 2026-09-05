@@ -339,8 +339,43 @@ Review structure-aware corruption, tree-based generation, and constrained token 
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
-Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
+Syntactic validity does not guarantee usable code. Symbol-table, type, and static-analysis guidance sit above grammar-based constraints in the hierarchy, occupying the compiler-adjacent, pre-execution position on the structural-guidance axis.
 
+\paragraph{Symbol tables and scope.} No surveyed paper conditions on an explicit symbol table during denoising. AnCoder \citep{XueETAL2026AnCoder} comes closest, using AST structure to resolve identifiers and declarations earlier in the denoising order---an implicit, ordering-based proxy for scope tracking. SearchDiff \citep{TaETAL2026SearchDiff} embeds local search inside each reverse step, but only for molecular/combinatorial constraints.
+
+\paragraph{Type checkers.} Autoregressive work---prefix-automaton decoding \citep{MundlerETAL2025TypeConstrained} and TyFlow \citep{HuangETAL2026TyFlow}---shows enforcing type-system rules improves well-typedness beyond grammar-only decoding. No diffusion paper extends this. The narrower obstacle is partly solved: scattered-mask completability (``additive infilling'') is tractable for context-free constraints, per \citet{MundlerETAL2026CFG} and LAVE \citep{ZhangETAL2026LAVE}. Generalizing to type inhabitation is open---inhabitation is undecidable even autoregressively, so the gap may need solver-based machinery, not a grammar-membership extension.
+
+\paragraph{Linters.} Used broadly only for post hoc evaluation or reward shaping. No paper couples a linter to the reverse diffusion process.
+
+\paragraph{Abstract interpretation and data-flow analysis.} The least developed sub-area: no paper conditions on an abstract-interpretation or data-flow pass. CDC \citep{ShaoETAL2026CDC} is the nearest analogue, but its GradGuide constraint uses soft execution surrogates, not static analysis. \citet{OuyangETAL2026StaticRewards} show coarse static-checking rewards beat execution-based ones, but as training-time reward shaping, not in-loop guidance.
+
+\begin{table}[h]
+\centering
+\caption{Static-analysis and type-guidance mechanisms across autoregressive and diffusion code generation.}
+\label{tab:static-analysis-guidance}
+\small
+\begin{tabular}{@{}p{3.0cm}p{2.2cm}p{4.5cm}p{3.5cm}@{}}
+\toprule
+\textbf{Mechanism} & \textbf{Paradigm} & \textbf{Reported result} & \textbf{Comparability} \\
+\midrule
+Type-constrained decoding, prefix automata \citep{MundlerETAL2025TypeConstrained} & Autoregressive & Rejects ill-typed completions syntax-only constraints miss & Not evaluated on diffusion \\
+\addlinespace
+TyFlow \citep{HuangETAL2026TyFlow} & Autoregressive & Internalized type reasoning improves well-typedness over external rejection & Not evaluated on diffusion \\
+\addlinespace
+AnCoder, AnchorTree \citep{XueETAL2026AnCoder} & Discrete diffusion (code) & AST-guided early identifier/declaration resolution improves executability & Addresses ordering, not explicit scope/type tracking \\
+\addlinespace
+CFG-constrained decoding \citep{MundlerETAL2026CFG} & Discrete diffusion (general, incl.\ code) & Solves scattered-region completability for CFG membership & CFG only; not extended to types \\
+\addlinespace
+LAVE \citep{ZhangETAL2026LAVE} & Discrete diffusion (general, incl.\ code) & Solves same completability via lookahead-then-verify & CFG only; distinct method; not extended to types \\
+\addlinespace
+SearchDiff \citep{TaETAL2026SearchDiff} & Discrete diffusion (general) & Improves constraint satisfaction on molecular/combinatorial tasks & Domain differs from code \\
+\addlinespace
+CDC, GradGuide \citep{ShaoETAL2026CDC} & Discrete diffusion (code) & +34.26\% over prior diffusion baselines on functional/security constraints & Execution-based, not static-analysis-based \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No paper in the corpus conditions denoising on a type checker, symbol table, linter, or data-flow pass---\citet{OuyangETAL2026StaticRewards}'s reward addresses training, not denoising-time guidance. The obstacle is specific: autoregressive methods rely on a single monotonic frontier, letting a type environment be built once, with left-to-right order respecting declaration-before-use. Diffusion offers neither---tokens reveal non-contiguously, and remasking can invalidate prior checks. Static analysis thus remains unintegrated into the denoising loop, though AnCoder's AST-ordering priors and the CFG-completability results \citep{MundlerETAL2026CFG,ZhangETAL2026LAVE} solve the core grammar-membership obstacle. Whether that extends to type inhabitation, or requires fundamentally different machinery given undecidability, remains open.
 \subsection{Compiler-, Execution-, and Test-Guided Generation}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
 Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
