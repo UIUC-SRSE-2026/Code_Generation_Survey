@@ -2548,25 +2548,96 @@ backbone, size, canvas length and decoding budget differ across them.}
 \label{subsec:verification-levels} 
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 
-Code generation systems enforce correctness constraints at multiple stages of the generation process and at different levels of abstraction. These constraints differ in the properties they enforce, the guarantees they provide, and the computational cost of applying them. We organize constraint mechanisms into a hierarchy ranging from lexical validity to formal verification.
+Constraints on generated code differ along two dimensions worth separating:
+which property is enforced, and how and when enforcement happens. The first is
+largely independent of the generation paradigm. It orders by the strength of the
+guarantee, from token-level well-formedness to behavioural correctness, with the
+cost of checking rising in step, so that inexpensive constraints can be applied
+during generation while stronger verification is reserved for a completed
+candidate. Table~\ref{tab:levels} sets out the seven levels that organize this
+section.
 
-\textbf{Lexical and formatting constraints}. The lowest level of the hierarchy enforces token-level validity, including whitespace, indentation, delimiters, keywords, and identifier formatting. These constraints eliminate malformed outputs but do not guarantee syntactic or semantic correctness.
+The levels are complementary rather than substitutable: grammatical validity
+does not imply type correctness, and passing a test suite does not imply the
+absence of the vulnerability classes that static analysis targets. Nor is a
+level a single technique. Within one, the formal machinery chosen bounds what
+can be expressed---regular expressions suffice for a fixed JSON schema but not
+for a programming language grammar \citep{suresh2025dingo,
+muendler2025constrained}---so two methods placed at the same level may certify
+different properties, a distinction the subsections that follow return to.
 
-\textbf{Grammar and syntax constraints}. Grammar-level constraints restrict generation to programs that satisfy the formal grammar of the target programming language. They eliminate syntactically invalid programs while remaining independent of semantic correctness.
+The second dimension is where diffusion departs from autoregressive decoding.
+Constrained decoding for autoregressive models parses the generated prefix
+incrementally and rejects tokens that cannot extend it to a valid word, as in
+the incremental parser of \citet{scholak2021picard}. That construction assumes
+the partial output is a complete prefix, and diffusion decoders do not satisfy
+the assumption, because positions are committed out of order and intermediate
+states carry \texttt{[MASK]} at arbitrary positions. Three groups reach this
+conclusion independently \citep{muendler2025constrained, zhang2026lave,
+suresh2025dingo}, which makes it the most firmly supported claim in this
+section. What the paradigm offers in exchange is an intermediate state that
+remains revisable: \citet{shao2026cdc} note that because each denoising step
+exposes a global program state, it provides an intervention point at which
+constraints can be applied before the code is committed. The mechanisms built on
+these observations exploit the opening at three strengths---filtering against a
+formal language, steering that adjusts the denoising trajectory, and structural
+priors that bias generation without enforcing anything---of which only the first
+can support a claim of validity by construction, and then only where its check
+is exact rather than sampling-based \citep{muendler2025constrained,
+zhang2026lave}. That distinction,
+rather than the level a method targets, is what separates the guarantees
+reported in the subsections below.
 
-\textbf{AST and structural constraints}. Structural constraints operate on the Abstract Syntax Tree (AST), ensuring that generated programs satisfy hierarchical language constructs beyond linear token sequences. This level enforces hierarchical program structure beyond what can be captured through token-level grammar alone.
+Coverage across the hierarchy is uneven. Diffusion-specific mechanisms cluster
+at the grammar and structural levels, with one method addressing static
+analysis. No mechanism operating during diffusion decoding was identified for
+type and scope constraints, and none for compiler, execution, test, or
+formal-verification feedback. The last group is not merely unexplored: those
+signals require a complete program, so they apply to a finished candidate rather
+than to a partially masked state, which places them outside decode-time
+enforcement as the other levels practise it. Type and scope constraints carry no
+such obstacle, and their absence is a genuine gap that
+Section~\ref{sec:open_problems} takes up.
 
-\textbf{Type and scope constraints}. Type and scope constraints enforce semantic consistency by validating type compatibility, variable declarations, identifier resolution, and scope visibility. These constraints prevent many classes of semantic errors while remaining independent of program execution.
+The property hierarchy is standard and paradigm-independent; the enforcement
+question is not. Machinery built for autoregressive decoding assumes a complete
+prefix and does not transfer, and the compensating opportunity is an editable
+intermediate state with no autoregressive analogue. The methods exploiting it
+occupy three of the seven levels and differ in the strength of what they
+deliver. The subsections that follow take the levels in turn, beginning with
+grammar and AST guidance and closing with the trade-off between the revisability
+they rely on and the validity it is meant to secure.
 
-\textbf{Static-analysis constraints}. Static-analysis constraints incorporate program analysis techniques such as data-flow analysis, abstract interpretation, and linting to identify errors without executing the program. Compared with type and scope checking, static analysis captures a broader range of correctness and security properties.
-
-\textbf{Compiler and execution feedback}. Compiler-guided methods validate generated programs through compilation, whereas execution-based methods evaluate runtime behavior by executing the generated program.
-
-\textbf{Tests, specifications, and formal verification}. The strongest level of the hierarchy validates functional correctness against executable test suites, formal specifications, or mathematical proof obligations. Unlike earlier constraint levels, these methods reason directly about program behavior rather than only its structure or static properties.
-
-The hierarchy progresses from lexical validity to semantic correctness. Lower-level constraints are inexpensive to enforce and effectively eliminate lexical and syntactic errors, whereas higher-level constraints provide progressively stronger semantic guarantees at greater computational cost. Practical diffusion-based code generation systems frequently 
-combine multiple levels of this hierarchy, using inexpensive constraints during generation and stronger verification mechanisms to validate or refine candidate programs.
-%papers to be cited here or not?%
+\begin{table}[t]
+\centering
+\small
+\caption{Levels of constraint on generated code, ordered by the strength of the
+property enforced and correspondingly by the machinery needed to check it. The
+last column records mechanisms identified among the papers reviewed for this
+survey that operate on a diffusion model; ``none identified'' indicates absence
+of such a mechanism, not that the level is unimportant or unaddressed for
+autoregressive models. Levels 6 and 7 require a complete program and so apply to
+a finished candidate rather than to a partially masked intermediate state. Only the level-2 methods filter against a formal language, and what they certify
+differs (see text); the level-3 and level-5 entries bias or steer generation
+without guaranteeing it. Each mechanism
+is treated in the subsection covering its level.}
+\label{tab:levels}
+\begin{tabular}{@{}llll@{}}
+\toprule
+& Level & Property enforced & Diffusion-specific mechanism identified \\
+\midrule
+1 & Lexical, formatting & Token well-formedness, lexer-checkable & none identified \\
+2 & Grammar, syntax & Membership in the target formal language & DINGO \citep{suresh2025dingo}, regular; \\
+ & & & \citet{muendler2025constrained}, LAVE \\
+ & & & \citep{zhang2026lave}, context-free \\
+3 & AST, structural & Constraints or priors over the syntax tree & AnCoder \citep{xue2026ancoder}, prior only \\
+4 & Type, scope & Declaration, resolution, visibility, typing & none identified \\
+5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{shao2026cdc}, steering \\
+6 & Compiler, execution & Compile or run a complete candidate & none identified \\
+7 & Tests, specs, proofs & Behaviour against tests, specs, or proofs & none identified \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Grammar- and AST-Guided Diffusion}
 \label{subsec:verification-grammar}
