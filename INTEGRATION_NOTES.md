@@ -1,8 +1,13 @@
 # Integration branch notes
 
-`integration` merges all 54 remote section branches into one tree on top of
-`origin/main` (203 commits). It builds: **122 pages, 0 LaTeX errors, 0 BibTeX
-errors.** Nothing has been pushed.
+`integration` merges all 58 remote section branches into one tree on top of
+`origin/main`. It builds: **131 pages, 0 LaTeX errors, 0 BibTeX errors.**
+
+Second round (this update) merged 4 new branches and 7 updated ones:
+`biruk-abza/3.5`, `biruk-abza/9.2`, `kalkidan-mengistu/5.3`,
+`kalkidan-mengistu/9.3`, `neevan-redkar/5.6`, `neevan-redkar/6.1`,
+`rahul-bharti/5.2`, `rahul-bharti/9.1`, `rahul_bharti/3.3`, `rahul_bharti/5.1`,
+`rahul_bharti/12.1`.
 
 Build with `pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex`
 from `Code_Generation_Survey/`.
@@ -16,7 +21,8 @@ branches. The rules used:
 |---|---|
 | `main.bib` | Union of entries, deduplicated by citation key. Where one key had two different bodies, the more complete one (more fields) was kept. |
 | `main.tex` | Hunks containing only `\label`, `\assignment`, `\usepackage` or comments were unioned (a heading may carry several labels; dropping one breaks `\ref`). Hunks with real prose were resolved individually. |
-| `main.pdf` | No longer tracked — see below. |
+| `main.pdf`, `main.bbl` | No longer tracked — see below. |
+| A rewritten section | Where a branch had been merged before and its author has since rewritten that section, the incoming version wins — but only after checking every line of our side also existed at that branch's previous tip, so a rewrite never silently drops another author's work. |
 
 ## Decisions that need a human to confirm
 
@@ -32,10 +38,20 @@ branches. The rules used:
    `1{,}109` spacing, and adds the caveat that the quoted figures come from
    different systems and are not comparable. No sentence was lost.
 
-3. **`main.pdf` is no longer tracked.** It is build output; tracking it made
-   every branch collide on a binary nobody reviews, and two branches had already
-   deleted it. The working copy is left on disk and ignored via `.gitignore`.
+3. **`main.pdf` and `main.bbl` are no longer tracked.** Both are build output.
+   Tracking the PDF made every branch collide on a binary nobody reviews, and two
+   branches had already deleted it. `main.bbl` arrived tracked via
+   `kalkidan-mengistu/9.3`; a stale committed copy can shadow the one bibtex
+   generates. Working copies are left on disk and ignored via `.gitignore`.
    `main-accepted.pdf` is still tracked deliberately.
+
+3a. **Four Section 9.3 references were recovered.** That branch cited
+   `HuangETAL2026TyFlow`, `MundlerETAL2025TypeConstrained`, `MundlerETAL2026CFG`
+   and `TaETAL2026SearchDiff` but added them only to the generated `main.bbl`,
+   never to `main.bib` — so they resolved only against the stale artifact. They
+   have been transcribed into `main.bib` verbatim from that `.bbl`. **Please
+   verify the venues before submission.** `MundlerETAL2026CFG` duplicates a paper
+   already present under four other keys.
 
 4. **BibTeX key case collisions.** Five papers were entered under keys differing
    only in case (e.g. `Gong2025DiffuCoder` / `gong2025diffucoder`). BibTeX matches
@@ -47,7 +63,9 @@ branches. The rules used:
 
 ## Outstanding, pre-existing (not caused by the merge)
 
-### 11 citations with no matching bib entry
+### 7 citations with no matching bib entry
+
+(Was 11 last round; collaborators have since defined four of them.)
 
 None of these keys is defined on *any* branch — they were never added. Suggested
 targets are by string similarity; please confirm before applying.
@@ -55,17 +73,13 @@ targets are by string similarity; please confirm before applying.
 | Cited key | Likely intended entry |
 |---|---|
 | `DBLP:journals/corr/abs-2506-20639` | arXiv 2506.20639 is DiffuCoder → `gong2025diffucoder` |
-| `labs2025mercuryultrafastlanguagemodels` | Mercury → `khanna2025mercury` |
 | `Parasuraman1997` | `ParasuramanRileyETAL1997Automation` |
 | `Parasuraman2010` | `ParasuramanManzeyETAL2010Complacency` |
 | `Perry2023InsecureCode`, `perry2023insecure` | `PerryETAL2023InsecureCode` |
 | `Skitka1999` | `SkitkaETAL1999AutomationBias` |
-| `Xue2026AnCoderAC` | `xue2026ancoder` |
-| `nie2025large` | `nie2026large` or `nie2025llada` |
 | `peng2025cweval` | `PengETAL2025CWEval` |
-| `zheng2024a` | unclear — `zheng2026crates`? |
 
-### 67 papers entered under more than one key
+### 68 papers entered under more than one key
 
 Different branches invented different key conventions for the same paper, so the
 rendered bibliography contains roughly 90 duplicate references. This is an
