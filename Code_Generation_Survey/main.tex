@@ -2450,7 +2450,101 @@ combine multiple levels of this hierarchy, using inexpensive constraints during 
 \label{subsec:verification-grammar}
 \label{subsec:grammar_ast}
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
-Review structure-aware corruption, tree-based generation, and constrained token selection.
+
+Program structure can enter a diffusion system at three stages. First, it can
+shape corruption during training. Second, it can define the generated state.
+Third, it can restrict token decisions during inference. These choices are not
+equivalent. The first changes the training examples. The second changes the
+state and action spaces. The third checks proposed updates without changing the
+base state representation.
+
+\paragraph{Corruption and training.}
+Random token masking does not use the program hierarchy. TreeDiff instead
+parses each code sample into an abstract syntax tree (AST). It aligns AST node
+types with token positions and assigns tiered mask weights to those positions.
+It then samples tokens under a fixed mask budget for the current diffusion step
+\citep{zeng2025treediff}. The diffusion state is still a masked token sequence
+$\vx_t$. Thus, TreeDiff is AST-guided token diffusion. It is not diffusion over
+trees.
+
+TreeDiff also tests a separate span-based variant. This variant maps complete
+AST subtrees to contiguous token spans and corrupts each selected span as one
+unit. The results show a limit of coarse subtree corruption. At 512 denoising
+steps, TreeDiff raises HumanEval+ pass@1 from 32.3\% with random masking to
+36.6\%, which is a 13.3\% relative gain. However, the span variant lowers MBPP
+pass@1 from 41.5\% to 39.7\% in the same setting
+\citep{zeng2025treediff}. AST guidance can therefore help select meaningful
+content, but the paper does not show that masking whole subtrees always helps.
+
+\paragraph{Representation and generation.}
+Kapur et al. place the program syntax tree itself in the diffusion state. Their
+forward process selects a tree node and replaces it with a small subtree that
+matches the node's grammar rule. Their reverse model predicts an edit position
+and replacement text. A tree-edit path supplies the training target
+\citep{KapurETAL2024SyntaxTreeDiffusion}. General tree-edit formalisms allow
+insertion, deletion, and replacement. This implementation uses a smaller action
+space of grammar-valid replacements. The program changes through iterative
+tree edits, although the model emits each replacement autoregressively.
+
+Within the paper's supported DSLs and replacement action space, each completed
+forward mutation and reverse replacement yields a syntactically valid program.
+This control is stronger than an AST prior over token masking. The evidence is
+also narrower. The paper tests four inverse-graphics domain-specific languages.
+These languages omit features such as variable binding, loops, and strings
+\citep{KapurETAL2024SyntaxTreeDiffusion}. The results are not directly comparable
+with HumanEval-style Python or C++ generation.
+
+\paragraph{Decoding and inference.}
+PICARD provides the autoregressive contrast. At each left-to-right step, the
+model proposes next tokens. An incremental parser rejects tokens that cannot
+extend the current prefix \citep{ScholakETAL2021PICARD}. This design works on a
+complete prefix followed by an unknown suffix. A diffusion state can instead
+contain several unresolved regions, such as
+\texttt{KNOWN | [MASK] | KNOWN | [MASK] | KNOWN}. A prefix-only check does not
+directly handle this state.
+
+CFG-constrained diffusion treats this case as additive infilling. Let a partial
+state $\vx$ contain fixed snippets separated by holes. We write
+$\mathcal{C}(\vx)$ for the regular language of strings that retain those
+snippets in order and permit arbitrary strings in the holes. Let
+$\mathcal{L}(G)$ be the language of a context-free grammar (CFG) $G$. A proposed
+update is viable when
+\[
+    \mathcal{C}(\vx) \cap \mathcal{L}(G) \neq \emptyset.
+\]
+The test accepts the update when at least one grammar-valid completion remains.
+Multi-region infilling and a masked diffusion state are instances of this
+constrained-infilling problem. The method decides the problem by checking
+whether the language intersection is empty
+\citep{MundlerETAL2025CFGDiffusion}. For a diffusion canvas, the completion
+language is an over-approximation. It permits an arbitrary number of tokens in
+each hole, whereas the model can place only one token in each remaining mask.
+The intersection can therefore be nonempty even when no valid completion fits
+the masks that remain
+\citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE}.
+
+LAVE uses the model's parallel token distributions to fill the remaining masks
+inside the current incomplete prefix. For each proposal, it samples a finite set
+of model-likely assignments to these positions. Each assignment produces a
+complete prefix. A standard parser checks whether the prefix is extendable under
+the CFG. A successful complete prefix is a constructive witness, so LAVE accepts
+the proposed token. If no sampled prefix passes, LAVE rejects the proposed token
+and samples another proposal \citep{ZhangETAL2026LAVE}. Because the lookahead
+tests only a finite set of assignments, rejection does not prove that no valid
+completion exists \citep{ZhangETAL2026LAVE}. LAVE caches each successful verified
+complete prefix. When consecutive failed proposals reach a threshold, it
+replaces the current prefix with the cached prefix and resumes generation
+\citep{ZhangETAL2026LAVE}.
+
+\paragraph{Synthesis.}
+The three stages provide different forms of control. AST-guided token
+corruption remains compatible with a pretrained masked diffusion model, but it
+does not enforce syntax. Tree-space diffusion keeps grammar-valid states under
+its edit rules, but current evidence is limited to small domain-specific
+languages. Inference-time grammar methods can wrap an existing model, but they
+add language-intersection or parser checks. All three approaches target program
+structure. Grammar acceptance and syntactic validity do not imply functional
+correctness. Sections 9.3--9.5 discuss stronger checks.
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
 \label{subsec:verification-static}
