@@ -595,7 +595,7 @@ size $K$, a token is left unchanged with probability $1-\beta_t$ and otherwise
 resampled uniformly, giving a uniform stationary distribution. Under
 \emph{absorbing-state} corruption,
 $Q_t = (1-\beta_t)I + \beta_t\,\mathbf{1}m^{\top}$ with $m$ the one-hot vector
-for a dedicated \texttt{[MASK]} symbol \citep{austin2021d3pm, gong2025diffucoder}, a token is
+for a dedicated \texttt{[MASK]} symbol \citep{austin2021d3pm,gong2025diffucoder}, a token is
 either unchanged or masked, irreversibly, so the sequence is fully masked in the
 limit. The intermediate states differ in kind: uniform corruption leaves every
 position occupied but an unmarked subset of them wrong, whereas absorbing
@@ -655,7 +655,7 @@ diffusion language models and the code diffusion models covered here, better
 supported than uniform corruption in both available comparisons---one of which
 holds the objective fixed---and equipped with a precise characterization as a
 reweighted masked-LM loss and a variational bound on the negative
-log-likelihood \citep{austin2021d3pm, sahoo2024mdlm, shi2024masked, ou2025radd}.
+log-likelihood \citep{austin2021d3pm,sahoo2024mdlm,shi2024masked,ou2025radd}.
 What the evidence does not establish is anything specific to code: both
 comparisons measure natural-language perplexity, no code comparison exists, and
 the closest matched-training result still trails an equal-size autoregressive
@@ -697,7 +697,7 @@ SEDD & LAMBADA, GPT-2 M, zero-shot & ${\le}51.28$ & $\mathbf{{\le}42.77}$ & $35.
 Once the corruption process is fixed, a second design choice is the granularity
 at which masked positions are updated. Under full-sequence denoising the model
 predicts every masked position from one bidirectional pass over the whole canvas
-\citep{sahoo2024mdlm, nie2025llada}. \citet{arriola2025block} instead partition
+\citep{sahoo2024mdlm,nie2025llada}. \citet{arriola2025block} instead partition
 the sequence into $B$ contiguous blocks of length $L'$ and factorize
 \begin{equation}
     \log p_\theta(x) = \sum_{b=1}^{B} \log p_\theta(x_b \mid x_{<b}),
@@ -2704,8 +2704,7 @@ does not imply type correctness, and passing a test suite does not imply the
 absence of the vulnerability classes that static analysis targets. Nor is a
 level a single technique. Within one, the formal machinery chosen bounds what
 can be expressed---regular expressions suffice for a fixed JSON schema but not
-for a programming language grammar \citep{suresh2025dingo,
-muendler2025constrained}---so two methods placed at the same level may certify
+for a programming language grammar \citep{suresh2025dingo,muendler2025constrained}---so two methods placed at the same level may certify
 different properties, a distinction the subsections that follow return to.
 
 The second dimension is where diffusion departs from autoregressive decoding.
@@ -2715,18 +2714,16 @@ the incremental parser of \citet{scholak2021picard}. That construction assumes
 the partial output is a complete prefix, and diffusion decoders do not satisfy
 the assumption, because positions are committed out of order and intermediate
 states carry \texttt{[MASK]} at arbitrary positions. Three groups reach this
-conclusion independently \citep{muendler2025constrained, zhang2026lave,
-suresh2025dingo}, which makes it the most firmly supported claim in this
+conclusion independently \citep{muendler2025constrained,zhang2026lave,suresh2025dingo}, which makes it the most firmly supported claim in this
 section. What the paradigm offers in exchange is an intermediate state that
-remains revisable: \citet{shao2026cdc} note that because each denoising step
+remains revisable: \citet{Shao2026CDC} note that because each denoising step
 exposes a global program state, it provides an intervention point at which
 constraints can be applied before the code is committed. The mechanisms built on
 these observations exploit the opening at three strengths---filtering against a
 formal language, steering that adjusts the denoising trajectory, and structural
 priors that bias generation without enforcing anything---of which only the first
 can support a claim of validity by construction, and then only where its check
-is exact rather than sampling-based \citep{muendler2025constrained,
-zhang2026lave}. That distinction,
+is exact rather than sampling-based \citep{muendler2025constrained,zhang2026lave}. That distinction,
 rather than the level a method targets, is what separates the guarantees
 reported in the subsections below.
 
@@ -2774,7 +2771,7 @@ is treated in the subsection covering its level.}
  & & & \citep{zhang2026lave}, context-free \\
 3 & AST, structural & Constraints or priors over the syntax tree & AnCoder \citep{xue2026ancoder}, prior only \\
 4 & Type, scope & Declaration, resolution, visibility, typing & none identified \\
-5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{shao2026cdc}, steering \\
+5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{Shao2026CDC}, steering \\
 6 & Compiler, execution & Compile or run a complete candidate & none identified \\
 7 & Tests, specs, proofs & Behaviour against tests, specs, or proofs & none identified \\
 \bottomrule
