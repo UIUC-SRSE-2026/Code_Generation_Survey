@@ -174,7 +174,41 @@ Discuss syntax, AST structure, identifiers, types, scope, control flow, data flo
 
 \subsection{Terminology and Notation}
 \assignment{Biruk Abza}{Shema Boris Benimana, Rahul Bharti}
-Provide a concise notation table and disambiguate terms such as masked diffusion, discrete diffusion, block diffusion, non-autoregressive generation, any-order generation, and hybrid decoding.
+
+\paragraph{Generation terminology.}
+An \emph{autoregressive generation} factorization conditions each prediction on variables earlier in its generation order; in the standard left-to-right case, token $x_i$ is conditioned on the prefix $x_{<i}$. \emph{Non-autoregressive generation} does not impose a sequential token-by-token factorization; it does not imply that generation occurs in one step, since a non-autoregressive method may iteratively refine a sequence. \emph{Parallel generation} updates multiple positions in one generation step, whereas \emph{confidence-based generation} uses model confidence to choose which positions to retain or refine \citep{GhazvininejadETAL2019MaskPredict}. \emph{Any-order generation}, also termed \emph{arbitrary-order generation} in the taxonomy, concerns the order in which positions are generated or refined when that order is not fixed left-to-right. It identifies a particular form of order flexibility and is more informative than the broad label non-autoregressive; order flexibility alone does not determine whether the underlying model is autoregressive or non-autoregressive \citep{hoogeboom2022ardm}. We use \emph{hybrid decoding} for procedures that combine autoregressive and non-autoregressive or diffusion mechanisms.
+
+\paragraph{Diffusion terminology.}
+\emph{Discrete diffusion} denotes a forward process that corrupts a clean discrete sequence $\vx_0$ through transitions $q(\vx_t\mid\vx_{t-1})$ and a learned reverse process $p_\theta(\vx_{t-1}\mid\vx_t)$ that reconstructs progressively cleaner states \citep{austin2021structured}. \emph{Masked diffusion} is the discrete-diffusion case in which corruption replaces tokens with a designated mask state, commonly treated as an absorbing state \citep{austin2021structured}. It is not synonymous with generic \emph{masked language modeling}: the latter uses masked-token reconstruction as a training objective, whereas masked diffusion specifies a multi-step corruption and reverse-generation process \citep{sahoo2024simple}.
+
+\emph{Block corruption} describes the granularity of a corruption operator that acts on groups of positions rather than individual positions; it does not by itself specify the model's generation factorization. \emph{Block-autoregressive generation} produces blocks sequentially, conditioning each block on preceding blocks, but need not use diffusion within a block. \emph{Block diffusion} combines autoregressive dependence across blocks with diffusion-based generation within each block \citep{arriola2025block}. Separately, \emph{blockwise sampling} describes a decoding procedure that restricts updates to blocks and does not by itself imply that the model was trained with a block-diffusion factorization. Thus, block diffusion is not synonymous with block corruption and is one instance of the broader class of hybrid autoregressive--diffusion designs.
+
+\paragraph{Notation.}
+We use bold symbols for complete sequence states and scalar symbols for individual token positions. Table~\ref{tab:terminology-notation} records the proposed default convention for this survey; method-specific departures should be stated locally.
+
+\begin{table}[!h]
+    \centering
+    \small
+    \caption{Notation for token-sequence diffusion and generation.}
+    \label{tab:terminology-notation}
+    \begin{tabular}{@{}p{0.30\linewidth}p{0.64\linewidth}@{}}
+        \toprule
+        \textbf{Notation} & \textbf{Meaning} \\
+        \midrule
+        $\vx=(x_1,\ldots,x_N)$ & Complete token sequence of length $N$. \\
+        $x_i$; $x_{<i}$ & Token at position $i$; autoregressive prefix preceding position $i$. \\
+        $\mathcal{V}$; $|\mathcal{V}|$ & Vocabulary; vocabulary size. \\
+        $\vx_0$ & Clean sequence before forward corruption. \\
+        $\vx_t$; $x_{t,i}$ & Complete state at diffusion step $t$; its token at position $i$. \\
+        $t$; $T$ & Current diffusion step; total number of diffusion steps. \\
+        $q(\vx_t\mid\vx_{t-1})$ & Forward corruption transition. \\
+        $p_\theta(\vx_{t-1}\mid\vx_t)$ & Learned reverse transition with model parameters $\theta$. \\
+        $Q_t$; $\beta_t$ & Token-level transition matrix; corruption or noise-rate parameter when applicable. \\
+        $\vx=(\vx^1,\ldots,\vx^K)$ & Partition of a sequence into $K$ blocks. \\
+        $\vx^k$; $K$ & Block $k$; number of blocks. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \section{A Unified Taxonomy of Diffusion Models for Code}
 \label{sec:taxonomy}
