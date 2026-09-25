@@ -230,11 +230,14 @@ Analyze denoising-step schedules, confidence-based token selection, adaptive com
 
 \subsection{Implications for Code}
 \assignment{Neevan Redkar}{Shema Boris Benimana, Tanishka Randive}
-While foundational discrete diffusion models perform well on arbitrary discrete sequences in  natural language\citep{nie2026large}, domain specific adaptations have to be made as code follows formal grammars with static type systems and rigid ASTs with binding syntax. Even a single token replacement in such cases will result in failure.
+The formulations in the sections above demonstrate that discrete masked diffusion establishes an alternative to autoregressive code generation.
+However, the underlying assumptions, for example, continuous perplexity bounds, token-independent corruption, and unstructured temporal sampling 
+suitable for text generation \citep{nie2026large} diverge from the structural and semantic requirements of source code. Thus, applying foundational
+discrete diffusion models directly to code generation tasks introduces three fundamental challenges:
 
-The changes in approach are reflected in modern models. Some rely on a semi-autoregressive approach \citep{arriola2025block} while others leverage structures present in program syntax such as ASTs \citep{xue2026ancoder} It is observed that even during reverse sampling, models exhibit varying degrees of Autoregressiveness \citep{gong2025diffucoder}.  
-
-Thus, for the domain of code, diffusion methods cannot be used as is, they have to be modified by leveraging existing techniques like autoregression or grounded in existing structures like ASTs.
+First, the corruption process introduces extreme syntactic brittleness. While section 5.1 confirms that absorbing corruption dominates uniform noise across natural language benchmarks
+there is a lack of comparable evaluation for code generation tasks. The absorbing process masks tokens uniformly without any proper syntactic grounding, corrupting a single structure
+abruptly invalidates a parse tree. This leaves open questions on whether such models should be structure aware rather than just flat token sequences.
 
 
 \section{Code-Specialized Diffusion Models and Training Recipes}
