@@ -239,7 +239,20 @@ First, the corruption process introduces extreme syntactic brittleness. While se
 there is a lack of comparable evaluation for code generation tasks. The absorbing process masks tokens uniformly without any proper syntactic grounding, corrupting a single structure
 abruptly invalidates a parse tree. This leaves open questions on whether such models should be structure aware rather than just flat token sequences.
 
+Second, the structural requirements of code challenge the trade offs present in blockwise diffusion. As seen in section 5.2, block diffusion factorizes the canvas into blocks,
+interpolating between full-sequence diffusion and autoregressive generation. While this is a promising approach for code generation due to key value cache reuse and open ended
+length extension, rigid block boundaries can introduce structural brittleness. For example, a block boundary that splits a function signature or a control flow statement can lead to invalid code generation
+as variable lifetimes, type bindings, and inter-procedural call chains frequently span hundreds of tokens across distant sequence positions. Confining bidirectional denoising to a single block reduces the model's
+receptive field. Conversely, while full-sequence diffusion preserves global bidirectional scope, it incurs the fixed-canvas bottleneck, forcing sequence length to be predetermined prior to generation.   
 
+Finally, the transition from causal pretraining to bidirectional generation is not straightforward. As seen in Sections 5.4 and 5.5, adapting mature autoregressive checkpoints to diffusion preserves 
+rich programming knowledge but introduces an objective mismatch between causal conditioning and bidirectional denoising. In practice, this manifests as an entropy sink: models exhibit an exaggerated confidence bias 
+toward tokens immediately adjacent to visible prompt boundaries \citep{gong2025diffucoder}. This bias reintroduces an implicit left-to-right causal ordering during low-confidence remasking, preventing the model from exploiting genuine parallel denoising
+and introduces what can be called 'autoregressiveness' \citep{gong2025diffucoder}.
+
+Together, these challenge establish that discrete diffusion cannot serve as a replace for autoregressive code as it is. To maximize 
+the benefits of bidirectional generation, domain specific grounding is required such as anchoring corruption to syntactic structures \citep{xue2026ancoder},
+managing commitment boundaries dynamically, and incorporating execution-informed constraints.
 \section{Code-Specialized Diffusion Models and Training Recipes}
 \label{sec:code_models}
 
