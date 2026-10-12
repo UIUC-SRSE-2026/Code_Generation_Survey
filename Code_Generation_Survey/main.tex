@@ -1,0 +1,537 @@
+\documentclass[10pt]{article} % For LaTeX2e
+\usepackage{tmlr}
+% If accepted, instead use the following line for the camera-ready submission:
+%\usepackage[accepted]{tmlr}
+% To de-anonymize and remove mentions to TMLR (for example for posting to preprint servers), instead use the following:
+%\usepackage[preprint]{tmlr}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+
+
+\title{Discrete Diffusion Models for Code Generation:\\
+A Survey of Foundations, Capabilities, Verification, and Evaluation}
+
+% Authors must not appear in the submitted version. They should be hidden
+% as long as the tmlr package is used without the [accepted] or [preprint] options.
+% Non-anonymous submissions will be rejected without review.
+\author{Anonymous Authors}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+% ---------------------------------------------------------------------------
+% INTERNAL WRITING ASSIGNMENTS
+% These labels are for project coordination only. Set \showassignmentsfalse
+% before anonymous submission or any public release.
+% ---------------------------------------------------------------------------
+\definecolor{assignmentlead}{HTML}{6A1B9A}
+\definecolor{assignmentsupport}{HTML}{00695C}
+\newif\ifshowassignments
+\showassignmentstrue
+% \showassignmentsfalse
+\newcommand{\assignment}[2]{%
+  \ifshowassignments
+    \par\noindent{\footnotesize
+      \textcolor{assignmentlead}{\textbf{Lead:} #1}\quad
+      \textcolor{assignmentsupport}{\textbf{Support:} #2}}%
+    \par\vspace{0.25em}
+  \fi
+}
+
+
+\def\month{MM}  % Insert correct month for camera-ready version
+\def\year{YYYY} % Insert correct year for camera-ready version
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}} % Insert correct link to OpenReview for camera-ready version
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Discrete diffusion language models have emerged as a promising alternative to strictly left-to-right autoregressive generation, offering iterative refinement, flexible generation order, and opportunities for parallel decoding. These properties are especially relevant to source code, where correctness depends on non-local syntax, type consistency, identifier usage, program structure, and executable semantics. This survey provides a code-specific synthesis of discrete diffusion methods for program generation. We organize the literature along six connected themes: foundational formulations, code-specialized models, infilling and variable-length generation, planning and autoregressive--diffusion hybrids, constrained and verified generation, and evaluation against autoregressive code models. Beyond cataloguing existing work, we develop a unified taxonomy of corruption processes, denoising parameterizations, generation order, length control, structural guidance, and verification mechanisms. We further examine the comparability of reported results, identify recurring empirical trade-offs, and propose a standardized evaluation protocol for correctness, efficiency, robustness, and controllability. The survey concludes with open problems in repository-level generation, structure-preserving diffusion, verifier integration, secure code synthesis, and fair scaling comparisons.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Motivation}
+\assignment{Tanishka Randive}{Devansh Upadhyay, Anika Islam}
+\begin{itemize}[leftmargin=*]
+    \item Explain why code generation is a distinctive sequence-generation problem: formal syntax, executable semantics, long-range dependencies, global consistency, and multiple valid solutions.
+    \item Summarize the dominance and limitations of left-to-right autoregressive code language models.
+    \item Motivate discrete diffusion as a family of iterative, non-monotonic, and potentially parallel generation methods.
+    \item Clarify that the survey evaluates both the promise and the limitations of diffusion-based code generation.
+\end{itemize}
+
+\subsection{Scope and Definitions}
+\assignment{Shema Boris Benimana}{Rahul Bharti, Biruk Abza}
+\begin{itemize}[leftmargin=*]
+    \item Define what is included under \emph{discrete diffusion models}.
+    \item Distinguish diffusion models from generic masked language models, non-autoregressive transformers, edit models, and continuous latent diffusion.
+    \item Define the code-generation tasks covered: synthesis, completion, infilling, editing, repair, translation, and repository-level generation.
+    \item State the publication cutoff date and the treatment of preprints, proprietary models, and unpublished technical reports.
+\end{itemize}
+
+\subsection{Survey Contributions}
+\assignment{Devansh Upadhyay}{Tanishka Randive, Muhammad Hassan}
+This survey makes the following contributions:
+\begin{enumerate}[leftmargin=*]
+    \item A code-specific taxonomy of discrete diffusion models based on corruption, denoising, generation order, length handling, structural guidance, and verification.
+    \item A structured synthesis of six major research clusters spanning foundations, modeling, capabilities, reasoning, verification, and evaluation.
+    \item A normalized framework for comparing diffusion and autoregressive code models, including explicit comparability criteria for accuracy and speed claims.
+    \item A cross-paper analysis of where diffusion provides genuine benefits, where evidence remains inconclusive, and which design choices appear most consequential.
+    \item A research agenda for scalable, reliable, secure, and repository-aware diffusion-based code generation.
+\end{enumerate}
+
+\subsection{Organization of the Survey}
+\assignment{Sumaiya Sinha}{Tanishka Randive, Amirkia Rafiei Oskooei}
+Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
+
+\section{Survey Methodology}
+\label{sec:methodology}
+
+\subsection{Research Questions}
+\assignment{Tanishka Randive}{Devansh Upadhyay, Muhammad Hassan}
+The review is guided by the following questions:
+\begin{enumerate}[leftmargin=*]
+    \item How are discrete diffusion processes adapted to source code?
+    \item Which model and training choices distinguish code-specialized diffusion systems?
+    \item Do diffusion models offer practical advantages for infilling, editing, planning, or verification?
+    \item Under what conditions are diffusion models competitive with autoregressive code language models?
+    \item Which claims are supported by comparable evidence, and which remain uncertain?
+\end{enumerate}
+
+\subsection{Search Strategy}
+\assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
+Describe:
+\begin{itemize}[leftmargin=*]
+    \item bibliographic databases and search engines;
+    \item keyword families and Boolean combinations;
+    \item backward and forward citation tracing;
+    \item manual searches from core papers, benchmarks, and relevant workshops;
+    \item deduplication and version control.
+\end{itemize}
+
+\subsection{Inclusion and Exclusion Criteria}
+\assignment{Anika Islam}{Shema Boris Benimana, Rahul Bharti}
+Specify criteria for:
+\begin{itemize}[leftmargin=*]
+    \item core diffusion-for-code papers;
+    \item general discrete-diffusion papers with direct technical relevance;
+    \item autoregressive comparators and enabling methods;
+    \item benchmark and evaluation references;
+    \item excluded works and reasons for exclusion.
+\end{itemize}
+
+\subsection{Evidence Extraction and Verification}
+\assignment{Arushi Waddepalli}{Sadif Ahmed, Yi Wei, Daksh Kumar}
+Explain the shared extraction schema, including model family, corruption process, generation order, code tasks, training data, parameter count, constraints, benchmarks, efficiency settings, resources, main contributions, limitations, and evidence confidence. State that core papers are independently verified by a second reviewer.
+
+\subsection{Limitations of the Review}
+\assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Muhammad Hassan}
+Discuss fast-moving preprint literature, incomplete reporting, proprietary systems, benchmark contamination, and inconsistent efficiency measurements.
+
+\section{Background and Unified Problem Formulation}
+\label{sec:background}
+
+\subsection{Autoregressive Code Generation}
+\assignment{Asif Zubayer Palak}{Sumaiya Sinha, Naman Jha, Derya Atasoy}
+Present the standard left-to-right factorization
+\begin{equation}
+    p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+\end{equation}
+and summarize its strengths and limitations for code generation.
+
+\subsection{Discrete Diffusion over Token Sequences}
+\assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
+Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
+
+\subsection{Denoising and Sampling}
+\assignment{Rahul Bharti}{Shema Boris Benimana, Jisan Ahmed, Akib Laam}
+Cover:
+\begin{itemize}[leftmargin=*]
+    \item full-sequence denoising;
+    \item token-confidence scheduling;
+    \item blockwise denoising;
+    \item self-conditioning;
+    \item iterative remasking;
+    \item deterministic and stochastic sampling;
+    \item stopping rules.
+\end{itemize}
+
+\subsection{Why Code Is Different from Natural Language}
+\assignment{Devansh Upadhyay}{Tanishka Randive, Anika Islam}
+Discuss syntax, AST structure, identifiers, types, scope, control flow, data flow, compilation, execution, tests, security, and repository context.
+
+\subsection{Terminology and Notation}
+\assignment{Biruk Abza}{Shema Boris Benimana, Rahul Bharti}
+Provide a concise notation table and disambiguate terms such as masked diffusion, discrete diffusion, block diffusion, non-autoregressive generation, any-order generation, and hybrid decoding.
+
+\section{A Unified Taxonomy of Diffusion Models for Code}
+\label{sec:taxonomy}
+
+\subsection{Taxonomy Axes}
+\assignment{Shema Boris Benimana}{Rahul Bharti, Anika Islam, Devansh Upadhyay}
+Organize models along the following orthogonal axes:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Representation:} tokens, spans, blocks, syntax trees, or latent structures.
+    \item \textbf{Corruption process:} masking, replacement, deletion--insertion, block corruption, or structure-aware corruption.
+    \item \textbf{Denoising target:} clean tokens, transition probabilities, scores, or edits.
+    \item \textbf{Generation order:} parallel, confidence-based, arbitrary-order, block-autoregressive, or hybrid.
+    \item \textbf{Length mechanism:} fixed canvas, predicted length, dynamic expansion, or insertion--deletion.
+    \item \textbf{Conditioning:} prompts, natural-language specifications, tests, repository context, plans, or partial code.
+    \item \textbf{Structural guidance:} grammar, AST, types, compiler, static analysis, or formal constraints.
+    \item \textbf{Verification:} unit tests, execution, model-based critics, symbolic tools, or formal verifiers.
+\end{enumerate}
+
+\subsection{Historical Development}
+\assignment{Sumaiya Sinha}{Asif Zubayer Palak, Naman Jha, Shema Boris Benimana}
+Present a timeline from general discrete diffusion language models to code-specialized and verifier-guided systems.
+
+
+\subsection{Recommended Overview Figure}
+\assignment{Shifa Yousaf}{Ahtashamul Haque, Anika Islam}
+Figure~\ref{fig:taxonomy_overview} places the eight taxonomy axes listed above on a single discrete-diffusion pipeline: a clean program $\vx_0$ is corrupted by the forward process $q(\vx_t \mid \vx_{t-1})$ toward a fully masked state $\vx_T$, and the denoiser $p_{\theta}(\vx_{t-1} \mid \vx_t)$ reverses it. Each axis is drawn where it acts on this pipeline.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Code_Generation_Survey/fig_4_3_taxonomy_overview.png}
+    \caption{Taxonomy of discrete diffusion models for code. A clean program $\vx_0$ is corrupted by a forward process $q$ toward a fully masked state $\vx_T$, and a denoiser $p_{\theta}$ reverses it. Axes A1--A5 characterize the generative process: representation, corruption, denoising target, generation order, and length mechanism. Axes A6--A8 characterize external control: conditioning, structural guidance, and verification. Verification can act during denoising, in training, or at selection time.}
+    \label{fig:taxonomy_overview}
+\end{figure}
+
+\subsection{Recommended Master Table}
+\assignment{Daksh Kumar}{Yi Wei, Arushi Waddepalli, Sadif Ahmed}
+\todo{Create a table with one row per core model and columns for representation, corruption, initialization, generation order, length handling, structural guidance, verification, tasks, and released resources.}
+
+\section{Foundational Discrete Diffusion Language Models}
+\label{sec:foundations}
+
+\subsection{Masked and Absorbing-State Diffusion}
+\assignment{Rahul Bharti}{Shema Boris Benimana, Xiangyu Peng}
+Explain foundational formulations and their relationship to masked language modeling.
+
+\subsection{Full-Sequence and Blockwise Diffusion}
+\assignment{Rahul Bharti}{Jisan Ahmed, Shema Boris Benimana}
+Compare full-sequence denoising with block diffusion and discuss the latency--dependency trade-off.
+
+\subsection{Training Objectives and Parameterizations}
+\assignment{Shema Boris Benimana}{Xiangyu Peng, Kalkidan Mengistu, Nazmus Sakib}
+Discuss variational objectives, denoising cross-entropy, score-based formulations, continuous-time limits, and practical simplifications.
+
+\subsection{Initialization and Conversion from Autoregressive Models}
+\assignment{Anika Islam}{Asif Zubayer Palak, Naman Jha, Sumaiya Sinha}
+Compare training from scratch, warm-starting from masked models, and conversion from pretrained autoregressive checkpoints.
+
+\subsection{Sampling Schedules and Test-Time Compute}
+\assignment{Gayatri Sharma}{Akib Laam, Jisan Ahmed, Rahul Bharti}
+Analyze denoising-step schedules, confidence-based token selection, adaptive computation, and quality--latency trade-offs.
+
+\subsection{Implications for Code}
+\assignment{Neevan Redkar}{Shema Boris Benimana, Tanishka Randive}
+Synthesize which foundational design choices are particularly relevant to syntax, semantics, and long-range code dependencies.
+
+\section{Code-Specialized Diffusion Models and Training Recipes}
+\label{sec:code_models}
+
+\subsection{Early Code Diffusion Systems}
+\assignment{Neevan Redkar}{Sumaiya Sinha, Sachi Rao}
+Review the earliest applications of diffusion or denoising generation to code and their task formulations.
+
+\subsection{Modern Code-Specialized Models}
+\assignment{Shema Boris Benimana}{Ahtashamul Haque, Xiangyu Peng, Rahul Bharti}
+Organize major systems by model family rather than presenting isolated paper summaries.
+
+\subsection{Code Data and Tokenization}
+\assignment{Asif Zubayer Palak}{Sumaiya Sinha, Derya Atasoy, Naman Jha}
+Compare pretraining corpora, language coverage, deduplication, tokenizer design, whitespace handling, and repository context.
+
+\subsection{Architectural Choices}
+\assignment{Anika Islam}{Shema Boris Benimana, Jisan Ahmed, Rahul Bharti}
+Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
+
+\subsection{Post-Training and Alignment}
+\assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
+Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
+
+\subsection{Scaling, Compute, and Resource Availability}
+\assignment{Gayatri Sharma}{Shema Boris Benimana, Tanishka Randive, Asif Zubayer Palak}
+Compare parameter counts, training compute, openness of weights and code, and reproducibility.
+
+\subsection{Synthesis: What Makes a Diffusion Model Code-Specific?}
+\assignment{Shema Boris Benimana}{Tanishka Randive, Devansh Upadhyay}
+Identify design choices that are genuinely code-specific rather than inherited from general language diffusion.
+
+\section{Infilling, Editing, and Variable-Length Generation}
+\label{sec:infilling}
+
+\subsection{Code Infilling Tasks}
+\assignment{Neevan Redkar}{Sumaiya Sinha, Devansh Upadhyay}
+Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
+
+\subsection{Iterative Editing and Code Repair}
+\assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
+Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
+
+\subsection{The Fixed-Canvas Limitation}
+\assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
+Explain why fixed sequence length is problematic for realistic code generation.
+
+\subsection{Length Prediction and Dynamic Length Control}
+\assignment{Jisan Ahmed}{Rahul Bharti, Neevan Redkar}
+Compare length prediction, padding-based canvases, dynamic expansion and contraction, insertion--deletion mechanisms, and learned stopping.
+
+\subsection{Evaluation of Infilling and Editing}
+\assignment{Arushi Waddepalli}{Grace Theresa, Sumaiya Sinha, Naol Taye Dibaba}
+Discuss exact match, edit distance, functional correctness, compilation, test pass rate, localization accuracy, and human usefulness.
+
+\subsection{Synthesis: Are Diffusion Models Naturally Better at Infilling?}
+\assignment{Sachi Rao}{Neevan Redkar, Shema Boris Benimana}
+Separate conceptual advantages from empirical evidence and identify conditions under which bidirectional generation helps.
+
+\section{Planning, Reasoning, and Hybrid Autoregressive--Diffusion Generation}
+\label{sec:planning}
+
+\subsection{Generation Order as an Algorithmic Choice}
+\assignment{Akib Laam}{Jisan Ahmed, Rahul Bharti}
+Contrast left-to-right, confidence-based, arbitrary-order, sketch-first, and interleaved generation.
+
+\subsection{Plan-Then-Denoise Methods}
+\assignment{Akib Laam}{Jyot Bhuptani, Kriish Chheda, Amirkia Rafiei Oskooei}
+Review systems that first generate plans, sketches, signatures, tests, or structural outlines before denoising code.
+
+\subsection{Reasoning and Test-Time Computation}
+\assignment{Gayatri Sharma}{Evani Menon, Hridya Jain, Amirkia Rafiei Oskooei}
+Discuss chain-of-thought-like reasoning, latent planning, self-refinement, search, and adaptive denoising steps.
+
+\subsection{Block-Autoregressive and Hybrid Models}
+\assignment{Jisan Ahmed}{Rahul Bharti, Akib Laam}
+Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
+
+\subsection{Reinforcement Learning for Diffusion Code Models}
+\assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
+Cover reward design, execution feedback, static analysis, credit assignment, and stability.
+
+\subsection{Synthesis: Does Diffusion Enable Global Planning?}
+\assignment{Amirkia Rafiei Oskooei}{Muhammad Hassan, Ashank Kumar, Hridya Jain}
+Assess evidence for sketch-first or globally coherent generation and distinguish observed behavior from claimed capability.
+
+\section{Constrained, Structurally Guided, and Verified Code Generation}
+\label{sec:verification}
+
+\subsection{Levels of Constraint}
+\assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
+Introduce a hierarchy:
+\begin{enumerate}[leftmargin=*]
+    \item lexical and formatting constraints;
+    \item grammar and syntax constraints;
+    \item AST and structural constraints;
+    \item type and scope constraints;
+    \item static-analysis constraints;
+    \item compiler and execution feedback;
+    \item tests, specifications, and formal verification.
+\end{enumerate}
+
+\subsection{Grammar- and AST-Guided Diffusion}
+\assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
+Review structure-aware corruption, tree-based generation, and constrained token selection.
+
+\subsection{Type, Scope, and Static-Analysis Guidance}
+\assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
+Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
+
+\subsection{Compiler-, Execution-, and Test-Guided Generation}
+\assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
+Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
+
+\subsection{Formal and Neuro-Symbolic Verification}
+\assignment{Pierre Francis}{Rahul Bharti, Daksh Kumar}
+Discuss constrained generation from specifications, proof obligations, symbolic execution, and formal guarantees.
+
+\subsection{Reliability and Security}
+\assignment{Tanishka Randive}{Laiba Atique, Derya Atasoy, Sadif Ahmed, Shema Boris Benimana}
+Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
+
+\subsection{Synthesis: Revisability versus Validity}
+\assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
+Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
+
+\section{Evaluation and Comparison with Autoregressive Code Models}
+\label{sec:evaluation}
+
+\subsection{Evaluation Tasks}
+\assignment{Yi Wei}{Anika Islam, Naol Taye Dibaba, Daksh Kumar}
+Organize benchmarks by:
+\begin{itemize}[leftmargin=*]
+    \item function-level synthesis;
+    \item code completion and infilling;
+    \item program repair;
+    \item translation and transformation;
+    \item repository-level generation;
+    \item reasoning-intensive and competitive programming;
+    \item reliability and security.
+\end{itemize}
+
+\subsection{Correctness Metrics}
+\assignment{Arushi Waddepalli}{Grace Theresa, Sheikh Rahat Mahmud, Sumaiya Sinha}
+Discuss pass@$k$, compilation rate, exact match, execution accuracy, test coverage, repair success, and semantic equivalence.
+
+\subsection{Efficiency Metrics}
+\assignment{Anika Islam}{Gayatri Sharma, Shema Boris Benimana, Biruk Abza}
+Require reporting of:
+\begin{itemize}[leftmargin=*]
+    \item hardware and numerical precision;
+    \item batch size and sequence length;
+    \item number of denoising steps;
+    \item latency, throughput, and time to first token or first valid program;
+    \item memory and energy where available;
+    \item stopping criteria and sampling configuration.
+\end{itemize}
+
+\subsection{Fairness of Diffusion--Autoregressive Comparisons}
+\assignment{Tanishka Randive}{Shema Boris Benimana, Rahul Bharti, Anika Islam}
+Analyze matching of model scale, training data, context length, decoding budget, sampling temperature, benchmark versions, and post-training.
+
+\subsection{Benchmark Contamination and Reproducibility}
+\assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Naol Taye Dibaba}
+Discuss benchmark leakage, evolving test sets, hidden tests, proprietary systems, unavailable checkpoints, and incomplete reporting.
+
+\subsection{Quantitative Meta-Analysis}
+\assignment{Yi Wei}{Daksh Kumar, Arushi Waddepalli, Sadif Ahmed}
+\todo{Construct a normalized model--benchmark matrix and mark results as directly comparable, partially comparable, or non-comparable.}
+
+\subsection{Recommended Evaluation Protocol}
+\assignment{Anika Islam}{Arushi Waddepalli, Yi Wei, Tanishka Randive}
+Propose a minimum reporting standard for future diffusion code-generation papers.
+
+\section{Cross-Cutting Analysis and Emerging Lessons}
+\label{sec:synthesis}
+
+\subsection{Where Diffusion Appears to Help}
+\assignment{Shema Boris Benimana}{Rahul Bharti, Neevan Redkar, Sachi Rao}
+Synthesize evidence related to:
+\begin{itemize}[leftmargin=*]
+    \item flexible generation order;
+    \item infilling and iterative editing;
+    \item parallel token updates;
+    \item integration of bidirectional context;
+    \item verifier-guided refinement;
+    \item controllable test-time computation.
+\end{itemize}
+
+\subsection{Where Evidence Is Inconclusive}
+\assignment{Muhammad Hassan}{Tanishka Randive, Amirkia Rafiei Oskooei, Gayatri Sharma}
+Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
+
+\subsection{Core Trade-Offs}
+\assignment{Jisan Ahmed}{Rahul Bharti, Pierre Francis, Sachi Rao}
+Analyze:
+\begin{itemize}[leftmargin=*]
+    \item parallelism versus denoising iterations;
+    \item global revision versus local instability;
+    \item fixed canvases versus dynamic length;
+    \item constraints versus diversity;
+    \item verification strength versus computational cost;
+    \item model openness versus reported performance.
+\end{itemize}
+
+\subsection{A Decision Framework for Practitioners}
+\assignment{Devansh Upadhyay}{Tanishka Randive, Amirkia Rafiei Oskooei, Anika Islam}
+Provide guidance on when to choose autoregressive, diffusion, or hybrid generation based on task, latency, editability, verification needs, and deployment constraints.
+
+\section{Open Problems and Research Agenda}
+\label{sec:open_problems}
+
+\subsection{Structure-Preserving Corruption and Denoising}
+\assignment{Rahul Bharti}{Biruk Abza, Shema Boris Benimana}
+How can forward processes preserve program syntax, scope, types, and semantics while remaining learnable?
+
+\subsection{Dynamic and Unbounded Program Length}
+\assignment{Jisan Ahmed}{Neevan Redkar, Rahul Bharti}
+How can diffusion models generate long, variable-length programs without wasteful fixed canvases?
+
+\subsection{Repository-Level and Long-Context Generation}
+\assignment{Amirkia Rafiei Oskooei}{Devansh Upadhyay, Naol Taye Dibaba, Beg\"um Atay}
+How should diffusion models represent cross-file dependencies, build systems, APIs, and evolving repositories?
+
+\subsection{Planning, Search, and Test-Time Scaling}
+\assignment{Gayatri Sharma}{Amirkia Rafiei Oskooei, Akib Laam, Hridya Jain}
+How should denoising computation be allocated adaptively, and how does it interact with search and verification?
+
+\subsection{Verifier-Integrated Training}
+\assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
+How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
+
+\subsection{Secure and Trustworthy Code Generation}
+\assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
+What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
+
+\subsection{Fair Scaling Laws and Systems Evaluation}
+\assignment{Gayatri Sharma}{Anika Islam, Yi Wei}
+What scaling laws govern diffusion code models, and how should hardware-aware speed comparisons be standardized?
+
+\subsection{Interpretability of Generation Order}
+\assignment{Akib Laam}{Evani Menon, Ashank Kumar}
+Can generation trajectories reveal planning, uncertainty, or causal structure, and can these signals improve debugging?
+
+\subsection{Standardized Benchmarks and Reporting}
+\assignment{Arushi Waddepalli}{Naol Taye Dibaba, Sadif Ahmed, Daksh Kumar}
+Call for versioned benchmarks, contamination audits, full decoding configurations, and reproducible latency measurements.
+
+\section{Broader Impact and Ethical Considerations}
+\assignment{Tanishka Randive}{Laiba Atique, Muhammad Hassan, Pierre Francis}
+\label{sec:broader_impact}
+Discuss dual-use code generation, vulnerability creation, automation bias, environmental cost, licensing and attribution, dataset governance, and unequal access to compute. Explain how iterative and verifier-guided generation may both mitigate and introduce risks.
+
+\section{Conclusion}
+\assignment{Devansh Upadhyay}{Tanishka Randive, Shema Boris Benimana, Amirkia Rafiei Oskooei}
+\label{sec:conclusion}
+Summarize the central thesis: discrete diffusion is not a single uniform replacement for autoregression; its value for code generation depends on the joint design of representation, generation order, length control, structural guidance, verification, and evaluation. Reiterate the strongest supported findings and the most urgent open questions.
+
+\subsubsection*{Author Contributions}
+% Add only after acceptance and de-anonymization.
+
+\subsubsection*{Acknowledgments}
+% Add only after acceptance and de-anonymization.
+
+\bibliography{main}
+\bibliographystyle{tmlr}
+
+\appendix
+
+\section{Detailed Literature Search Protocol}
+\assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
+Provide complete search strings, databases, dates, screening decisions, and a flow diagram.
+
+\section{Paper Extraction Schema}
+\assignment{Daksh Kumar}{Yi Wei, Grace Theresa}
+Include the full data dictionary used for the literature spreadsheet.
+
+\section{Extended Model Comparison Tables}
+\assignment{Daksh Kumar}{Yi Wei, Sadif Ahmed, Arushi Waddepalli}
+Provide complete model, training, benchmark, and efficiency tables that are too large for the main text.
+
+\section{Benchmark Catalogue}
+\assignment{Anika Islam}{Naol Taye Dibaba, Daksh Kumar, Yi Wei}
+Document benchmark task, language, version, metric, test visibility, contamination concerns, and known limitations.
+
+\section{Claim Ledger}
+\assignment{Muhammad Hassan}{Tanishka Randive, Amirkia Rafiei Oskooei}
+List major survey claims, supporting and contradicting evidence, and confidence levels.
+
+\section{Reproducibility Checklist}
+\assignment{Moaz Akram Khan}{Kaustubh Neemkar, Beg\"um Atay, Sheikh Mostofa Amir Foisol}
+Provide links or anonymized supplementary materials for the literature database, plotting scripts, and analysis code.
+
+\end{document}
