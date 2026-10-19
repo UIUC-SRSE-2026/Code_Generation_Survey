@@ -555,18 +555,199 @@ We use bold symbols for complete sequence states and scalar symbols for individu
 \label{sec:taxonomy}
 
 \subsection{Taxonomy Axes}
-\assignment{Shema Boris Benimana}{Rahul Bharti, Anika Islam, Devansh Upadhyay}
-Organize models along the following orthogonal axes:
-\begin{enumerate}[leftmargin=*]
-    \item \textbf{Representation:} tokens, spans, blocks, syntax trees, or latent structures.
-    \item \textbf{Corruption process:} masking, replacement, deletion--insertion, block corruption, or structure-aware corruption.
-    \item \textbf{Denoising target:} clean tokens, transition probabilities, scores, or edits.
-    \item \textbf{Generation order:} parallel, confidence-based, arbitrary-order, block-autoregressive, or hybrid.
-    \item \textbf{Length mechanism:} fixed canvas, predicted length, dynamic expansion, or insertion--deletion.
-    \item \textbf{Conditioning:} prompts, natural-language specifications, tests, repository context, plans, or partial code.
-    \item \textbf{Structural guidance:} grammar, AST, types, compiler, static analysis, or formal constraints.
-    \item \textbf{Verification:} unit tests, execution, model-based critics, symbolic tools, or formal verifiers.
-\end{enumerate}
+\assignment{Sheikh Mostofa Amir Foisol}{Rahul Bharti, Anika Islam, Devansh Upadhyay}
+\label{sec:taxonomy_axes}
+Which design choices explain how a diffusion model generates, edits, and checks
+code? A classification based only on the noise process cannot distinguish a
+token generator from a length-adaptive infiller or a system that incorporates
+program analysis during sampling. We therefore organize methods along eight
+axes: representation, corruption process, denoising target, generation order,
+length mechanism, conditioning, structural guidance, and verification. The first
+five describe the generative process; the remaining three describe the information
+and feedback that guide it. These axes are analytically distinct but coupled:
+block factorization changes available generation orders, while length constraints
+affect whether a partially generated program can still satisfy a grammar
+\citep{arriola2025block,zhang2026lave}. The taxonomy records these interactions
+rather than treating every combination as equally realizable.
+
+\paragraph{Representation: what is the modeled state?}
+The representation axis distinguishes token sequences from spans, blocks, syntax
+trees, or other structured states. LLaDA, DiffuCoder, and Dream-Coder model
+discrete token sequences; their use of bidirectional context does not itself
+make the state a program tree
+\citep{nie2025llada,gong2025diffucoder,xie2025dreamcoder}.
+It is useful to record both the underlying state and the unit grouped for
+generation. Block Diffusion factorizes a token sequence into contiguous blocks
+and performs diffusion within each block, whereas ReFusion selects token slots
+through diffusion and fills selected slots autoregressively
+\citep{arriola2025block,LiETAL2026ReFusion}. Likewise, AnCoder derives anchor
+supervision from abstract syntax trees (ASTs), but its anchor network and denoiser
+still predict tokens; the AST is a source of structural supervision, not the
+diffused state \citep{xue2026ancoder}. This distinction prevents a model that uses
+program structure from being mislabeled as a model that generates trees directly.
+
+\paragraph{Corruption process: what is removed or perturbed?}
+Corruption specifies the forward transformation and its granularity: masking,
+replacement, insertion--deletion, or a process acting on blocks or structural
+regions. The open masked models above replace tokens with an absorbing mask
+state \citep{nie2025llada,gong2025diffucoder,xie2025dreamcoder}.
+Within this family, the choice of corrupted positions remains consequential.
+Stable-DiffCoder corrupts a selected block, clips its masking probability, and
+forcibly masks one position when independent sampling leaves the block intact;
+the fallback, rather than clipping alone, ensures a nonempty reconstruction
+target \citep{fan2026stablediffcoder}. DreamOn instead augments training sequences
+with \texttt{[expand]} and \texttt{[delete]} targets, both always mapped to masks
+in the forward process \citep{wu2026dreamon}. Thus, two methods described as
+masked diffusion can differ in which information is withheld and whether their
+learned reverse operations can change sequence length. Block corruption should
+also be distinguished from a block-autoregressive generation factorization.
+
+\paragraph{Denoising target: what does the predictor learn?}
+This axis distinguishes clean-token prediction, reverse-transition probabilities,
+score-like quantities, and edit actions. A clean-token predictor estimates
+$\vx_0$ from $\vx_t$; the sampling rule then constructs reverse transitions from
+that estimate. In the SUBS parameterization used by Block Diffusion, the
+clean-token predictor assigns zero probability to the mask symbol and copies
+already unmasked tokens, although the reverse transition may still retain masks
+\citep{arriola2025block}. These constraints do not preclude an additional
+remasking or editing procedure. ME-DLM illustrates the distinction: it first
+produces a complete masked-diffusion response, then predicts replacement,
+insertion, and deletion edits conditioned on that response
+\citep{ren2026medlm}. ReFusion, by comparison, combines token reconstruction and
+autoregressive training with slot-based scheduling; slot selection is not a
+separate clean-data vocabulary \citep{LiETAL2026ReFusion}. Recording the
+prediction target separately from the sampler avoids conflating a training
+objective with the operations available at inference.
+
+\paragraph{Generation order: which positions are resolved together or first?}
+Parallel updates, confidence-based selection, any-order generation, and
+block-autoregressive decoding describe different aspects of order and can coexist.
+Here, any-order and arbitrary-order follow the terminology established in the
+background section. DiffuCoder reports both a left-to-right bias and departures
+from that bias, with generation order changing under temperature and post-training
+\citep{gong2025diffucoder}. Dream-Coder presents qualitative examples of
+sketch-first, sequential, and interleaved trajectories; these observations do not
+isolate order as the cause of benchmark performance \citep{xie2025dreamcoder}.
+Explicit hybrids constrain order at another level: Block Diffusion proceeds
+sequentially across blocks, while Planned Diffusion generates an autoregressive
+plan before denoising planned chunks \citep{arriola2025block,israel2026planneddiffusion}.
+The latter is evaluated on AlpacaEval, so it establishes a design example rather
+than evidence of code correctness. Moreover, LAVE's forced-sequential baseline
+can reduce functional success relative to unconstrained diffusion, demonstrating
+that adapting a decoder to a grammar by changing its order is not neutral
+\citep{zhang2026lave}.
+
+\paragraph{Length mechanism: how is output extent determined?}
+A fixed canvas requires an allocated number of positions, which need not equal
+the unknown length of a correct answer. Length prediction, block continuation,
+dynamic expansion, and insertion--deletion offer different alternatives.
+DreamOn converts a predicted \texttt{[expand]} into two masks and removes a
+predicted \texttt{[delete]}; inference ends when masks are resolved, subject to
+expansion safeguards \citep{wu2026dreamon}. LR-DLLM instead probes and adjusts
+candidate lengths using a length-regularized confidence signal without
+retraining. Its algorithm commits tokens at the left boundary after local length
+search, illustrating that variable length does not imply arbitrary-order
+commitment \citep{cheng2026lrdllm}. Block Diffusion can continue with additional
+blocks, whereas Planned Diffusion fixes chunk lengths before its denoising stage
+\citep{arriola2025block,israel2026planneddiffusion}.
+Autoregressive InCoder and fill-in-the-middle (FIM) models also generate missing
+spans without knowing their exact lengths in advance, using sentinel-based
+conditioning and stopping tokens \citep{fried2023incoder,bavarian2022fim}.
+Infilling is therefore a shared capability; the relevant comparison concerns
+length robustness, context use, and cost, rather than whether infilling is
+possible at all.
+
+\paragraph{Conditioning: what information is available, and when?}
+Prompts, natural-language specifications, partial code, tests, plans, and retrieved
+repository context should be recorded separately, along with whether they are
+available during training or deployment. Plan conditioning prepends an external
+autoregressive model's natural-language plan and keeps it visible throughout
+denoising \citep{stsauver2026thinkfirst}. In contrast, the hints studied by
+\citet{ouyang2026static} reveal reference-solution tokens only during reinforcement
+learning rollouts; their evaluation uses no hints. Treating these training hints
+as an inference capability would misrepresent the available information.
+Repository context is also a distinct conditioning category: RepoCoder's
+iterative retrieval-and-generation pipeline illustrates how cross-file material
+can enter a code model's prompt \citep{ZhangETAL2023RepoCoder}. This example
+motivates an axis for comparing systems; it does not establish that a diffusion
+model trained on repository code has been evaluated with repository-level
+conditioning.
+
+\paragraph{Structural guidance: how are program constraints expressed?}
+Grammar, ASTs, types, compiler diagnostics, static analysis, and formal
+constraints differ in both strength and integration point. AnCoder's AST-based
+soft anchoring encourages salient tokens to be resolved early, but does not
+guarantee syntactic validity \citep{xue2026ancoder}. Hard grammar checks instead
+restrict admissible token proposals. PICARD checks extensions of a sequential
+prefix; arbitrary-order diffusion requires reasoning about partial strings with
+internal holes \citep{scholak2021picard,mundler2025constraineddiffusion}.
+M\"undler et al. formulate this as additive infilling and test whether a
+context-free language intersects the regular language of possible completions
+\citep{mundler2025constraineddiffusion}. Allowing unbounded insertions in the
+holes, however, can accept states that cannot be completed on the actual fixed
+canvas. LAVE samples assignments to internal masked positions and checks
+resulting prefixes with a parser; finite lookahead can miss valid assignments,
+and its extendability definition excludes the maximum-generation-length limit
+\citep{zhang2026lave}. Constraint coverage and approximation therefore belong in
+the taxonomy alongside the name of the structural tool.
+
+\paragraph{Verification: which property is checked at which stage?}
+Verification records both the oracle---tests, execution, a learned critic,
+symbolic analysis, or a formal verifier---and its placement. Test outcomes can
+provide post-rollout training rewards, as in DiffuCoder and Dream-Coder, while
+static checking can provide an execution-free reward
+\citep{gong2025diffucoder,xie2025dreamcoder,ouyang2026static}.
+During sampling, CDC offers distinct operators: GradGuide uses a learned
+surrogate with KL-anchored corrections and remasking, whereas Mid-Diffusion
+Feedback Injection localizes analyzer feedback using a partial code property
+graph \citep{shao2026constrained}. At candidate-selection time, CodeT provides
+an autoregressive example that ranks generated solutions using generated tests
+and execution agreement \citep{ChenETAL2023CodeT}.
+These placements can be combined, and none is intrinsically cheapest: cost
+depends on the number of rollouts, checks, and revisions. Structural guidance
+describes the constraints used; verification describes how evidence about them
+affects the system. Neither grammar membership, a static-analysis score, nor
+passing a finite test suite establishes unrestricted functional correctness.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Evidence for interactions among taxonomy axes. Comparability applies to
+the stated within-paper comparison, not across rows. Qualitative findings avoid
+treating different tasks and decoding budgets as a common ranking.}
+\label{tab:taxonomy_axis_evidence}
+\begin{tabular}{@{}p{0.20\linewidth}p{0.35\linewidth}p{0.39\linewidth}@{}}
+\toprule
+\textbf{Axes and evidence} & \textbf{Task and observation} & \textbf{Comparison and limitation} \\
+\midrule
+Length and training: DreamOn \citep{wu2026dreamon} &
+Python single-line HumanEval-Infilling, pass@1: the Dream-Coder-7B variant is less sensitive to initial mask length. &
+Partially comparable: same backbone family and task, but additional infilling training and variable decoding work; Table~2 does not give row-wise uncertainty or matched model-call budgets. \\
+\addlinespace
+Order and grammar: LAVE \citep{zhang2026lave} &
+HumanEval-CPP, functional@k: forced sequential constraints can reduce success across the evaluated 7B/8B models. &
+Direct within checkpoint, task, and k: length 256, 128 nominal steps, block size 32, temperature 0.2. Added constraint work is not compute-matched; at least four runs are reported. \\
+\addlinespace
+Planning and length: Planned Diffusion \citep{israel2026planneddiffusion} &
+AlpacaEval, length-controlled win rate: a plan allocates chunks for parallel denoising. &
+Non-comparable to code correctness: instruction-following evaluation does not measure program execution or code-infilling accuracy. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Evidence limits and takeaway.}
+Table~\ref{tab:taxonomy_axis_evidence} illustrates why a model's position on an
+axis is not a quality ranking. The evidence includes conference papers and
+preprints, qualitative trajectory analyses, and experiments that change training
+or verification as well as decoding. Such comparisons support mechanisms and
+bounded observations, but do not establish the independent benefit of every axis
+or the absence of unexplored combinations. The supported conclusion is that
+code diffusion should be classified by its complete generation and feedback
+procedure, with length handling and verification scope stated explicitly.
+Sections~\ref{sec:foundations}, \ref{sec:infilling}, \ref{sec:planning}, and
+\ref{sec:verification} develop these mechanisms, while
+Section~\ref{sec:evaluation} supplies the conditions needed to compare their
+accuracy and computational cost.
 
 \subsection{Historical Development}
 \assignment{Sumaiya Sinha}{Asif Zubayer Palak, Naman Jha, Shema Boris Benimana}
