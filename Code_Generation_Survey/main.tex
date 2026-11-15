@@ -13,6 +13,8 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
 
@@ -28,11 +30,9 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
 \newcommand{\new}{\marginpar{NEW}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-% ---------------------------------------------------------------------------
 % INTERNAL WRITING ASSIGNMENTS
 % These labels are for project coordination only. Set \showassignmentsfalse
 % before anonymous submission or any public release.
-% ---------------------------------------------------------------------------
 \definecolor{assignmentlead}{HTML}{6A1B9A}
 \definecolor{assignmentsupport}{HTML}{00695C}
 \newif\ifshowassignments
@@ -152,6 +152,7 @@ Present the standard left-to-right factorization
 and summarize its strengths and limitations for code generation.
 
 \subsection{Discrete Diffusion over Token Sequences}
+\label{subsec:background-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
 Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
 
@@ -217,6 +218,7 @@ Explain foundational formulations and their relationship to masked language mode
 Compare full-sequence denoising with block diffusion and discuss the latency--dependency trade-off.
 
 \subsection{Training Objectives and Parameterizations}
+\label{subsec:foundations-objectives}
 \assignment{Shema Boris Benimana}{Xiangyu Peng, Kalkidan Mengistu, Nazmus Sakib}
 Discuss variational objectives, denoising cross-entropy, score-based formulations, continuous-time limits, and practical simplifications.
 
@@ -252,6 +254,7 @@ Compare pretraining corpora, language coverage, deduplication, tokenizer design,
 Discuss decoder-only, encoder--decoder, blockwise, bidirectional, and hybrid architectures.
 
 \subsection{Post-Training and Alignment}
+\label{subsec:models-posttraining}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover supervised fine-tuning, instruction tuning, reinforcement learning, execution rewards, static-analysis rewards, and preference optimization.
 
@@ -271,6 +274,7 @@ Identify design choices that are genuinely code-specific rather than inherited f
 Define prefix--suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
 
 \subsection{Iterative Editing and Code Repair}
+\label{subsec:infilling-editing}
 \assignment{Sachi Rao}{Shifa Yousaf, Hardik Iyer, Umang Aggarwal}
 Discuss non-monotonic editing, localized repair, test-driven repair, and iterative refinement.
 
@@ -310,6 +314,7 @@ Discuss chain-of-thought-like reasoning, latent planning, self-refinement, searc
 Analyze methods that combine autoregressive global structure with parallel or iterative local refinement.
 
 \subsection{Reinforcement Learning for Diffusion Code Models}
+\label{subsec:planning-rl}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Moaz Akram Khan, Sheikh Mostofa Amir Foisol}
 Cover reward design, execution feedback, static analysis, credit assignment, and stability.
 
@@ -321,6 +326,7 @@ Assess evidence for sketch-first or globally coherent generation and distinguish
 \label{sec:verification}
 
 \subsection{Levels of Constraint}
+\label{subsec:verification-levels} 
 \assignment{Rahul Bharti}{Biruk Abza, Hardik Iyer}
 Introduce a hierarchy:
 \begin{enumerate}[leftmargin=*]
@@ -334,26 +340,169 @@ Introduce a hierarchy:
 \end{enumerate}
 
 \subsection{Grammar- and AST-Guided Diffusion}
+\label{subsec:verification-grammar} 
 \assignment{Biruk Abza}{Rahul Bharti, Pierre Francis}
 Review structure-aware corruption, tree-based generation, and constrained token selection.
 
 \subsection{Type, Scope, and Static-Analysis Guidance}
+\label{subsec:verification-static}
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
 Discuss integration of symbol tables, type checkers, linters, abstract interpretation, and data-flow analysis.
 
 \subsection{Compiler-, Execution-, and Test-Guided Generation}
+\label{subsec:verification-execution}
 \assignment{Nazmus Sakib}{Sadif Ahmed, Hardik Iyer, Shifa Yousaf}
-Review rejection, reranking, iterative repair, reward shaping, and verifier-in-the-loop sampling.
+
+Compiler diagnostics, direct execution, and tests expose different information and must not
+be treated as interchangeable guarantees. Compilation establishes a build property for a
+fixed toolchain and configuration. Execution observes behaviour on chosen inputs. A test
+suite compares those observations with expected outcomes only on its covered cases. In this
+subsection, a \emph{hard} signal is a reproducible tool verdict for fixed artifacts and inputs,
+not a proof of full correctness. A \emph{soft} signal is a learned or graded estimate, such as
+a verifier score or execution surrogate. A formal checker's verdict is likewise hard
+relative to an explicit specification; its stronger guarantees and neuro-symbolic variants
+are discussed separately in Section~\ref{subsec:verification-formal}.
+
+The second axis is the point of intervention. Tests or specifications may be supplied before
+denoising as conditioning context, but they do not constitute verification feedback until a
+candidate or predicted clean state is evaluated. Feedback can then enter during denoising,
+after a complete candidate is generated, or between completed training rollouts. This
+distinction matters because ordinary compiler and test tools generally require runnable code,
+whereas intermediate masked states are not executable. Table~\ref{tab:verifier-entry}
+separates signal type from intervention point. Grammar and static analysis are owned by
+Sections~\ref{subsec:verification-grammar} and~\ref{subsec:verification-static}; they appear
+here only when embedded in an execution or correction loop.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{Verifier signals and their intervention points. ``Hard'' denotes a deterministic
+verdict relative to a fixed tool, configuration, and input set, not semantic completeness.}
+\label{tab:verifier-entry}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}
+                   >{\raggedright\arraybackslash}p{0.12\linewidth}
+                   >{\raggedright\arraybackslash}p{0.22\linewidth}
+                   >{\raggedright\arraybackslash}p{0.18\linewidth}
+                   >{\raggedright\arraybackslash}p{0.23\linewidth}@{}}
+\toprule
+Feedback source & Signal & Entry point and examples & Main benefit & Limitation and cost \\
+\midrule
+Compiler diagnostics & Hard, tool-relative & After generation or between rollouts; RustAssistant, CoCoGen, StepCoder & Localised syntax, type, and build information & Toolchain-specific; compilation cost; no functional guarantee \\
+Direct execution & Hard observation & After generation or in rollout search; AlphaCode, PG-TD & Runtime errors and behaviour on concrete inputs & Sandbox and runtime cost; selected inputs only \\
+Test outcomes & Hard per test suite & Selection, repair, or training; CodeT, ChatRepair, RLTF & Task-specific pass/fail feedback, sometimes per case & Coverage and visibility confounds; cost scales with candidates and tests \\
+Differentiable constraint or learned proxy & Soft & Reranking or during denoising; LEVER, CDD, CDC-GradGuide & Dense guidance and support for non-runnable states & Calibration, proxy gaming, and auxiliary-model cost \\
+Program-analyzer report & Hard, analyzer-relative & Selected denoising checkpoints; CDC-MDFI & Localises structured violations before completion & Limited by analyzer scope and partial-program quality \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Before denoising: verifier-informed conditioning.}
+Visible tests, contracts, compiler targets, or generated tests can be included in the input
+before generation begins. They can clarify the task and condition every denoising step, but
+they supply no candidate-specific feedback until a proposal is actually checked. For a
+diffusion model, conditioning on a fixed test suite is therefore distinct from using a
+verifier result to revise an intermediate state. Its benefit must also be evaluated on hidden
+or independently augmented tests rather than only on the exposed oracle.
+
+\paragraph{During denoising.}
+Diffusion makes a different intervention possible because the denoiser repeatedly predicts a
+clean sequence from a partially masked state. CDD corrects those predictions toward
+differentiable sequence-level constraints during sampling
+\citep{CardeiETAL2025CDD}. Its experiments concern text and molecular constraints, so they
+establish the mechanism but not program correctness.
+
+CDC is the direct code-specific example. It decodes a clean-state proposal, evaluates and
+localises a violation, then modifies or remasks implicated positions before denoising
+continues \citep{ShaoETAL2026CDC}. Its GradGuide operator uses a separately trained execution
+surrogate, which is soft feedback, whereas MDFI applies analyzer reports at selected
+checkpoints. Thus, CDC does not execute a masked program at every reverse step. Under the
+paper's deterministic pass@1 setting of temperature zero, seed zero, 256 steps, and a
+512-token limit, CDC raises Dream-Coder 7B from $34.1\%$ to $65.2\%$ on 164 HumanEval-X C++
+tasks and from $27.7\%$ to $59.2\%$ on 397 MBPP-C++ tasks. These are within-paper results for
+one backbone and do not establish an equal-cost advantage over additional sampling or
+post-generation repair. The method is training-free with respect to the diffusion model, not
+with respect to its learned surrogate.
+
+\paragraph{After generation: selection, search, and repair.}
+Completed-candidate methods leave the generator unchanged and use verification to choose or
+revise outputs. AlphaCode filters and clusters candidates by behaviour on public tests
+\citep{LiETAL2022AlphaCode}. CodeT generates tests and ranks candidates through dual
+execution agreement \citep{ChenETAL2023CodeT}. LEVER instead learns a soft verifier over the
+problem, candidate, and execution result \citep{NiETAL2023LEVER}, while Agentic Verifier
+searches for discriminative inputs that expose behavioural differences among candidates
+\citep{MaETAL2026AgenticVerifier}. PG-TD evaluates sampled completions on public tests and
+propagates their values to autoregressive prefixes \citep{ZhangETAL2023PGTD}. These methods
+can also score completed diffusion samples, but they do not exploit revisable masked states.
+
+Repair after failure can use richer diagnostics. Chen et al. supply execution results or
+generated explanations \citep{ChenETAL2024SelfDebug}; RustAssistant
+iterates between localised compiler diagnostics and structured edits
+\citep{DeligiannisETAL2023RustAssistant}; and CoCoGen uses compiler feedback to retrieve
+project context \citep{BiETAL2024CoCoGen}. Test-centred systems likewise preserve or generate
+failures: ChatRepair distinguishes test-suite-plausible patches from manually assessed
+correct repairs \citep{XiaZhang2023ChatRepair}, and AlphaCodium bundles test generation,
+reflection, and revision \citep{RidnikETAL2024AlphaCodium}. Such bundles demonstrate system
+performance but do not by themselves isolate the contribution of verification from extra
+sampling, prompting, or model calls.
+
+\paragraph{Between training rollouts.}
+Compiler and test outcomes can score a completed sample and update future model behaviour.
+CodeRL, PPOCoder, RLTF, and StepCoder illustrate critic-based, structural, unit-test, and
+compiler-derived training signals, respectively
+\citep{LeETAL2022CodeRL,ShojaeeETAL2023PPOCoder,LiuETAL2023RLTF,DouETAL2024StepCoder}.
+Their relevance here is the intervention point: the verifier observes a completed rollout
+rather than correcting its current decoding trajectory. Section~\ref{subsec:planning-rl}
+owns reward design and optimisation, including the comparison of binary, fractional, static,
+and execution-based rewards. This subsection therefore does not repeat those findings.
+
+\paragraph{Verification cost and fair comparison.}
+Generation and verification budgets must be reported jointly. At minimum, an evaluation
+should disclose candidate count, generated tokens or model forwards, denoising steps,
+compiler invocations, executed test cases, sandbox time, auxiliary-verifier training, wall
+time, and hardware. Holding only the number of final candidates constant is insufficient
+when one method performs repeated compilation or hundreds of test executions. Cost-aware
+self-repair experiments show that apparent gains can shrink or disappear once additional
+inference is counted, and that stronger external feedback matters more than undirected
+self-feedback \citep{OlaussonETAL2024SelfRepair}. FeedbackEval further reports that effects
+depend on feedback structure and that marginal gains diminish after two or three repair
+rounds \citep{DaiETAL2025FeedbackEval}. Diffusion comparisons should analogously charge
+surrogate forward and backward passes, analyzer checkpoints, and final exact tests.
+
+\paragraph{Test visibility and oracle leakage.}
+Calling every use of public tests ``leakage'' is too broad. If a benchmark permits public
+tests during generation, using them is valid test-time adaptation, but the resulting gain is
+not evidence of generalisation beyond that exposed oracle. Studies should distinguish
+guidance tests, model-generated tests, and hidden or independently augmented evaluation
+tests, and should report whether generated tests were produced by the same model family as
+the candidate. This separation is necessary because generated-test quality controls
+selection quality in CodeT \citep{ChenETAL2023CodeT}. EvalPlus expands HumanEval by roughly
+$80\times$, reduces reported pass@$k$ by up to $19.3$--$28.9\%$, and changes some system
+rankings \citep{LiuETAL2023EvalPlus}, demonstrating that success on a weak visible suite can
+overstate functional correctness.
+
+\paragraph{Takeaway.}
+Diffusion exposes an editable global proposal before completion, so verifier signals can
+alter an ongoing trajectory. This affordance does not yet establish that
+diffusion is more accurate or efficient than post-generation selection and repair. Current
+code-specific evidence is concentrated in a recent preprint, depends partly on learned
+proxies for non-runnable states, and lacks a common protocol for hidden tests and total
+generation-plus-verification cost. Standardised evaluation and verifier-integrated training
+remain open problems, as discussed in Section~\ref{subsec:open-verifier-training}.
 
 \subsection{Formal and Neuro-Symbolic Verification}
+\label{subsec:verification-formal} 
 \assignment{Pierre Francis}{Rahul Bharti, Daksh Kumar}
 Discuss constrained generation from specifications, proof obligations, symbolic execution, and formal guarantees.
 
 \subsection{Reliability and Security}
+\label{subsec:verification-security}
 \assignment{Tanishka Randive}{Laiba Atique, Derya Atasoy, Sadif Ahmed, Shema Boris Benimana}
 Cover hallucinated APIs, insecure code, vulnerability generation, robustness, adversarial prompts, and safety evaluation.
 
 \subsection{Synthesis: Revisability versus Validity}
+\label{subsec:verification-synthesis}
 \assignment{Sachi Rao}{Shifa Yousaf, Pierre Francis, Muhammad Hassan}
 Analyze whether iterative denoising makes verification easier to integrate and whether constraints reduce diversity or efficiency.
 
@@ -425,6 +574,7 @@ Synthesize evidence related to:
 Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
 
 \subsection{Core Trade-Offs}
+\label{subsec:tradeoffs}
 \assignment{Jisan Ahmed}{Rahul Bharti, Pierre Francis, Sachi Rao}
 Analyze:
 \begin{itemize}[leftmargin=*]
@@ -460,6 +610,7 @@ How should diffusion models represent cross-file dependencies, build systems, AP
 How should denoising computation be allocated adaptively, and how does it interact with search and verification?
 
 \subsection{Verifier-Integrated Training}
+\label{subsec:open-verifier-training}
 \assignment{Nazmus Sakib}{Kalkidan Mengistu, Sadif Ahmed, Hardik Iyer}
 How can compilers, tests, static analysis, symbolic tools, and formal methods be incorporated efficiently during training and inference?
 
