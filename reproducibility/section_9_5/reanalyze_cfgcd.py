@@ -64,7 +64,8 @@ except ImportError:  # the script still works without numpy
 # ---------------------------------------------------------------------------
 # Values reported in the paper, used only for the Stage 1 reproduction check.
 # Transcribed from CFG-CD Table 2 (C++ columns, 32 steps) and Table 5 (Dream 7B,
-# C++ columns). The recomputed rates match all 24 values within 0.1 pp.
+# C++ columns). The recomputed rates match all 48 percentages
+# (24 conditions) within 0.1 pp.
 # Format: (model, steps, condition) -> (grammar-valid %, functional %)
 # ---------------------------------------------------------------------------
 PAPER = {
@@ -170,7 +171,7 @@ def assemble(paths):
             con[iid] = r if (a is None or "skipped" in a) else a
         out["con"] = con
     common = set.intersection(*(set(d) for d in out.values()))
-    return {k: {i: v[i] for i in common} for k, v in out.items()}, bad
+    return {k: {i: v[i] for i in sorted(common)} for k, v in out.items()}, bad
 
 
 # ---------------------------------------------------------------------------
@@ -331,7 +332,7 @@ def write_csv(path, rows):
     if not rows:
         return
     with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
@@ -351,8 +352,8 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--examples", type=int, default=30, help="grammar-valid-but-not-compiling examples to dump")
     ap.add_argument("--all-headers", action="store_true",
-                    help="sensitivity check: prepend #include <bits/stdc++.h> to every program, so missing "
-                         "#include lines can no longer cause a compile failure (use a separate --out folder)")
+                    help="sensitivity check: prepend GCC's #include <bits/stdc++.h> to every program "
+                         "(use a separate --out folder)")
     a = ap.parse_args()
     prelude = "#include <bits/stdc++.h>\n" if a.all_headers else ""
 
@@ -518,7 +519,7 @@ def main():
     with open(a.out / "summary.md", "w", encoding="utf-8") as f:
         f.write("# CFG-CD released outputs: grammar validity vs compile success vs tests\n\n")
         f.write(f"Pass labels: {'re-run by this script' if a.run else 'released by CFG-CD'}.\n")
-        f.write(f"All standard headers prepended: {'yes (sensitivity check)' if a.all_headers else 'no'}.\n\n")
+        f.write(f"GCC bits/stdc++.h prepended: {'yes (sensitivity check)' if a.all_headers else 'no'}.\n\n")
         f.write(f"Validity check: {mismatch} outputs are labelled 'passed' by CFG-CD but did not compile here "
                 f"(should be 0; if not, your compiler setup differs from theirs).\n")
         f.write(f"Machine failures: {infra} outputs where g++ died without a compiler error "
