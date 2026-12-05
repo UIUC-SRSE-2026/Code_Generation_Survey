@@ -33,6 +33,21 @@ Status key: **DONE** verified in this repository · **HUMAN** needs a person ·
 | 19 | Red placeholder markers in the declarations | open | Deliberate, so they cannot reach a referee unnoticed. Remove once items 3-7 are resolved. |
 | 20 | Length | open | 219 pages and roughly 76,000 words. Long for the journal; see the editorial review for specific cuts. |
 
+## Raised by the internal review, still open
+
+See `INTERNAL_REVIEW.md` for the full record. These are the items that survived
+the fix pass and that nobody outside the author team can close.
+
+| # | Item | Note |
+|---|---|---|
+| 21 | **Re-verify every number against its source, per author** | Two fabricated references supporting five quantitative claims were found and removed, together with figures misattributed to papers that do not contain them. An automated check cannot find a number that is wrong but plausibly sourced. Each author should re-check the sections they wrote. This is the single most important item in this file. |
+| 22 | The 152 papers are not enumerated anywhere | No list, no screening spreadsheet. Every count in Section 2.5 is therefore unauditable. The team holds the records; publishing the extraction table closes it. |
+| 23 | No search window or publication cutoff | Sections 1.2 and 1.3 defer to each other and Section 2.2 gives no dates. Only the authors know them. |
+| 24 | Decide whether this is a systematic literature review | The methodology review argues the label is not supportable (no protocol, no multi-index search, no duplicate screening, no quality assessment, 72 of 152 papers snowballed) and recommends repositioning as a multivocal literature review. This changes what the paper claims to be, so it is the authors' call. |
+| 25 | Length and venue fit | 214 pages, ~76,000 words, against an evidence core of perhaps 25,000. No reference cites IST, EMSE, MSR, ICSME or SANER. Two reviewers independently recommended splitting. |
+| 26 | Cross-section incoherence | Four sections nominate different "strongest comparison"; ME-DLM's 11.6 points is attributed to four baselines; AnCoder's one number supports three conclusions; DiffuCoder's EvalPlus gain appears five ways, one arithmetically wrong. |
+| 27 | Copy-editing pass | Mixed British and American spelling split by author; eight floats never referenced; Sections 5.6 and 7.1 need rewriting for grammar; Sections 9.7 and 11.4 are off-register; em dashes stripped in two subsections. |
+
 ## Done and verified
 
 | Item | Status | Evidence |
@@ -41,7 +56,7 @@ Status key: **DONE** verified in this repository · **HUMAN** needs a person ·
 | Structured abstract with the five required headings | **DONE** | Context / Objective / Method / Results / Conclusion. IST does not handle manuscripts without one. |
 | Numbered citation style | **DONE** | `elsarticle-num`. |
 | Keywords | **DONE** | `\keyword` block present. |
-| Compiles from a clean environment | **DONE** | `pdflatex`, `bibtex`, `pdflatex` ×2: 219 pages, 0 LaTeX errors, 0 BibTeX errors, 0 undefined citations, 0 undefined references. |
+| Compiles from a clean environment | **DONE** | `pdflatex`, `bibtex`, `pdflatex` ×2: 214 pages, 0 LaTeX errors, 0 BibTeX errors, 0 undefined citations, 0 undefined references. |
 | No `\todo` markers | **DONE** | Zero remaining. |
 | No unwritten sections | **DONE** | All fifteen stubs written. |
 | Every table and figure referenced in text | **DONE** | Checked at build. |
