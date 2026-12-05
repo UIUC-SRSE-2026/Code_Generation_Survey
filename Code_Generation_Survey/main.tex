@@ -141,8 +141,8 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
 \textbf{Context.}
 Discrete diffusion language models generate token sequences by iterative
 denoising rather than by strictly left-to-right decoding. They therefore offer
-bidirectional conditioning, intermediate states that remain revisable, and
-parallel updates across positions. These properties appear well matched to
+bidirectional conditioning, intermediate states that are globally visible
+before commitment, and parallel updates across positions. These properties appear well matched to
 source code, whose correctness depends on non-local syntax, type and scope
 constraints, project context, and executable semantics rather than on surface
 fluency.
@@ -156,10 +156,13 @@ are actually supported by comparable evidence.
 \textbf{Method.}
 We carried out a \SLRFirst{} in which \nstudies{} papers were read in full and
 extracted along a common schema covering model design, training configuration,
-evaluation, efficiency and reproducibility. Every reported
-diffusion--autoregressive comparison was then classified as \compDirect{},
-\compPartial{} or \compNon{} against explicit criteria for model scale,
-training data, context length, decoding budget and system conditions.
+evaluation, efficiency and reproducibility. Each diffusion--autoregressive comparison the review
+tabulates was then classified as \compDirect{}, \compPartial{} or \compNon{}
+against the seven criteria of Section~\ref{sec:fairness}: model scale, training
+data, context length, decoding budget, sampling configuration, benchmark version
+and post-training regime. Extraction was single-reviewer with no duplicate
+coding, and title-and-abstract screening counts were not retained, so no
+selection-flow diagram is reported.
 
 \textbf{Results.}
 Diffusion's clearest benefits are concentrated where generation is
@@ -309,7 +312,7 @@ DiffuCoder \citep{diffucoder2025} anchors generation order: a 7B-parameter model
 
 The second contribution reorganizes the broader, mostly non-code discrete-diffusion literature into six clusters mapped to Sections 5 through 10, stating explicitly what each licenses about code rather than treating the literature as a single undifferentiated evidence base. Foundations: D3PM \citep{AustinETAL2021D3PM} and SEDD \citep{LouETAL2024SEDD} give the mathematical treatment of discrete corruption, and MDLM \citep{SahooETAL2024MDLM} shows a simplified absorbing-state objective is competitive and easier to train, establish a mathematical basis only, since none targets code. Modeling covers how these foundational methods are adapted specifically for code: DiffuCoder \citep{diffucoder2025}, Dream-Coder 7B \citep{dreamcoder2025}, DreamOn \citep{WuETAL2026DreamOn}, Block Diffusion \citep{arriola2025block}, Mercury \citep{KhannaETAL2025Mercury}, and LLaDA \citep{NieETAL2025LLaDA} demonstrate that diffusion can be specialized for code and can match autoregressive systems on some tasks; LLaDA, an 8B-parameter model trained from scratch on approximately 2.3T tokens using a diffusion objective, evaluates itself against a self-constructed autoregressive baseline trained on the same data and compute, making it one of the field's clearest examples of a controlled, fair comparison and the methodological standard the rest of the field is measured against, while Mercury reports throughput of approximately 1,109 tokens per second on H100 GPUs and describes roughly a tenfold speedup relative to comparable autoregressive systems, self-reported and not yet fully normalized across hardware, batch size, and decoding budget. Capabilities covers what this modeling makes possible that autoregressive generation does not: an editable draft of the code exists at every denoising step, rather than a single commitment made one token at a time, which is the property the reasoning and verification clusters below both build on. Reasoning : d1 \citep{ZhaoETAL2025D1} introduces diffu-GRPO, a reinforcement-learning method designed specifically for this editable, iterative decoding, and shows it improves reasoning, but only on math and logic benchmarks, so this is cited as a transferable direction rather than existing evidence of code-generation gains. Verification : CDC \citep{ShaoETAL2026CDC} and CFG-CD \citep{MundlerETAL2026CFG} establish the reverse denoising process as a natural point for external correctness signals to intervene, unlike the post-hoc filtering available to autoregressive generation. Evaluation is where Mercury's throughput claims meet their most direct counter-evidence and where this taxonomy is itself cross-checked: a study asking how efficient diffusion language models actually are \citep{howefficientdlms2025} reports that autoregressive models can exceed diffusion throughput on comparable hardware, with diffusion's parallel-decoding benefit shrinking at larger batch sizes, one of the most important tensions this survey synthesizes, while a field-level survey of discrete diffusion \citep{dllmsurvey2025} confirms this taxonomy specializes rather than departs from the general design space; that survey's own reported acceleration figure of roughly tenfold for parallel decoding is a field-level upper bound from general, non-code settings, not a code-generation result. Claims drawn from the foundations or evaluation clusters should therefore be read as motivating hypotheses for code, not as code-generation results in themselves.
 
-The third contribution sets explicit comparability criteria that a diffusion-versus-autoregressive claim must meet before being treated as evidence rather than an artifact of mismatched conditions. An empirical study \citep{beyondautoregression2025} evaluating nine diffusion systems from six model families against four autoregressive baselines on four widely used benchmarks under one shared setup is the backbone; the efficiency study introduced above \citep{howefficientdlms2025} is the counterweight, showing efficiency conclusions do not generalize across hardware and batch-size regimes. Together with Mercury \citep{KhannaETAL2025Mercury} and LLaDA \citep{NieETAL2025LLaDA}, these motivate a ten-dimension comparability protocol covering matched model scale and architecture, hardware, batch size, decoding or denoising budget, benchmark version and contamination status, post-training regime, sampling temperature, input and output length, search or verifier budget, and uncertainty or repeated-run protocol; a claim is directly comparable only when the dimensions relevant to it are matched or explicitly controlled, partially comparable when some are stated but not matched, and non-comparable otherwise. Matched scale alone is insufficient, since autoregressive compute scales roughly with the number of generated tokens while diffusion compute scales roughly with the number of denoising steps, so two nominally matched-scale models can still differ substantially in computation per generated token; the decisive end-to-end quantity is generated tokens per wall-clock second under identical hardware and batch size, not parameter count alone. Five of these ten dimensions are the ones most frequently violated in current literature: matched model scale by cross-paper comparisons that pool multiple size classes; matched hardware and batch size by speed claims run on unspecified or non-comparable hardware; matched denoising budget by throughput reported without a step count; matched benchmark version and contamination status by comparisons across differently dated benchmark snapshots; and matched post-training and temperature by base-model diffusion systems compared against instruction-tuned autoregressive baselines. Under approximately matched conditions, diffusion models do solve some instances autoregressive baselines miss, but this is not evidence of unconditional speed or accuracy superiority, which the efficiency study's counter-evidence blocks; autoregressive and diffusion generation occupy different, partially overlapping regions of the accuracy-latency-flexibility space, and the size and sign of the gap depends on the ten-dimension protocol above, most of which current papers under-report.
+The third contribution sets explicit comparability criteria that a diffusion-versus-autoregressive claim must meet before being treated as evidence rather than an artifact of mismatched conditions. An empirical study \citep{beyondautoregression2025} evaluating nine diffusion systems from six model families against four autoregressive baselines on four widely used benchmarks under one shared setup is the backbone; the efficiency study introduced above \citep{howefficientdlms2025} is the counterweight, showing efficiency conclusions do not generalize across hardware and batch-size regimes. Together with Mercury \citep{KhannaETAL2025Mercury} and LLaDA \citep{NieETAL2025LLaDA}, these motivate the seven-dimension comparability protocol of Table~\ref{tab:fairness_matrix}: model scale, training data, context length, decoding budget, sampling configuration, benchmark version and post-training regime. Section~\ref{subsec:eval-protocol} adds the reporting items a paper must supply for those seven to be checkable, including hardware and batch size, forward passes per generated sequence, search or verifier budget, and a repeated-run protocol; a claim is directly comparable only when the dimensions relevant to it are matched or explicitly controlled, partially comparable when some are stated but not matched, and non-comparable otherwise. Matched scale alone is insufficient, since autoregressive compute scales roughly with the number of generated tokens while diffusion compute scales roughly with the number of denoising steps, so two nominally matched-scale models can still differ substantially in computation per generated token; the decisive end-to-end quantity is generated tokens per wall-clock second under identical hardware and batch size, not parameter count alone. Five of these ten dimensions are the ones most frequently violated in current literature: matched model scale by cross-paper comparisons that pool multiple size classes; matched hardware and batch size by speed claims run on unspecified or non-comparable hardware; matched denoising budget by throughput reported without a step count; matched benchmark version and contamination status by comparisons across differently dated benchmark snapshots; and matched post-training and temperature by base-model diffusion systems compared against instruction-tuned autoregressive baselines. Under approximately matched conditions, diffusion models do solve some instances autoregressive baselines miss, but this is not evidence of unconditional speed or accuracy superiority, which the efficiency study's counter-evidence blocks; autoregressive and diffusion generation occupy different, partially overlapping regions of the accuracy-latency-flexibility space, and the size and sign of the gap depends on the ten-dimension protocol above, most of which current papers under-report.
 
 The fourth contribution crosses evidence from several of the systems named above : CDC \citep{ShaoETAL2026CDC}, DiffuCoder \citep{diffucoder2025}, Dream-Coder 7B \citep{dreamcoder2025}, DreamOn \citep{WuETAL2026DreamOn}, the efficiency study \citep{howefficientdlms2025}, d1 \citep{ZhaoETAL2025D1}, and TreeDiff \citep{treediff2025} to separate genuine benefits from inconclusive claims and from design choices with a measurable, attributable effect on results. The genuine benefits, each grounded in at least one controlled comparison, are parallel and multi-token generation, demonstrated by DiffuCoder and by Mercury \citep{KhannaETAL2025Mercury} though not shown to hold uniformly across hardware; flexible generation order, demonstrated by Dream-Coder 7B and DiffuCoder; dynamic-length infilling, demonstrated by DreamOn's 26.4-point gain; AST structural guidance, demonstrated by TreeDiff; in-loop semantic and security intervention, demonstrated by CDC on CWEval and LLMSecEval+; and reinforcement-learning-based reasoning refinement, demonstrated by d1. Two of these are more fragile than they first appear. Flexible generation order has not yet translated into a real efficiency advantage at deployment: a roofline-based analysis finds autoregressive models still achieve higher real-world throughput at production batch sizes, and diffusion's parallel-decoding advantage shrinks as batch size increases. And stacking constraint mechanisms is not automatically better: a simpler grammar-only baseline, compared against CDC, improves syntax while making functional correctness worse on some benchmarks. Repository-scale advantage is inconclusive for a third reason : the empirical comparison discussed under the third contribution itself flags it as an open challenge rather than a demonstrated strength and d1's reasoning gains for a fourth, since they come from math and logic rather than code. Design choices carry a measurable, attributable effect rather than an incidental one: DiffuCoder's roughly 4-point EvalPlus gain appears only when its reinforcement-learning training is aligned with the model's genuine diffusion-style decoding rather than forced into a semi-autoregressive pattern, while DreamOn solves the same fixed-length problem Dream-Coder's own training-time fix addresses by instead adding length control on top of an existing backbone, a cheaper choice at a different point in the pipeline for the same underlying limitation.
 
@@ -536,8 +539,9 @@ exactly which stages are recoverable and which are not.
 
 Records identified through the search strategy in sub-section~\ref{sec:search_strategy},
 together with papers added through citation tracing and follow-up searches, were
-screened using predefined inclusion and exclusion
-criteria~\citep{KitchenhamChartersETAL2007SLRGuidelines,PageETAL2021PRISMA},
+screened using the inclusion and exclusion
+criteria stated below, which were applied throughout screening but were not
+registered as a protocol in advance~\citep{KitchenhamChartersETAL2007SLRGuidelines,PageETAL2021PRISMA},
 first by title and abstract and then by full text. Eligible literature was
 organized into four categories to distinguish core evidence from supporting
 technical and evaluation literature.
@@ -653,6 +657,8 @@ number interpretable. Where a paper's abstract and its results tables disagreed,
 the tables governed. Where a value appeared only in a figure, it was recorded as
 read from the figure and marked as such.
 
+One disclosure belongs here rather than in a declaration at the end. CDC~\citep{ShaoETAL2026CDC} is a system this review surveys, cites throughout, and uses as evidence in several places, and it is the work of this article's corresponding author. We note it at the point where extraction judgement is described because that is where the risk lies: the same person who classified comparisons involving CDC is an author of it. The survey does not re-analyse CDC as it re-analyses CFG-CD in Section~\ref{sec:verification}, and a reader weighing the CDC results reported here should treat them as self-cited evidence and read Section~\ref{sec:verification}'s stated reservations about them, in particular that the remasking predicate behind its headline figure is not specified in the paper and may use an exact oracle.
+
 Extraction was performed by a single reviewer per paper. This is a deliberate
 statement of fact rather than an omission: the review has no second independent
 coder, no duplicate extraction of a sampled subset, and therefore no
@@ -745,6 +751,8 @@ hosted interfaces, with no weights, no training data and no decoding settings
 open models, and they cannot be audited for contamination. We report such results
 and mark them unverifiable rather than excluding them, since excluding them would
 misrepresent the state of the field.
+
+Two stages that \SLR{} guidance treats as standard were not carried out at all, and their absence is not covered by anything above. No study-quality or risk-of-bias instrument was applied to the included papers. The evidence-confidence label of Section~\ref{sec:methodology} is not a substitute: it grades how completely a result is reported, not whether the work is sound, and a careful study that omits its decoding configuration scores low on it. The corpus should therefore be read as unappraised for methodological quality. Second, no synthesis method was specified in advance; the structured synthesis in Section~\ref{sec:meta_analysis} was designed after extraction, once the heterogeneity of the comparisons was visible, which is a further route by which a single reviewer's expectations can shape a result.
 
 Taken together, these limits mean the survey supports directional conclusions
 about mechanisms, design trade-offs and open problems, and does not support a
@@ -869,9 +877,12 @@ whatever corrupted symbols the forward process introduces, commonly a single
 mask state, and generation is a trajectory $\vx_T,\ldots,\vx_0$ through that
 space rather than a traversal of positions. Three consequences distinguish it
 from the \AR{} case. Every unresolved position is a prediction target at every
-step and conditions on resolved tokens on both sides of it, so neither
-bidirectional context nor in-place revision requires a separate training
-transformation. The number of sequential model evaluations is set by the step
+step and conditions on resolved tokens on both sides of it, so bidirectional
+context requires no separate training transformation. In-place revision does
+not follow: under the absorbing-state parameterisation these systems adopt, a
+position is fixed once unmasked, and revision is recovered only by a sampler
+that re-masks committed positions or by a separate edit stage
+(Section~\ref{sec:open_problems}). The number of sequential model evaluations is set by the step
 budget rather than by the output length, which is where parallel decoding could
 gain, although each step is a pass over the entire canvas rather than over one
 new position. And the canvas length $N$ is fixed before generation begins, so
@@ -6090,7 +6101,7 @@ A second editability lever operates at the block boundary rather than the token 
 
 When code generation is deployed in settings where syntactic validity or executable correctness is critical, the choice between AR, diffusion, and hybrid generation should depend on how naturally verification can be incorporated into the generation loop, because producing plausible code is insufficient when the output must compile, pass tests, or satisfy structural constraints. SWE-bench \citep{JimenezETAL2024SWEBench} illustrates this distinction by evaluating models on real-world GitHub issues using repository-level execution and test-based verification rather than relying only on textual similarity, making verification an integral part of judging whether a generated patch actually resolves a software engineering problem. Diffusion's iterative denoising process allows information to influence generation across multiple positions, and Beyond Autoregression \citep{beyondautoregression2025} reports that diffusion models can be competitive with similarly sized autoregressive models across several code-generation benchmarks, but this does not establish an inherent verification advantage for diffusion; it motivates examining whether diffusion's decoding flexibility can be combined with mechanisms that explicitly enforce code constraints. TreeDiff \citep{treediff2025} provides one such mechanism, using Abstract Syntax Tree structure to guide the corruption process by masking tokens associated with selected AST nodes rather than applying purely random token masking, and reports a 13.3 percent relative improvement over random-masking training  evidence that structural information helps the model preserve grammatical boundaries and program-level dependencies, though AST-guided generation is structural guidance rather than a complete semantic verifier, since it does not establish that the generated program satisfies its intended behavior.
 
-A stronger form of verification integration is demonstrated by grammar-constrained decoding for diffusion LLMs \citep{MundlerETAL2026CFG}, which supports applications such as C++ code infilling and structured JSON generation, reporting near-perfect syntactic correctness while consistently preserving or improving functional correctness, with improvements of up to 7 percent and an average improvement of 1 to 2 percent across its reported applications; importantly, the same results show that syntactic constraints do not guarantee semantic correctness, so grammar-based constraints can eliminate structurally invalid outputs but should complement rather than replace compilation, execution, testing, or other semantic verification mechanisms. If the main requirement is syntactic or structural validity, diffusion with grammar- or AST-guided generation is a strong candidate; if the deployment requires iterative correction using structural feedback, diffusion or a hybrid system may be attractive because its generation process supports repeated refinement; but when correctness must ultimately be established through compilation, execution, or repository-level tests, as SWE-bench's execution-based design underscores, the evidence does not justify choosing diffusion solely because it supports constrained decoding, and practitioners should instead compare the complete generation-and-verification loop rather than assume an inherent advantage for any paradigm.
+A stronger form of verification integration is demonstrated by grammar-constrained decoding for diffusion LLMs \citep{MundlerETAL2026CFG}, which supports applications such as C++ code infilling and structured JSON generation, reporting near-perfect syntactic correctness with small average functional gains of 1 to 2 percentage points and up to 7 in its own tables. That functional claim does not survive scrutiny and a practitioner should not rely on it: the re-analysis in Section~\ref{sec:verification} finds that more than 99\% grammar validity coexists with compile rates of 16.8 to 38.2\% and pass rates of 5.2 to 14.8\%, that the paired interval for the pass-rate change includes zero at 64, 128 and 256 steps, and that an independent re-evaluation reports losses of 1.0 to 2.0 percentage points on MBPP-C++ with compile success falling in four of six settings; importantly, the same results show that syntactic constraints do not guarantee semantic correctness, so grammar-based constraints can eliminate structurally invalid outputs but should complement rather than replace compilation, execution, testing, or other semantic verification mechanisms. If the main requirement is syntactic or structural validity, diffusion with grammar- or AST-guided generation is a strong candidate; if the deployment requires iterative correction using structural feedback, diffusion or a hybrid system may be attractive because its generation process supports repeated refinement; but when correctness must ultimately be established through compilation, execution, or repository-level tests, as SWE-bench's execution-based design underscores, the evidence does not justify choosing diffusion solely because it supports constrained decoding, and practitioners should instead compare the complete generation-and-verification loop rather than assume an inherent advantage for any paradigm.
 
 Even where task, latency, editability, and verification considerations all point toward diffusion or a hybrid, deployment infrastructure imposes a further and largely independent constraint: whether the chosen paradigm's compute profile is compatible with existing LLM-serving infrastructure at all. Full bidirectional diffusion is structurally difficult to serve with standard autoregressive infrastructure (vLLM, TGI, TensorRT-LLM-class stacks) because each denoising step revisits the entire sequence rather than appending a single new key-value pair, which is the deployment-level consequence of the memory and throughput cost already established above. Block Diffusion \citep{arriola2025block} supplies the reference definition for the family of designs that restore compatibility: block-autoregressive generation is globally left-to-right across blocks, with diffusion-style parallel denoising performed within each block, which preserves key-value cache reuse across completed blocks, though caches are only current once a block finishes, constraining edits and cache updates to block granularity rather than the token granularity available to full bidirectional diffusion. ReFusion \citep{LiETAL2026ReFusion} instantiates a related idea at slot rather than fixed-token-block granularity, interleaving diffusion-based selection among slots with autoregressive infilling within each slot; the authors report this restores full key-value cache reuse while preserving a flexible, non-strictly-left-to-right generation order, and, as established above, delivers a 2.33 times average speedup against Qwen3-8B at comparable accuracy  the architectural point here is that slot reorganization is what makes the model compatible with cache-based serving at all, not merely what makes it faster once served.
 
@@ -6306,7 +6317,6 @@ long-program generation.
 
 \subsection{Repository-Level and Long-Context Generation}
 \assignment{Amirkia Rafiei Oskooei}{Devansh Upadhyay, Naol Taye Dibaba, Beg\"um Atay}
-How should diffusion models represent cross-file dependencies, build systems, APIs, and evolving repositories?
 
 % --- 12.3 begin ---
 This subsection changes the unit of work: the artefact is a repository, and the question is a
@@ -6487,7 +6497,6 @@ diffusion decoder. Every mechanism listed was built for a left-to-right decoder.
 
 \subsection{Planning, Search, and Test-Time Scaling}
 \assignment{Gayatri Sharma}{Amirkia Rafiei Oskooei, Akib Laam, Hridya Jain}
-How should denoising computation be allocated adaptively, and how does it interact with search and verification?
 
 In autoregressive code generation, inference-time compute scaling is primarily one-dimensional, expanding token-level search trees through algorithms such as Monte Carlo Tree Search or extending sequential reasoning traces via chain-of-thought prompting.
 Discrete diffusion models instead expose a multi-dimensional test-time compute frontier governed by the number of reverse denoising steps $T$, parallel candidate trajectories $N$, intermediate branching factors $b$, and iterative refinement passes $k$.
@@ -6853,7 +6862,7 @@ where $N$ denotes the parameter count, $S$ the sampling-step budget (number of f
 
 The sampling budget $S$ functions as an explicit test-time compute trade-off. Iterative remasking and confidence-scheduled decoding allow models to refine ambiguous syntax trees, resolve variable scoping, and correct identifier bindings across steps. As demonstrated in continuous-time masked diffusion LMs, scaling sampling steps can recover the $\text{Pass@}1$ deficits of smaller parameter footprints \citep{SahooETAL2024MDLM,shi2024simplified}. Code-specific systems such as DiffuCoder expose the number of committed tokens per step, explicitly trading generation latency against downstream functional correctness across HumanEval and MBPP \citep{diffucoder2025}.
 
-Theoretical FLOP counts do not predict empirical wall-clock speedup on modern accelerator architectures due to contrasting memory access patterns. AR decoding is memory-bandwidth bound during generation, reading model parameters once per token step while updating the KV cache dynamically. In contrast, discrete diffusion decoding shifts from memory-bound at batch size $B=1$ to compute-bound at large batch sizes ($B \gg 1$). At batch size $B=1$, diffusion decoders must reload all model weights from High Bandwidth Memory (HBM) into SRAM $S$ consecutive times for full-sequence attention operations without KV-caching savings. Consequently, diffusion speedups reported purely as step-count reductions or theoretical algorithmic FLOPs fail to hold when evaluated against highly optimized AR serving engines that incorporate continuous batching, paged attention, and speculative decoding. While systems such as Mercury Coder report high aggregate generation rates ($>1{,}000\text{ tokens/s}$ on multi-H100 clusters) by parallelizing multi-token updates across large batches, these throughput advantages diminish under single-stream, interactive IDE completion constraints due to memory-bus saturation and sequential kernel launch overheads.
+Theoretical FLOP counts do not predict empirical wall-clock speedup on modern accelerator architectures due to contrasting memory access patterns. AR decoding is memory-bandwidth bound during generation, reading model parameters once per token step while updating the KV cache dynamically. In contrast, discrete diffusion decoding shifts from memory-bound at batch size $B=1$ to compute-bound at large batch sizes ($B \gg 1$). At batch size $B=1$, diffusion decoders must reload all model weights from High Bandwidth Memory (HBM) into SRAM $S$ consecutive times for full-sequence attention operations without KV-caching savings. Consequently, diffusion speedups reported purely as step-count reductions or theoretical algorithmic FLOPs fail to hold when evaluated against highly optimized AR serving engines that incorporate continuous batching, paged attention, and speculative decoding. While systems such as Mercury Coder report high aggregate generation rates ($>1{,}000\text{ tokens/s}$ on H100 hardware, with device count, batch size and concurrency \unreported{}) by parallelizing multi-token updates, these throughput advantages diminish under single-stream, interactive IDE completion constraints due to memory-bus saturation and sequential kernel launch overheads.
 
 To prevent configuration mismatches---such as reporting peak $\text{Pass@}1$ at $S=256$ while citing throughput measured at $S=16$---benchmarks must report performance along empirical Pareto frontiers. Every evaluation must report the continuous operating 5-tuple:
 \begin{equation}
@@ -7240,7 +7249,10 @@ administration:} the corresponding author.
 
 \textcolor{red}{\textbf{[REQUIRES HUMAN CONFIRMATION.]}} The authors declare
 that they have no known competing financial interests or personal relationships
-that could have appeared to influence the work reported in this paper. Each
+that could have appeared to influence the work reported in this paper, with one
+exception that is disclosed in Section~\ref{sec:methodology} and repeated here:
+CDC~\citep{ShaoETAL2026CDC}, one of the systems this review surveys and cites
+throughout, is authored by this article's corresponding author. Each
 author must confirm this individually, or declare an interest, before
 submission. Authors affiliated with, funded by, or holding an interest in any
 organisation developing the systems surveyed here must declare it.
@@ -7357,7 +7369,7 @@ Mechanism terms are enumerated rather than stemmed because the field has no
 settled name for its own object; a query on any single one of them misses a
 large part of the corpus. The seven query families executed in the audit are
 listed verbatim in
-\texttt{reproducibility/section\_10\_6/../coverage\_openalex.py}, together with
+\texttt{reproducibility/coverage\_openalex.py}, together with
 the date bounds applied, so the audit can be repeated exactly.
 
 \subsection*{A.4\quad Coverage audit}
@@ -8253,8 +8265,9 @@ Read as a register, the versioning picture is worse than the contamination
 picture. Two of the twenty-nine rows carry an identifier a later paper could
 quote, \BigCodeBench{} and LiveCodeBench's numbered releases, which sits
 beside the count of one version string among the 35 benchmarks screened in
-Section~\ref{sec:evaluation}; the two counts are over different sets and the
-section integrator should confirm they are meant to differ. Two further rows are
+Section~\ref{sec:evaluation}. The two counts are taken over different sets and
+are not in conflict: this appendix covers the benchmarks the survey cites
+evidence from, the screened set is larger. Two further rows are
 frozen artefacts revised in place, so the names \EvalPlus{} and CrossCodeEval do
 not reliably denote the same problems across papers that both cite them. The
 multilingual translations of \HumanEval{} make this concrete inside this
@@ -8503,8 +8516,16 @@ runs --- are properties of that single pass, and are checkable only by
 re-reading the cited papers against the schema.
 
 \paragraph{What the repository provides, and what it does not.}
-The supplementary repository contains exactly one computational artifact, the
-re-analysis reported in Section~\ref{subsec:verification-formal}. It sits in
+The supplementary repository contains two computational artifacts. The first is
+the comparability inventory behind Section~\ref{sec:meta_analysis}, in
+\texttt{reproducibility/section\_10\_6/}: \texttt{comparisons.csv} records every
+comparison the synthesis uses with the table or line of this manuscript that
+supplies it, \texttt{analyze\_comparisons.py} computes every figure quoted in
+that section, \texttt{make\_figure.py} draws Figure~\ref{fig:meta_forest}, and
+\texttt{results/} holds the derived tables. It is the closest thing this review
+has to an exported extraction database, and it covers the comparisons only, not
+the corpus. The second is the re-analysis reported in
+Section~\ref{subsec:verification-formal}. It sits in
 \texttt{reproducibility/section\_9\_5/} and has four parts. The script
 \texttt{reanalyze\_cfgcd.py} recompiles and links the authors' released
 generations; it does not generate programs and does not re-execute benchmark
@@ -8518,14 +8539,16 @@ pooled rates and denominators by condition, a standard-library header
 sensitivity check, the inventory of available runs, a check of 48 released
 percentages against the source preprint, paired passing-to-failing and
 failing-to-passing counts, bootstrap effect intervals, and the identifiers of
-the three inspected examples. The repository root otherwise holds only a
-\texttt{README.md} heading.
+the three inspected examples. The repository root also holds
+\texttt{coverage\_openalex.py}, the script behind the coverage audit of
+Appendix~\ref{app:search_protocol}, with its seven query families and date
+bounds.
 
-Nothing else is provided. There is no exported literature database or
-screening spreadsheet, no plotting or table-generation scripts, and no
-re-analysis for any other subsection; every other number in this survey is a
-quotation from a source or a count over the extraction described above, and is
-checked by returning to the source. We state this rather than describing an
+Nothing else is provided. There is no exported literature database and no
+screening spreadsheet, so the 152 papers read in full cannot be enumerated from
+these files, and no other subsection carries a re-analysis; every other number
+in this survey is a quotation from a source or a count over the extraction
+described above, and is checked by returning to the source. We state this rather than describing an
 artifact set we do not have, since a reproducibility appendix that overstates
 its holdings is worse than one that is narrow and accurate. Readers who need
 the extraction record for a specific claim should treat
