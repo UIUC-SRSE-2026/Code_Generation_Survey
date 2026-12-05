@@ -1,7 +1,20 @@
 # Integration branch notes
 
 `integration` merges all 58 remote section branches into one tree on top of
-`origin/main`. It builds: **131 pages, 0 LaTeX errors, 0 BibTeX errors.**
+`origin/main`.
+
+**The target venue is now Information and Software Technology (Elsevier), not
+TMLR, and the manuscript has been reformatted accordingly.** See
+`SUBMISSION_READINESS.md` for what still blocks submission,
+`AUTHOR_CONTRIBUTIONS.md` for the proposed author order, and
+`BIBLIOGRAPHY_VERIFICATION.md` for the remaining duplicate references.
+
+It builds: **177 pages in Elsevier review format, 0 LaTeX errors, 0 BibTeX
+errors, 0 undefined citations.**
+
+Contributors should **rebase onto `integration`** rather than merge from it. The
+preamble changed with the format conversion, so a branch cut beforehand will
+conflict there on every merge; rebasing avoids this.
 
 Second round (this update) merged 4 new branches and 7 updated ones:
 `biruk-abza/3.5`, `biruk-abza/9.2`, `kalkidan-mengistu/5.3`,
