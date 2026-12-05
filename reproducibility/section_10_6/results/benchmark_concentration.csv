@@ -1,13 +1,16 @@
-benchmark,n_comparisons
-HumanEval-X C++,14
+benchmark,n
+HumanEval-X C++,13
 HumanEval,10
 MBPP,7
 HumanEval-Infilling single-line,2
 CanItEdit,2
+CWEval,2
+Aider,1
 LiveCodeBench v6,1
+MBPP-C++,1
 own benchmark set,1
 HumanEval-Infilling mean single+multi,1
-CWEval,1
+HumanEval (100-problem subset),1
 Spider,1
 Coeditor single-round,1
 code benchmarks,1

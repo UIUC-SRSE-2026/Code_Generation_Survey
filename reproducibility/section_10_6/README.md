@@ -48,13 +48,28 @@ reports the unpaired normal-approximation 95% half-width
 
     H = 1.96 * sqrt( p1(1-p1)/n + p2(1-p2)/n )
 
-Both conditions are scored on the same problems, so the paired half-width is
-smaller than `H` and depends on the discordance rate. No paper in the corpus
-reports the discordant counts, so `H` is used as a conservative upper bound: a
-margin below `H` is one that cannot be shown significant from the reported
-aggregates alone. It does not follow that such a margin is zero, only that the
-published numbers do not establish it. Only benchmarks whose problem count the
-manuscript states are included; others are omitted rather than assumed.
+Both arms are scored on the same problems, so the paired half-width is smaller
+than `H` **whenever per-problem outcomes are non-negatively correlated**. That is
+very likely here, since problem difficulty is shared, but it is an assumption
+and not a consequence of shared problems alone, and it is least safe for an
+intervention that fixes one set of problems while breaking another. No paper
+reports the discordant counts, so `H` is used as an upper bound on the
+uncertainty. It follows that the count of margins below `H` is itself an **upper
+bound** on how many are indistinguishable from sampling variation, not a
+conservative estimate of that number: using the larger bound maximises the
+count. `results/sampling_floor.csv` flags the rows where a paired interval is
+available and excludes zero despite the margin falling below `H`, which shows
+directly how loose the bound is.
+
+`H` models **problem sampling only**. It does not model decoding randomness, and
+the two are not the same: under greedy decoding the per-problem outcome is
+deterministic and the only variation is which problems the benchmark contains,
+whereas rows sampled at non-zero temperature over several seeds carry decoding
+variance that a single binomial does not represent. Treating a reported rate as
+a binomial proportion also requires the benchmark's problems to stand for a
+wider population of problems, which for a fixed hand-written benchmark is an
+assumption worth stating. Only benchmarks whose problem count the manuscript
+states are included; others are omitted rather than assumed.
 
 ## Limits
 

@@ -167,13 +167,19 @@ selection-flow diagram is reported.
 \textbf{Results.}
 Diffusion's clearest benefits are concentrated where generation is
 bidirectionally constrained, where output is revised rather than produced once,
-and where a verifier can act during rather than after generation. Several
-widely repeated advantages do not survive scrutiny: the fixed generation canvas
-is a genuine liability for code, bidirectional conditioning is attainable
-through autoregressive training alone, and reported throughput gains are
-measured under system conditions that are not matched to their baselines. A
-substantial fraction of the published comparisons we examined cannot be used to
-isolate the effect of the decoding paradigm.
+and where a verifier can act during rather than after generation. Two
+comparisons that hold architecture and training data fixed favour diffusion, on
+instructional code editing and on multi-line infilling, but a third such
+comparison reverses on a longer-context editing benchmark. Several widely
+repeated claims do not survive scrutiny: bidirectional conditioning is
+attainable through autoregressive training alone, reported throughput gains are
+measured under system conditions that are not matched to their baselines, and
+the fixed generation canvas is a liability for code rather than an advantage.
+The evidence base is thinner than the claims it carries. Of the 17 reported
+diffusion--autoregressive comparisons this survey tabulates, nine are not
+directly comparable; the eight that are come from three papers, straddle zero
+with a median of $-1.8$~\ppt{} against a range of 17.3, and none of the 17
+reports run-to-run dispersion or holds training compute fixed.
 
 \textbf{Conclusion.}
 Discrete diffusion is best understood not as a faster replacement for
@@ -5200,156 +5206,169 @@ Systems reporting every field that applies to them & \multicolumn{7}{l}{0 of 10;
 \assignment{Yi Wei}{Daksh Kumar, Arushi Waddepalli, Sadif Ahmed}
 
 The preceding subsections assess comparability one topic at a time. This
-subsection assembles those assessments into a single inventory and asks what
-the literature's numbers support when they are read together. The unit of
-analysis is a reported comparison --- one pair of values produced by one paper
-on one benchmark under one metric --- rather than a study, because a single
-paper routinely contributes comparisons of different quality. The inventory
-holds 46 such comparisons, drawn from the evidence tables of
+subsection assembles those assessments and asks what the literature's numbers
+support when read together. The unit of analysis is a reported comparison ---
+one pair of values produced by one paper on one benchmark under one metric ---
+rather than a study, because a single paper routinely contributes comparisons
+of different quality. The inventory holds 49 such comparisons from 20 papers,
+drawn from the evidence tables of
 Sections~\ref{sec:foundations}--\ref{sec:verification} and from results stated
-in running text. The dataset, the script that produces every figure quoted
-below, and a per-row record of which table or line each value came from are in
-\texttt{reproducibility/section\_10\_6/}.
+in running text. A comparison enters it when the manuscript cites both sides of
+a numeric pair; the inventory therefore covers what this survey relies on and
+is not a census of the literature. The dataset, the script that produces every
+figure quoted below, and a per-row record of which table or line supplies each
+value are in \texttt{reproducibility/section\_10\_6/}.
 
-No pooled effect size is reported, and the omission is deliberate rather than
-cautious. Pooling presumes that the studies estimate a common quantity up to
-sampling error. These do not: they differ in base model, parameter count,
-training corpus, post-training stage, decoding budget, benchmark version,
-serving stack and hardware, and 45 of the 46 comparisons carry no dispersion
-estimate of any kind. A random-effects summary over them would return a number
-with no referent, and its confidence interval would describe the arbitrary
-composition of the inventory rather than any property of diffusion models. What
-follows is therefore a structured synthesis: the distribution of the evidence,
-within-study effect sizes reported individually, a test of whether the effect's
-sign is stable inside single studies, and each margin set against the sampling
-uncertainty of the benchmark that produced it.
+No pooled effect size is reported. Pooling presumes that the studies estimate a
+common quantity up to sampling error, and three properties of the inventory
+defeat that. The comparisons differ in base model, parameter count, training
+corpus, post-training stage, decoding budget, benchmark version and serving
+stack. Not one of the cross-paradigm comparisons holds training compute fixed:
+in every case the diffusion or hybrid side has received conversion or continual
+pretraining that is not charged against the autoregressive baseline. And no
+cross-paradigm comparison in the corpus reports dispersion of any kind, so
+there are no standard errors to weight with. A random-effects summary over
+these rows would describe the composition of the inventory rather than any
+property of diffusion models.
 
 \begin{table}[t]
 \centering
 \small
-\caption{Comparability of the 46 reported comparisons in the inventory,
-classified by the criteria of Section~\ref{sec:fairness}. A \emph{cross-paradigm}
-comparison sets an autoregressive system against a diffusion or hybrid one; a
-\emph{diffusion-internal} comparison sets a diffusion system against itself plus
-an intervention. \emph{Survey-derived} rows come from the re-analysis in
-Section~\ref{sec:verification} rather than from the original paper.
-\emph{Non-code} rows are the corruption-process comparisons of
-Table~\ref{tab:corruption}, for which no code benchmark exists.}
+\caption{Comparability of the 49 reported comparisons, classified by the
+criteria of Section~\ref{sec:fairness}. A \emph{cross-paradigm} comparison sets
+an autoregressive system against a diffusion or hybrid one; a
+\emph{diffusion-internal} comparison sets a diffusion system against itself
+plus an intervention. \emph{Non-code} rows are the corruption-process
+comparisons of Table~\ref{tab:corruption}, for which no code benchmark exists.}
 \label{tab:meta_comparability}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 Contrast & \compDirect{} & \compPartial{} & \compNon{} & Total \\
 \midrule
-Cross-paradigm      &  8 &  4 & 1 & 13 \\
-Diffusion-internal  & 14 &  5 & 0 & 19 \\
-Autoregressive-internal & 1 & 1 & 0 & 2 \\
-Survey-derived      &  8 &  0 & 0 &  8 \\
-Non-code            &  4 &  0 & 0 &  4 \\
+Cross-paradigm          &  8 &  5 & 4 & 17 \\
+Diffusion-internal      & 21 &  5 & 0 & 26 \\
+Autoregressive-internal &  1 &  1 & 0 &  2 \\
+Non-code                &  4 &  0 & 0 &  4 \\
 \midrule
-Total               & 35 & 10 & 1 & 46 \\
+Total                   & 34 & 11 & 4 & 49 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:meta_comparability} gives the first result, and it is a result
-about where the field's measurement effort has gone. Only 13 of the 46
-comparisons set the two paradigms against each other at all, and five of those
-13 are not \compDirect{}. The remaining 19 code comparisons are
-diffusion-internal: they ask whether some addition improves a diffusion model
-relative to itself, and 14 of the 19 are \compDirect{}, because holding a single
-checkpoint fixed and varying one component is a comparison a single laboratory
-can control. The asymmetry is systematic. The question the literature controls
-best is the one about its own design choices, and the question it controls worst
-is the headline claim that diffusion competes with autoregressive generation.
+Table~\ref{tab:meta_comparability} gives the first result, and it concerns
+where the field's measurement effort has gone. Seventeen of the 49 comparisons
+set the two paradigms against each other, and nine of those seventeen are not
+\compDirect{}. Of the 45 code comparisons, 26 are diffusion-internal --- asking
+whether some addition improves a diffusion model relative to itself --- and 21
+of those 26 are \compDirect{}, because holding one checkpoint fixed and varying
+one component is a comparison a single laboratory can control. The asymmetry is
+systematic: the question this literature controls best is the one about its own
+design choices, and the question it controls worst is the headline claim that
+diffusion competes with autoregressive generation.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_10_6_forest.pdf}
-\caption{The 12 cross-paradigm comparisons in the inventory that report a
-difference in percentage points, ordered by comparability and then by effect.
-Filled markers are \compDirect{}; open markers are \compPartial{} or
-\compNon{}. The grey band is the conservative unpaired 95\% sampling bound for
-benchmarks whose problem count the literature states, and is absent where it
-does not. No pooled estimate is shown, because the studies do not estimate a
-common quantity. Positive values favour diffusion.}
+\caption{The 16 cross-paradigm comparisons reporting a difference in percentage
+points, ordered by comparability and then by effect. Filled markers are
+\compDirect{}. The shaded region is $\pm H$, the unpaired 95\% sampling
+half-width at $n=164$ and $p \approx 0.5$; it is a null region shown once, not
+a per-study confidence interval, because no cross-paradigm comparison in the
+corpus reports one. Positive values favour diffusion.}
 \label{fig:meta_forest}
 \end{figure}
 
-Among the eight \compDirect{} cross-paradigm comparisons, the difference in
-\passk{1} ranges from $-7.8$ to $+9.5$\,\ppt, with a median of $-1.0$ and a mean
-of $+0.4$. Three of the eight favour diffusion. The central tendency is
-therefore indistinguishable from zero while the spread exceeds it by more than
-an order of magnitude, which is the quantitative form of the qualitative
-conclusion reached independently in Section~\ref{subsec:where-diffusion-helps}:
-there is no paradigm-level effect to report, only conditional ones.
+Among the eight \compDirect{} cross-paradigm comparisons, the difference ranges
+from $-7.8$ to $+9.5$\,\ppt, with a median of $-1.8$, a mean of $+0.2$ and a
+standard deviation of $5.6$. Three of the eight favour diffusion. Two
+qualifications belong immediately beside those figures. The eight come from
+only three papers, so they are not eight independent observations: SDAR
+contributes four, Stable-DiffCoder three and ReFusion two. And the summary
+statistics are descriptive, not inferential --- we are not entitled to say the
+central tendency is distinguishable from zero or indistinguishable from it,
+because saying either would be the pooling the previous paragraph rules out.
+For the reader who wants the pooled quantity anyway, the mean carries a 95\%
+$t$-interval of $[-4.6, +4.9]$, which we report to show what pooling would give
+rather than as a result. What the eight values support without any pooling is
+narrower and still useful: the reported differences straddle zero, and their
+spread is an order of magnitude larger than their centre.
 
-The spread is not sampling noise around a common value, and the inventory
-permits a direct test of this. Four studies contribute more than one
-cross-paradigm comparison, and in two of them the sign of the effect changes
-within the study. SDAR reports a 2.4\,\ppt gain on \HumanEval{} at 30B-A3B
-scale and a 2.1\,\ppt loss on the same benchmark at 2B, and simultaneously a
-3.5\,\ppt loss on \MBPP{} at the scale where \HumanEval{} improves
-\citep{ChengETAL2025SDAR}. ReFusion gains 6.4\,\ppt on \HumanEval{} and loses
-7.8\,\ppt on \MBPP{} under one controlled substitution
-\citep{LiETAL2026ReFusion}. A quantity whose sign depends on which of two
-closely related function-synthesis benchmarks it is measured on, and on model
-scale within a single architecture, is not a quantity that a pooled estimate can
-represent. This is the strongest single argument in the inventory against
-meta-analytic aggregation, and it is an argument from the literature's own
-numbers rather than from methodological preference.
+It is tempting to argue further that the effect is unstable within single
+studies. Five papers contribute more than one cross-paradigm comparison and
+four of them change sign: SDAR across both scale and benchmark, ReFusion across
+benchmark, Stable-DiffCoder between instructional editing and longer-context
+editing, and CDC across three measures. The pattern is real and worth seeing.
+It is not, however, evidence against a common effect, and we decline to use it
+as such. If every difference were pure noise about zero, the expected number of
+sign changes among these five papers would be 3.4; four is what that null
+already predicts. Several of the individual margins involved are also smaller
+than the sampling bound discussed next. The honest reading is that the
+within-study reversals are consistent with there being no paradigm-level effect
+to detect, which is a weaker and different statement from their demonstrating
+that no such effect could be estimated.
 
-A second constraint applies to the individual margins. For a benchmark of $n$
-problems scored as a proportion, the unpaired normal-approximation 95\%
-half-width is
-$H = 1.96\sqrt{p_1(1-p_1)/n + p_2(1-p_2)/n}$,
-which at $n=164$ and rates near one half is roughly 10.8\,\ppt. Because both
-conditions are evaluated on the same problems, the paired half-width is smaller
-than $H$ and depends on the discordance rate between conditions; no paper in the
-corpus reports the discordant counts, so $H$ is used as a conservative upper
-bound. Of the 17 comparisons measured on a benchmark whose problem count the
-literature states, 10 report a margin smaller than $H$. This does not establish
-that those margins are zero. It establishes that they cannot be shown to differ
-from benchmark sampling variation using the aggregates their papers publish, and
-that the per-problem outcomes needed to decide the question are released by one
-system in the corpus. The one case where an interval does exist is this survey's
-own re-analysis, where the 95\% paired bootstrap interval for the constrained
-pass-rate change includes zero at 64, 128 and 256 denoising steps
-(Section~\ref{sec:verification}). Exactly one of the 46 comparisons carries an
-uncertainty estimate, and it is one we computed.
+The margins must also be read against the size of the benchmarks that produced
+them. For a benchmark of $n$ problems scored as a proportion, the unpaired
+normal-approximation 95\% half-width is
+$H = 1.96\sqrt{p_1(1-p_1)/n + p_2(1-p_2)/n}$, about 10.8\,\ppt at $n=164$ and
+rates near one half. Because both arms are scored on the same problems, the
+paired half-width is smaller than $H$ whenever per-problem outcomes are
+non-negatively correlated; that is very likely but it is an assumption rather
+than a consequence, and it is least safe for an intervention that repairs one
+set of problems while breaking another. Of the 29 comparisons measured on a
+benchmark whose size the literature states, 16 report a margin smaller than
+$H$, and 8 of the 11 testable cross-paradigm comparisons do. Because $H$ is an
+upper bound, that count is an upper bound too: it is the largest number of
+margins that could be indistinguishable from sampling variation, not an
+estimate of how many are.
 
-Two further properties of the inventory bound what any synthesis of it can say.
-The evidence is concentrated: 31 of the 42 code comparisons are measured on
-\HumanEval{}, its C++ translation, or \MBPP{}, all of them short
-self-contained function synthesis, and the tasks where the mechanism predicts
-diffusion should help most --- repository-scale editing and multi-round repair
---- contribute none. Benchmark heterogeneity is also not separable from method
-heterogeneity, because the papers that use the less common benchmarks are also
-the papers using the less standard configurations, so the two sources of
-variation are confounded by construction. Formal assessment of publication bias
-is not possible here: funnel-plot and regression-based tests require standard
-errors, which 45 of 46 comparisons lack. The qualitative indication is mixed
-rather than uniformly bad. The corpus does contain negative results, including
-the underperformance of FLARE's diffusion path against its own autoregressive
-path \citep{ZhuETAL2026FLARE} and the refinement tension reported by
-Speculative Refinement \citep{GuptaETAL2026SpeculativeRefinement}, but in both
-cases the negative finding is secondary within a paper whose headline is
-positive, and nothing in a published corpus can speak to the comparisons that
-were run and never written up.
+How loose the bound is can be measured directly, because this survey's own
+re-analysis supplies paired intervals for eight comparisons that the published
+literature does not. Three of those eight fall below $H$ and nonetheless have a
+95\% paired bootstrap interval excluding zero. The unpaired bound is therefore
+demonstrably conservative where it can be checked, and no conclusion should be
+drawn from a margin falling below it other than that the paper's published
+aggregates do not settle the question. What would settle it is the per-problem
+outcomes, which one system in the corpus releases.
 
-The practical consequence is narrow and worth stating plainly. Three of the
-inventory's comparisons hold architecture and training data fixed and vary only
-the generative objective: Stable-DiffCoder against its same-pipeline
-autoregressive counterpart on instructional editing
-\citep{FanETAL2026StableDiffCoder}, and SDAR's two scales
-\citep{ChengETAL2025SDAR}. These are the comparisons a reader should weigh,
-and they disagree with each other. Everything else in the cross-paradigm set
-either leaves a first-order factor unmatched or reports a margin inside the
-sampling bound of its benchmark. Reaching a defensible paradigm-level
-conclusion would not require more systems; it would require one matched-compute
-comparison, on more than one task family, reporting forward passes per generated
-sequence and per-problem outcomes. Section~\ref{subsec:eval-protocol} specifies
-what that would involve, and Section~\ref{subsec:inconclusive} states which
-specific claims it would settle.
+That scarcity is the inventory's most general finding. Eleven of the 49
+comparisons carry an interval or a dispersion estimate; eight of the eleven are
+ones we computed, and three come from the original papers. For the
+cross-paradigm comparisons --- the ones that bear on the survey's central
+question --- the figure is zero of seventeen. The evidence is also narrow: 30 of
+the 45 code comparisons are measured on \HumanEval{}, its C++ translation or
+\MBPP{}, all short self-contained function synthesis, and the tasks where the
+mechanism predicts diffusion should help most, repository-scale editing and
+multi-round repair, contribute none. Benchmark heterogeneity is not separable
+from method heterogeneity, because the papers using less common benchmarks are
+also the papers using less standard configurations; we state this as a
+structural observation rather than a measured association, which the inventory
+is too small to support.
+
+Formal assessment of publication bias is not possible: funnel-plot and
+regression-based tests require standard errors, which 38 of the 49 comparisons
+lack. The qualitative indication is mixed rather than uniformly bad. The corpus
+does contain negative results, including the underperformance of FLARE's
+diffusion path against its own autoregressive path \citep{ZhuETAL2026FLARE},
+the refinement tension reported by Speculative Refinement
+\citep{GuptaETAL2026SpeculativeRefinement}, and Stable-DiffCoder's reversal on
+longer-context editing \citep{FanETAL2026StableDiffCoder}. In each case the
+negative finding is secondary within a paper whose headline is positive, and
+nothing in a published corpus can speak to comparisons that were run and never
+written up.
+
+The practical consequence is narrow and worth stating plainly. The
+best-controlled cross-paradigm evidence in this literature consists of three
+papers, and they disagree with each other and, in three of the three, with
+themselves across benchmarks. Everything else either leaves a first-order
+factor unmatched or reports a margin inside the sampling bound of its
+benchmark, and nothing anywhere holds training compute fixed. Reaching a
+defensible paradigm-level conclusion would not require more systems. It would
+require one comparison at matched training compute, on more than one task
+family, reporting forward passes per generated sequence, run-to-run dispersion,
+and per-problem outcomes. Section~\ref{subsec:eval-protocol} specifies what
+that involves and Section~\ref{subsec:inconclusive} states which claims it
+would settle.
 
 
 \subsection{Recommended Evaluation Protocol}
@@ -8352,20 +8371,20 @@ Claim & Where & Supporting evidence & Limiting or contradicting evidence & Conf.
 
 A substantial fraction of published diffusion--autoregressive comparisons cannot isolate the decoding paradigm
 & \S\ref{sec:meta_analysis}
-& Of 13 cross-paradigm comparisons in the inventory, 5 are not \compDirect{}; of 17 margins measurable against a stated benchmark size, 10 fall inside the conservative sampling bound
+& Of 17 cross-paradigm comparisons in the inventory, 9 are not \compDirect{}; of the 11 measurable against a stated benchmark size, 8 fall inside an upper bound on sampling noise; none of the 17 reports dispersion; none holds training compute fixed
 & The inventory covers the comparisons the survey cites, not a census of the literature; the comparability classification is a single reviewer's judgement
 & High \\
 
 There is no paradigm-level accuracy effect, only conditional ones
 & \S\ref{sec:meta_analysis}, \S\ref{subsec:where-diffusion-helps}
-& Across the 8 \compDirect{} cross-paradigm comparisons the difference in \passk{1} has median $-1.0$ and mean $+0.4$\,\ppt against a range of 17.3
-& Eight comparisons is a small base; they are concentrated on two benchmarks
+& The 8 \compDirect{} cross-paradigm comparisons straddle zero, with median $-1.8$ and a range of 17.3\,\ppt
+& The eight come from only three papers and are concentrated on two benchmarks; the statement is descriptive, since the inventory does not support an inferential test
 & High \\
 
-The sign of the diffusion--autoregressive difference is unstable within single studies
+The sign of the diffusion--autoregressive difference changes within single studies
 & \S\ref{sec:meta_analysis}
-& 2 of the 4 studies contributing more than one cross-paradigm comparison flip sign: SDAR across scale and benchmark \citep{ChengETAL2025SDAR}, ReFusion across benchmark \citep{LiETAL2026ReFusion}
-& Four studies is a small base for the claim; neither paper reports dispersion, so some of the flip may be noise
+& 4 of the 5 studies contributing more than one cross-paradigm comparison change sign: SDAR across scale and benchmark \citep{ChengETAL2025SDAR}, ReFusion and CDC across benchmark \citep{LiETAL2026ReFusion,ShaoETAL2026CDC}, Stable-DiffCoder between editing benchmarks \citep{FanETAL2026StableDiffCoder}
+& This is not evidence against a common effect: under a null of pure noise about zero the expected number of changes among these five studies is 3.4, so the observed 4 is what the null predicts. The pattern is reported, the inference is not drawn
 & Moderate \\
 
 The fixed generation canvas is a genuine liability for code
@@ -8424,7 +8443,7 @@ Repository-scale and multi-round editing are effectively unevaluated for diffusi
 
 Reporting of uncertainty is near-absent in this literature
 & \S\ref{sec:evaluation}, \S\ref{sec:meta_analysis}
-& Four of the extracted papers report dispersion across repeated runs or seeds; 1 of the 46 comparisons in the inventory carries an interval, and that one is computed by this survey
+& Four of the extracted papers report dispersion across repeated runs or seeds; 11 of the 49 comparisons in the inventory carry an interval, and that one is computed by this survey
 & Counted over the papers the extraction covers, not the whole corpus
 & High \\
 

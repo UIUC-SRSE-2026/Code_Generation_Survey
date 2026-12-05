@@ -1,9 +1,9 @@
-id,source_key,benchmark,metric,baseline,treatment,delta_pp
-6,LiETAL2025ReFusion,MBPP,pass@1,AR,ReFusion hybrid,-7.80
-4,ChengETAL2025SDAR,MBPP,pass@1,AR 30B-A3B,SDAR 30B-A3B,-3.50
-1,ChengETAL2025SDAR,HumanEval,pass@1,AR 2B,SDAR 2B,-2.10
-2,ChengETAL2025SDAR,MBPP,pass@1,AR 2B,SDAR 2B,-1.50
-7,wu2026dreamon,HumanEval-Infilling single-line,pass@1,Qwen2.5-Coder-7B (AR),DreamCoder-7B + DreamOn,-0.50
-3,ChengETAL2025SDAR,HumanEval,pass@1,AR 30B-A3B,SDAR 30B-A3B,+2.40
-5,LiETAL2025ReFusion,HumanEval,pass@1,AR,ReFusion hybrid,+6.40
-8,FanETAL2026StableDiffCoder,CanItEdit,pass@1,Seed-Coder-8B-Instruct (AR same pipeline),Stable-DiffCoder-8B-Instruct,+9.50
+id,source_key,benchmark,baseline,treatment,delta_pp
+6,LiETAL2026ReFusion,MBPP,AR,ReFusion hybrid,-7.80
+4,ChengETAL2025SDAR,MBPP,AR 30B-A3B,SDAR 30B-A3B,-3.50
+9,FanETAL2026StableDiffCoder,Aider,Seed-Coder-8B-Instruct (AR same pipeline),Stable-DiffCoder-8B-Instruct,-2.20
+1,ChengETAL2025SDAR,HumanEval,AR 2B,SDAR 2B,-2.10
+2,ChengETAL2025SDAR,MBPP,AR 2B,SDAR 2B,-1.50
+3,ChengETAL2025SDAR,HumanEval,AR 30B-A3B,SDAR 30B-A3B,+2.40
+5,LiETAL2026ReFusion,HumanEval,AR,ReFusion hybrid,+6.40
+8,FanETAL2026StableDiffCoder,CanItEdit,Seed-Coder-8B-Instruct (AR same pipeline),Stable-DiffCoder-8B-Instruct,+9.50

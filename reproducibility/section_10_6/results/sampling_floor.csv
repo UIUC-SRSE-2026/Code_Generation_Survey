@@ -1,18 +1,30 @@
-id,source_key,benchmark,n,p1,p2,delta_pp,half_width_pp,below_floor
-1,ChengETAL2025SDAR,HumanEval,164,42.1,40.0,-2.10,10.65,True
-3,ChengETAL2025SDAR,HumanEval,164,84.8,87.2,+2.40,7.51,True
-5,LiETAL2025ReFusion,HumanEval,164,63.7,70.1,+6.40,10.16,True
-9,ZhuETAL2026FLARE,HumanEval,164,92.1,82.3,-9.75,7.16,False
-12,GuptaETAL2026SpeculativeRefinement,HumanEval,164,44.5,25.6,-18.90,10.12,False
-14,WangETAL2025D2F,HumanEval,164,54.3,55.5,+1.20,10.77,True
-18,HerscheETAL2026CoDiLa,HumanEval,164,24.4,51.8,+27.40,10.08,False
-23,MundlerETAL25CFGCD,HumanEval-X C++,164,6.6,9.5,+2.90,5.88,True
-25,ZhangETAL2026LAVE,HumanEval-X C++,164,25.6,33.5,+7.90,9.84,True
-39,MundlerETAL25CFGCD,HumanEval-X C++,164,27.3,38.2,+10.90,10.09,False
-40,MundlerETAL25CFGCD,HumanEval-X C++,164,4.3,16.8,+12.50,6.51,False
-41,MundlerETAL25CFGCD,HumanEval-X C++,164,10.1,27.9,+17.80,8.27,False
-42,MundlerETAL25CFGCD,HumanEval-X C++,164,24.5,36.7,+12.20,9.89,False
-43,MundlerETAL25CFGCD,HumanEval-X C++,164,6.6,9.5,+2.90,5.88,True
-44,MundlerETAL25CFGCD,HumanEval-X C++,164,3.7,5.2,+1.50,4.46,True
-45,MundlerETAL25CFGCD,HumanEval-X C++,164,3.8,5.3,+1.50,4.51,True
-46,MundlerETAL25CFGCD,HumanEval-X C++,164,12.5,14.8,+2.30,7.43,True
+id,contrast_type,source_key,benchmark,n,p1,p2,delta_pp,H_pp,below_H,ci_low,ci_high,ci_excludes_zero
+1,cross_paradigm,ChengETAL2025SDAR,HumanEval,164,42.1,40.0,-2.10,10.65,True,,,
+2,cross_paradigm,ChengETAL2025SDAR,MBPP,974,44.4,42.9,-1.50,4.40,True,,,
+3,cross_paradigm,ChengETAL2025SDAR,HumanEval,164,84.8,87.2,+2.40,7.51,True,,,
+4,cross_paradigm,ChengETAL2025SDAR,MBPP,974,75.1,71.6,-3.50,3.92,True,,,
+5,cross_paradigm,LiETAL2026ReFusion,HumanEval,164,63.72,70.12,+6.40,10.16,True,,,
+6,cross_paradigm,LiETAL2026ReFusion,MBPP,974,66.0,58.2,-7.80,4.29,False,,,
+7,cross_paradigm,WuETAL2026DreamOn,HumanEval-Infilling single-line,164,92.6,92.1,-0.50,5.75,True,,,
+10,cross_paradigm,ZhuETAL2026FLARE,HumanEval,164,92.07,82.32,-9.75,7.16,False,,,
+13,cross_paradigm,GuptaETAL2026SpeculativeRefinement,HumanEval,164,44.51,25.61,-18.90,10.12,False,,,
+14,cross_paradigm,ShaoETAL2026CDC,HumanEval-X C++,164,64.0,65.2,+1.20,10.35,True,,,
+15,cross_paradigm,ShaoETAL2026CDC,MBPP-C++,397,60.7,59.2,-1.50,6.82,True,,,
+18,diffusion_internal,WangETAL2025D2F,HumanEval,164,54.3,55.5,+1.20,10.77,True,,,
+19,diffusion_internal,WangETAL2025D2F,MBPP,974,56.2,56.4,+0.20,4.41,True,,,
+22,diffusion_internal,HerscheETAL2026CoDiLa,HumanEval,164,24.4,51.8,+27.40,10.08,False,,,
+23,diffusion_internal,HerscheETAL2026CoDiLa,MBPP,974,33.9,55.6,+21.70,4.31,False,,,
+24,diffusion_internal,WuETAL2026DreamOn,HumanEval-Infilling single-line,164,55.5,92.1,+36.60,8.65,False,,,
+25,diffusion_internal,cheng2026lrdllm,HumanEval-Infilling mean single+multi,164,39.1,51.3,+12.20,10.69,False,,,
+27,diffusion_internal,ZhangETAL2026LAVE,HumanEval-X C++,164,25.6,33.5,+7.90,9.84,True,,,
+29,diffusion_internal,ShaoETAL2026CDC,HumanEval-X C++,164,34.1,65.2,+31.10,10.29,False,,,
+32,diffusion_internal,shah2026care,HumanEval (100-problem subset),100,32.0,31.7,-0.30,12.91,True,,,
+37,diffusion_internal,GuptaETAL2026SpeculativeRefinement,MBPP,974,7.2,33.0,+25.80,3.37,False,,,
+42,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,27.3,38.2,+10.90,10.09,False,6.6,15.5,True
+43,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,4.3,16.8,+12.50,6.51,False,7.9,17.6,True
+44,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,10.1,27.9,+17.80,8.27,False,14.0,22.0,True
+45,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,24.5,36.7,+12.20,9.89,False,7.0,17.7,True
+46,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,6.6,9.5,+2.90,5.88,True,0.8,5.3,True
+47,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,3.7,5.2,+1.50,4.46,True,0.0,3.7,False
+48,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,3.8,5.3,+1.50,4.51,True,0.6,2.7,True
+49,diffusion_internal,MundlerETAL2026CFG,HumanEval-X C++,164,12.5,14.8,+2.30,7.43,True,0.5,4.7,True
