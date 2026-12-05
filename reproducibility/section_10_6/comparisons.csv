@@ -1,0 +1,47 @@
+id,contrast_type,source_key,source_table,benchmark,metric,baseline_label,baseline_value,treatment_label,treatment_value,delta_pp,comparability,mismatch,note
+1,cross_paradigm,ChengETAL2025SDAR,tab:hybrid-ar-diffusion,HumanEval,pass@1,AR 2B,42.1,SDAR 2B,40.0,-2.1,direct,,within-paper AR->SDAR at matched scale
+2,cross_paradigm,ChengETAL2025SDAR,tab:hybrid-ar-diffusion,MBPP,pass@1,AR 2B,44.4,SDAR 2B,42.9,-1.5,direct,,within-paper AR->SDAR at matched scale
+3,cross_paradigm,ChengETAL2025SDAR,tab:hybrid-ar-diffusion,HumanEval,pass@1,AR 30B-A3B,84.8,SDAR 30B-A3B,87.2,2.4,direct,,within-paper AR->SDAR at matched scale
+4,cross_paradigm,ChengETAL2025SDAR,tab:hybrid-ar-diffusion,MBPP,pass@1,AR 30B-A3B,75.1,SDAR 30B-A3B,71.6,-3.5,direct,,within-paper AR->SDAR at matched scale
+5,cross_paradigm,LiETAL2025ReFusion,tab:hybrid-ar-diffusion,HumanEval,pass@1,AR,63.72,ReFusion hybrid,70.12,6.40,direct,,paper describes the comparison as controlled
+6,cross_paradigm,LiETAL2025ReFusion,tab:hybrid-ar-diffusion,MBPP,pass@1,AR,66.00,ReFusion hybrid,58.20,-7.80,direct,,paper describes the comparison as controlled
+7,cross_paradigm,wu2026dreamon,tab:infilling-comparability,HumanEval-Infilling single-line,pass@1,Qwen2.5-Coder-7B (AR),92.6,DreamCoder-7B + DreamOn,92.1,-0.5,direct,,same table and protocol; both 7B
+8,cross_paradigm,FanETAL2026StableDiffCoder,prose-sec7,CanItEdit,pass@1,Seed-Coder-8B-Instruct (AR same pipeline),50.5,Stable-DiffCoder-8B-Instruct,60.0,9.5,direct,,architecture and data held fixed; differs only by diffusion continual pretraining
+9,cross_paradigm,ZhuETAL2026FLARE,tab:hybrid-ar-diffusion,HumanEval,pass@1,FLARE-9B AR-Trust path,92.07,FLARE-9B Diffusion-Trust path,82.32,-9.75,partial,paper flags extraction or length-limit under-reporting,two paths of one checkpoint
+10,cross_paradigm,ZhuETAL2026FLARE,tab:hybrid-ar-diffusion,LiveCodeBench v6,pass@1,FLARE-9B AR-Trust path,49.71,FLARE-9B Diffusion-Trust path,5.71,-44.00,partial,paper flags extraction or length-limit under-reporting,two paths of one checkpoint
+11,cross_paradigm,FanETAL2026StableDiffCoder,prose-sec7,CanItEdit,pass@1,Qwen2.5-Coder-7B-Instruct (AR),49.5,Stable-DiffCoder-8B-Instruct,60.0,10.5,partial,different training pipeline; 7B against 8B,
+12,cross_paradigm,GuptaETAL2026SpeculativeRefinement,tab:hybrid-ar-diffusion,HumanEval,pass@1,AR draft alone,44.51,+ diffusion refinement at 64 steps,25.61,-18.90,non,two-model and evaluation-pipeline mismatch,
+13,cross_paradigm,refusion2025,prose-sec11,own benchmark set,speedup vs Qwen3-8B,Qwen3-8B,1.00,ReFusion,2.33,,partial,paper's own benchmark set; accuracy described as comparable,ratio not pp
+14,diffusion_internal,WangETAL2025D2F,tab:hybrid-ar-diffusion,HumanEval,pass@1,Dream-Base-7B,54.3,+ D2F,55.5,1.2,direct,,
+15,diffusion_internal,WangETAL2025D2F,tab:hybrid-ar-diffusion,MBPP,pass@1,Dream-Base-7B,56.2,+ D2F,56.4,0.2,direct,,
+16,diffusion_internal,WangETAL2025D2F,tab:hybrid-ar-diffusion,HumanEval,tokens/s,Dream-Base-7B,20.2,+ D2F,73.2,,direct,,ratio 3.62x not pp
+17,diffusion_internal,WangETAL2025D2F,tab:hybrid-ar-diffusion,MBPP,tokens/s,Dream-Base-7B,10.4,+ D2F,105,,direct,,ratio 10.1x not pp
+18,diffusion_internal,HerscheETAL2026CoDiLa,tab:hybrid-ar-diffusion,HumanEval,pass@1,baseline,24.4,CoDiLA at 4 tokens/step,51.8,27.4,partial,auxiliary interfaces and small blocks; mainly Python functions,
+19,diffusion_internal,HerscheETAL2026CoDiLa,tab:hybrid-ar-diffusion,MBPP,pass@1,baseline,33.9,CoDiLA at 4 tokens/step,55.6,21.7,partial,auxiliary interfaces and small blocks; mainly Python functions,
+20,diffusion_internal,wu2026dreamon,tab:infilling-comparability,HumanEval-Infilling single-line,pass@1,DreamCoder-7B fixed canvas,55.5,+ DreamOn,92.1,36.6,direct,,same table and protocol
+21,diffusion_internal,cheng2026lrdllm,tab:infilling-comparability,HumanEval-Infilling mean single+multi,pass@1,DreamCoder-7B fixed canvas,39.1,+ LR-DLLM,51.3,12.2,direct,,no AR comparator reported by LR-DLLM
+22,diffusion_internal,MundlerETAL25CFGCD,tab:verification_methods,HumanEval-X C++,grammar acceptance,Dream 7B unconstrained,40.5,+ CFG-CD,99.4,58.9,direct,,constrained condition includes grammar-sampled completion of aborted outputs
+23,diffusion_internal,MundlerETAL25CFGCD,tab:verification_methods,HumanEval-X C++,pass@1,Dream 7B unconstrained,6.6,+ CFG-CD,9.5,2.9,direct,,
+24,diffusion_internal,ZhangETAL2026LAVE,tab:verification_methods,HumanEval-X C++,grammar acceptance,Dream 7B unconstrained,,+ LAVE,,19.8,direct,,at 128 steps
+25,diffusion_internal,ZhangETAL2026LAVE,tab:verification_methods,HumanEval-X C++,functional@1,Dream 7B unconstrained,25.6,+ LAVE,33.5,7.9,direct,,at 128 steps
+26,diffusion_internal,ShaoETAL26CDC,tab:verification_methods,HumanEval-X C++,compile success,Dream-Coder 7B unconstrained,,+ GradGuide,,12.1,direct,,
+27,diffusion_internal,ShaoETAL26CDC,tab:verification_methods,HumanEval-X C++,pass@1,Dream-Coder 7B unconstrained,,+ GradGuide,,31.1,direct,,
+28,diffusion_internal,ShaoETAL26CDC,tab:verification_methods,CWEval,fs@1,Dream-Coder 7B unconstrained,,+ MDFI,,22.2,direct,,joint functionality and security
+29,diffusion_internal,OuyangETAL2026StaticRewards,tab:verification_methods,HumanEval,all-of-3 accuracy,DiffuCoder 7B with test-based training reward,,+ Pylint-score reward,,13.2,direct,,baseline is a test-based training reward not unconstrained decoding
+30,ar_internal,PICARD,tab:verification_methods,Spider,execution accuracy,T5-3B unconstrained,,+ PICARD,,4.9,direct,,autoregressive model; included as the AR-side control
+31,ar_internal,wei2024coeditor,prose-sec7,Coeditor single-round,exact match,text-davinci-003,30.5,Coeditor (AR),60.4,29.9,partial,different model families and training,
+32,diffusion_internal,ren2026medlm,prose-sec7,HumanEval,pass@1,LLaDA,,+ ME-DLM edit pass,,11.6,partial,gain measured on synthesis not on an editing task,
+33,diffusion_internal,saber2025,prose-sec11,code benchmarks,pass@1,other diffusion sampling methods,,Saber,,1.9,partial,comparator is other diffusion samplers not an AR model,
+34,diffusion_internal,specref2026,prose-sec11,MBPP,accuracy,standalone diffusion at 64 steps,7.2,SpecRef at 64 steps,33.0,25.8,partial,step-count dependent; at 16 steps SpecRef is slower,
+35,non_code,austin2021d3pm,tab:corruption,LM1B,test perplexity,uniform corruption,139.2,absorbing-state corruption,80.1,,direct,,lower is better; AR reference 43.6; no code benchmark
+36,non_code,austin2021d3pm,tab:corruption,text8,bits per character,uniform corruption,1.61,absorbing-state corruption,1.45,,direct,,variational upper bounds; AR reference 1.23
+37,non_code,lou2024sedd,tab:corruption,LAMBADA GPT-2 S,test perplexity,uniform corruption,65.40,absorbing-state corruption,50.92,,direct,,AR reference 45.04
+38,non_code,lou2024sedd,tab:corruption,LAMBADA GPT-2 M,test perplexity,uniform corruption,51.28,absorbing-state corruption,42.77,,direct,,AR reference 35.66
+39,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,compiles,Dream 7B unconstrained,27.3,Dream 7B constrained,38.2,10.9,direct,,re-derived by this survey; n=655 paired problem-seed outputs
+40,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,compiles,Dream-Coder 7B unconstrained,4.3,Dream-Coder 7B constrained,16.8,12.5,direct,,re-derived by this survey; n=648
+41,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,compiles,LLaDA 8B unconstrained,10.1,LLaDA 8B constrained,27.9,17.8,direct,,re-derived by this survey; n=656
+42,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,compiles,DiffuCoder 7B unconstrained,24.5,DiffuCoder 7B constrained,36.7,12.2,direct,,re-derived by this survey; n=656
+43,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,passes,Dream 7B unconstrained,6.6,Dream 7B constrained,9.5,2.9,direct,,95% paired bootstrap interval includes zero at 64/128/256 steps
+44,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,passes,Dream-Coder 7B unconstrained,3.7,Dream-Coder 7B constrained,5.2,1.5,direct,,
+45,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,passes,LLaDA 8B unconstrained,3.8,LLaDA 8B constrained,5.3,1.5,direct,,
+46,survey_derived,MundlerETAL25CFGCD,tab:cfgcd_recompile,HumanEval-X C++,passes,DiffuCoder 7B unconstrained,12.5,DiffuCoder 7B constrained,14.8,2.3,direct,,

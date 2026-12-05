@@ -135,10 +135,6 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
 % INFSOF requires a structured abstract; manuscripts without one are not
 % handled. The five required dimensions are Context, Objective, Method,
 % Results and Conclusion.
-%
-% \nstudies is deliberately a placeholder: the search and screening counts
-% come from Section 2.2 and Appendix A, which are not yet written. Do not
-% guess them.
 % ---------------------------------------------------------------------------
 \begin{abstract}
 \textbf{Context.}
@@ -157,8 +153,8 @@ and we determine which of their reported advantages over \ARFirst{} generation
 are actually supported by comparable evidence.
 
 \textbf{Method.}
-We carried out a \SLRFirst{} over \nstudies{} primary studies, extracting each
-along a common schema covering model design, training configuration,
+We carried out a \SLRFirst{} in which \nstudies{} papers were read in full and
+extracted along a common schema covering model design, training configuration,
 evaluation, efficiency and reproducibility. Every reported
 diffusion--autoregressive comparison was then classified as \compDirect{},
 \compPartial{} or \compNon{} against explicit criteria for model scale,
@@ -321,8 +317,64 @@ The fifth contribution turns these gaps into a research agenda for scalable, rel
 What is supported is that these five contributions each rest on named, checkable evidence rather than on the general appeal of iterative, bidirectional generation: a taxonomy validated against a purposively selected anchor set, a cluster structure that keeps general-purpose and code-validated evidence separate, a comparability protocol built from the exact criteria current papers violate, a benefit-versus-inconclusive split with asymmetric evidentiary weight on each side, and a research agenda tied to gaps rather than aspirations. What is uncertain is how far any of this travels beyond the anchor systems it is built on, since several of the strongest results above come from a purposively selected evidence base rather than an exhaustive census, and since headline claims about speed and repository-scale advantage remain disputed or explicitly flagged as open by their own source papers. What the following sections should build on is this distinction between architectural capability and demonstrated advantage, carrying it forward through the taxonomy in Section 4, the six research clusters in Sections 5–10, and the cross-paper synthesis and research agenda in Sections 11 and 12.
 
 \subsection{Organization of the Survey}
+\label{sec:organization}
 \assignment{Sumaiya Sinha}{Tanishka Randive, Amirkia Rafiei Oskooei}
-Briefly summarize Sections~\ref{sec:methodology}--\ref{sec:conclusion}.
+
+The remainder of the survey proceeds in four movements, and what carries the
+argument across them is the distinction drawn above between an architectural
+affordance and a demonstrated advantage.
+
+The first movement fixes the vocabulary and the design space.
+Section~\ref{sec:methodology} states the five research questions
+(Section~\ref{sec:research_questions}), the search and screening procedure,
+and the extraction schema over which every count reported later in the survey
+is computed. Section~\ref{sec:background} gives the formulation under which
+\AR{} decoding and masked denoising can be compared at all, and separates out
+the properties of code that make that comparison unlike its natural-language
+counterpart. Section~\ref{sec:taxonomy} organizes the field along eight axes
+--- \axisRepresentation, \axisCorruption, \axisDenoising, \axisOrder,
+\axisLength, \axisConditioning, \axisStructure, and \axisCorrectness ---
+which locate every system discussed subsequently.
+Sections~\ref{sec:foundations} and~\ref{sec:code_models} then divide the
+literature along that boundary: what a code model inherits from general
+discrete diffusion, and what is genuinely code-specific. The division is
+itself the result, since it establishes that the diffusion process is largely
+general and that code specificity resides in data, representation, tasks,
+program structure, and verification. These sections answer the first and
+second research questions.
+
+The second movement tests the three capability claims made for diffusion on
+code one at a time rather than in aggregate.
+Section~\ref{sec:infilling} asks whether bidirectional conditioning and a
+revisable canvas produce an infilling and editing advantage;
+Section~\ref{sec:planning} asks whether denoising amounts to global planning;
+Section~\ref{sec:verification} asks whether a revisable intermediate state
+makes correctness constraints easier to enforce. Each closes with a synthesis
+that separates observed behaviour from claimed capability and states the
+narrower position the evidence supports. Together they answer the third
+research question, and in each case that position is weaker than the claim
+under test.
+
+The third movement is about evidence rather than models.
+Section~\ref{sec:evaluation} fixes the tasks and metrics, sets out in
+Section~\ref{sec:fairness} the conditions under which a diffusion--\AR{}
+result may be read as evidence about the generation paradigm rather than
+about mismatched experimental conditions, examines contamination and
+disclosure, and ends in a minimum reporting protocol. It answers the fourth
+research question and supplies the apparatus for the fifth, which is why
+comparisons throughout the survey are labelled \compDirect, \compPartial{} or
+\compNon{} instead of being pooled.
+
+The fourth movement draws the consequences. Section~\ref{sec:synthesis}
+aggregates across the capability sections into a claim boundary, the
+trade-offs that keep either paradigm from dominating, and a decision
+framework for practitioners, completing the answer to the fifth question.
+Section~\ref{sec:open_problems} converts the remaining gaps into a research
+agenda; Section~\ref{sec:broader_impact} treats dual-use risk, human
+oversight, resource access, and dataset governance; and
+Section~\ref{sec:conclusion} states what the review establishes and what
+would change it.
+
 
 \section{Survey Methodology}
 \label{sec:methodology}
@@ -388,14 +440,93 @@ selection, and evaluation of the literature.
 \subsection{Search Strategy}
 \label{sec:search_strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
-Describe:
-\begin{itemize}[leftmargin=*]
-    \item bibliographic databases and search engines;
-    \item keyword families and Boolean combinations;
-    \item backward and forward citation tracing;
-    \item manual searches from core papers, benchmarks, and relevant workshops;
-    \item deduplication and version control.
-\end{itemize}
+
+The search combined database querying, citation tracing and targeted manual
+retrieval. We state the procedure and its departures from established review
+guidance together, because the departures bound what the review is entitled to
+claim and are not separable from the method.
+
+\paragraph{Sources.}
+Searches reached arXiv and the open web. Semantic Scholar and Google Scholar
+were unreachable from our working environment throughout the review period, so
+neither their search interfaces nor their citation graphs were used. We hold no
+record of searches against subscription indexes --- Scopus, Web of Science,
+IEEE Xplore or the ACM Digital Library --- and the review should be read as not
+having used them. Guidance for \SLR{}s in software engineering recommends
+querying several independent indexes precisely so that recall does not depend on
+one provider's coverage~\citep{KitchenhamChartersETAL2007SLRGuidelines,PetersenETAL2008Mapping}.
+For this particular literature the cost of the departure is lower than it would
+be for most software engineering topics, because the corpus is overwhelmingly
+preprint-first: of the 152 papers we read in full, 93 are preprints or technical
+reports and many have no other published form
+(Section~\ref{sec:review_limitations}). It remains a real limitation, and its
+consequence is specific: we cannot place a bound on recall, and any estimate of
+how much relevant work the search missed would be a guess. We therefore report
+coverage as an audited quantity rather than asserting completeness, and
+Appendix~\ref{app:search_protocol} records an executable search that allows a
+reader to measure it independently.
+
+\paragraph{Keyword families.}
+Queries were built from three concept families. The first names the generative
+mechanism: \emph{diffusion}, \emph{discrete diffusion}, \emph{masked diffusion},
+\emph{absorbing state}, \emph{non-autoregressive}, \emph{iterative refinement}
+and \emph{denoising}. The second names the artifact and the task:
+\emph{code}, \emph{source code}, \emph{program}, \emph{program synthesis},
+\emph{code generation}, \emph{completion}, \emph{infilling} and \emph{repair}.
+The third supplies qualifiers used to widen or narrow a result set:
+\emph{language model}, \emph{benchmark}, \emph{evaluation} and specific model
+and benchmark names encountered during screening. The productive combination is
+a conjunction of the first two families; the third was applied when a
+conjunction returned either an unmanageable number of records or too few.
+Mechanism terms had to be enumerated rather than stemmed, because this
+literature has no settled name for its own object: \emph{discrete diffusion},
+\emph{masked diffusion}, \emph{absorbing-state diffusion} and
+\emph{any-order generation} are used for formulations that substantially
+overlap, and a query on any one of them alone misses a large part of the corpus.
+That terminological instability is itself a finding, and
+Section~\ref{sec:taxonomy} responds to it by fixing a vocabulary.
+
+\paragraph{Citation tracing.}
+Backward tracing was performed by reading the reference lists of papers
+classified as core and following items that the keyword searches had not
+returned. Forward tracing could not be automated, because the citation-graph
+services that support it were unavailable; it was done by hand, and only where a
+paper's successors were already known to us from other reading. Backward tracing
+is therefore reasonably thorough and forward tracing is not. The asymmetry
+biases the corpus towards work that is cited by papers we already held and
+against recent work that cites them, which matters in a literature where the
+median source is months old.
+
+\paragraph{Manual retrieval.}
+We additionally retrieved records from the project pages and repositories of
+core systems, from the repositories and leaderboards of the benchmarks used to
+evaluate them, and from the programmes of workshops on code generation and on
+diffusion language models. This route contributed model and benchmark releases
+that are not indexed as papers but that the survey depends on for primary
+technical detail.
+
+\paragraph{Deduplication and version control.}
+Multiple reports of the same work --- successive arXiv versions, a preprint and
+its later proceedings version, a technical report and its paper --- were
+consolidated into a single record. We extracted from the most complete technical
+version available and recorded publication status as a separate field rather
+than inferring it from the venue string, because in this corpus the two
+frequently disagree. Where a later version changed a reported number, the
+version we extracted from is the one named at the point of use.
+
+\paragraph{Yield.}
+The procedure produced 152 papers read in full: 80 returned by the keyword
+searches, 51 added from related work noted during screening, and 21 added by
+follow-up searches prompted by gaps that became visible during extraction. Just
+under half the corpus therefore arrived through routes that were driven by what
+we had already read rather than by a fixed query. We report the three routes
+separately rather than aggregating them, because a reader's confidence in
+coverage should rest on the 80, and the remaining 72 should be understood as
+snowballing. Screening counts at the title-and-abstract stage were not retained
+as the review proceeded, so we cannot report a records-screened figure or a
+\textsc{prisma} flow diagram with exclusion counts at each
+stage~\citep{PageETAL2021PRISMA}; Appendix~\ref{app:search_protocol} states
+exactly which stages are recoverable and which are not.
 
 \subsection{Inclusion and Exclusion Criteria}
 \label{sec:inclusion_exclusion}
@@ -471,24 +602,90 @@ during evidence extraction and considered in the evaluation sections.
 \subsection{Evidence Extraction and Verification}
 \assignment{Arushi Waddepalli}{Sadif Ahmed, Yi Wei, Daksh Kumar}
 
-To achieve consistency within the reviewed articles, we adopt a common data extraction schema, which conforms to established standards for systematic literature reviews and mapping in software engineering~\citep{KitchenhamChartersETAL2007SLRGuidelines,PetersenETAL2008Mapping,PageETAL2021PRISMA}. The schema comprises information organized in five different categories: model design, training configuration, evaluation, efficiency, and reproducibility. Model family, architecture, paradigm, and the corruption method utilized to obtain intermediate/masked/noised code representations, whenever applicable, are recorded for each article. We further record the generation order, distinguishing traditional left-to-right autoregressive generation from alternatives such as fill-in-the-middle~\citep{BavarianETAL2022FIM}, masked and iterative generation~\citep{GhazvininejadETAL2019MaskPredict,AustinETAL2021StructuredDiffusion}, and blockwise generation~\citep{ArriolaETAL2025BlockDiffusion}.
+Each included paper was extracted into a common schema, following established
+practice for systematic reviews and mapping studies in software
+engineering~\citep{KitchenhamChartersETAL2007SLRGuidelines,PetersenETAL2008Mapping,PageETAL2021PRISMA}.
+Coverage of the schema is not uniform across the corpus. The fields describing
+model design and evaluation were recorded for every included paper; the
+efficiency and disclosure fields were recorded in full only for the systems
+tabulated in Section~\ref{sec:evaluation}, because applying them demands a level
+of detail most papers do not supply. Appendix~\ref{app:extraction_schema} marks
+which fields were recorded for which part of the corpus.
+The schema has five groups of fields --- model design, training configuration,
+evaluation, efficiency and reproducibility --- and
+Appendix~\ref{app:extraction_schema} gives the full data dictionary with the
+permitted values and the recording rules for each field.
 
-Concerning the evaluation aspects, we extract the list of code generation tasks covered by each article, namely function-level synthesis, code completion and infilling, program repair, code translation and transformation, repository-level generation, and reasoning-intensive programming. Benchmark and evaluation metrics utilized in each article are also recorded. It should be noted that the comparison between different models is mostly possible in the case when they are evaluated under similar experimental conditions, whereas results obtained on various datasets, decoding budgets, or benchmark versions cannot be compared straightforwardly.
+Under model design we record the model family and architecture, the generative
+paradigm, and the corruption process used to construct intermediate states where
+one applies. Generation order is recorded as a field in its own right, since it
+is the axis on which the paradigms differ: strictly left-to-right decoding,
+\FIM{} infilling~\citep{BavarianETAL2022FIM}, masked or iterative
+generation~\citep{GhazvininejadETAL2019MaskPredict,AustinETAL2021StructuredDiffusion},
+and blockwise generation~\citep{ArriolaETAL2025BlockDiffusion} are distinguished
+rather than collapsed into a non-autoregressive category. Where generation is
+subject to an explicit constraint we record its kind: syntactic, type-based,
+compiler-checked, test-based or formal.
 
-As for the model development, reported training data sources, size, programming languages involved, and preprocessing procedures are recorded whenever available. In keeping with the general call to improve the documentation of datasets~\citep{GebruETAL2021Datasheets}, we differentiate the actual reported training data characteristics and their absence or ambiguity. Also, reported parameter count and other model sizes are collected. When the generation process involves an explicit constraint, the type of the constraint is noted (syntactic, type-, compiler-, test- or formal).
+Under training configuration we record the reported training data sources,
+corpus size, programming languages and preprocessing, together with parameter
+count and context length. Following the argument for explicit dataset
+documentation~\citep{GebruETAL2021Datasheets}, a reported characteristic and an
+unstated one are recorded distinctly; the schema does not permit a blank cell to
+stand for either.
 
-To verify each extracted entry, we refer to the original document and do not rely solely on its secondary descriptions or benchmark tables. Core papers are independently reviewed by another reviewer to check reported model details, benchmark mapping, reported metrics, efficiency configuration, released resources, contributions, and limitations of the paper. We also assign an evidence-confidence label to each extracted claim, treating evidence as stronger when the paper reports clear experimental settings, matched baselines, benchmark versions, released artifacts, and reproducible evaluation details, and weaker when these details are missing or ambiguous. Whenever important information like decoding configuration, hardware configuration, number of denoising iterations, and training data characteristics are omitted by the authors, we report the corresponding entry as unreported. If discrepancies between reviewers arise, the decision is made by referring back to the original document and favoring explicitly reported experimental details over inferences.
+Under evaluation we record the tasks a paper reports on --- function-level
+synthesis, completion and infilling, program repair, translation and
+transformation, repository-level generation, and reasoning-intensive programming
+--- along with the benchmarks, benchmark versions and metrics used, and the
+decoding budget under which each number was produced. Cross-paper comparison is
+only meaningful when the conditions behind two numbers coincide, so these
+conditions are extracted as data rather than noted in prose. They are what
+Section~\ref{sec:evaluation} uses to classify each reported comparison as
+\compDirect{}, \compPartial{} or \compNon{}.
+
+Extraction was verified against the primary document in every case. A value was
+taken from the paper's own text, tables or appendices, and never from another
+paper's description of it or from a benchmark leaderboard, because secondary
+restatements in this literature frequently drop the conditions that make a
+number interpretable. Where a paper's abstract and its results tables disagreed,
+the tables governed. Where a value appeared only in a figure, it was recorded as
+read from the figure and marked as such.
+
+Extraction was performed by a single reviewer per paper. This is a deliberate
+statement of fact rather than an omission: the review has no second independent
+coder, no duplicate extraction of a sampled subset, and therefore no
+inter-rater agreement statistic. Guidance for software engineering reviews treats
+independent duplicate extraction as the principal control against
+single-reviewer error~\citep{KitchenhamChartersETAL2007SLRGuidelines}, and we did
+not apply it. What we applied instead was verification against the primary
+source, as described above, which addresses transcription and attribution error
+but does not address systematic bias in how a single reviewer interprets an
+ambiguous report. Section~\ref{sec:review_limitations} states the consequences,
+and the extraction fields most exposed to interpretive judgement --- the
+comparability classification above all --- are the ones a reader should treat
+with the most caution. Appendix~\ref{app:claim_ledger} is provided so that the
+survey's substantive claims can be checked individually against their sources
+rather than taken on the review's authority.
+
+Every extracted claim carries an evidence-confidence label recording how
+completely the underlying result is reported: whether the paper states its
+experimental configuration, whether baselines are matched, whether benchmark
+versions are pinned, and whether artifacts are released. The label grades the
+reporting, not the research; a careful study that omits its decoding
+configuration receives a low label, and the label is not a quality judgement on
+the work. Appendix~\ref{app:claim_ledger} gives the criteria for each level and
+applies them to the claims the survey relies on. Where a paper omits information
+the schema requires --- decoding configuration, hardware, denoising iterations,
+training data characteristics --- the field is recorded as \unreported{} rather
+than left empty or inferred, so that absence of information is never silently
+converted into a value.
 
 \subsection{Limitations of the Review}
+\label{sec:review_limitations}
 \assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Muhammad Hassan}
-Discuss fast-moving preprint literature, incomplete reporting, proprietary systems, benchmark contamination, and inconsistent efficiency measurements.
 
 % --- 2.5 begin ---
-\todo{Revisit once Sections 2.1--2.4 are written. The search strategy, inclusion
-criteria and extraction schema fix which of these limitations apply and how they
-should be phrased. The counts below are stable and were measured over the
-literature we read in full.}
-
 The earlier subsections of Section~\ref{sec:methodology} state how papers were
 searched for, screened and extracted. This subsection reports what that procedure
 cost. We begin with our own procedure, because it is the part a reader
@@ -566,19 +763,124 @@ Section~\ref{sec:synthesis} can be read at all.
 \label{sec:background}
 
 \subsection{Autoregressive Code Generation}
+\label{subsec:ar-codegen}
 \assignment{Asif Zubayer Palak}{Sumaiya Sinha, Naman Jha, Derya Atasoy}
-Present the standard left-to-right factorization
+An \AR{} code model factorizes the probability of a token sequence
+$\vx=(x_1,\ldots,x_N)$ into per-position conditionals taken in a fixed
+left-to-right order,
 \begin{equation}
-    p_{\theta}(\vx) = \prod_{i=1}^{n} p_{\theta}(x_i \mid x_{<i}),
+    p_{\theta}(\vx) = \prod_{i=1}^{N} p_{\theta}(x_i \mid x_{<i}),
     \label{eq:ar}
 \end{equation}
-and summarize its strengths and limitations for code generation.
+where $x_{<i}$ denotes the prefix preceding position $i$. The factorization is
+an identity rather than an approximation: it introduces no independence
+assumption between positions, assigns every sequence a closed-form likelihood,
+and admits exact ancestral sampling. Every code model used as a baseline in
+this survey is of this form, from Codex
+\citep{ChenETAL2021Codex} to current open-weight families
+\citep{roziere2023codellama,li2023starcoder,guo2024deepseekcoder,%
+hui2024qwen25coder,QwenTeam2026Qwen3CoderNext}.
+
+What Equation~(\ref{eq:ar}) permits is conditioning on everything already
+produced; what it withholds is conditioning on anything not yet produced, and
+revision of anything already committed. Each conditional observes the realized
+prefix in full, so agreement with earlier code---a name bound earlier, a
+signature already emitted---is in principle available at arbitrary distance.
+Material to the right of position $i$ is not available at all, and the token
+sampled at position $i$ enters the conditioning context of every later
+position with no mechanism for correction.
+Section~\ref{sec:generation_order} treats the ordering policy implicit in this
+factorization as a design axis.
+
+Training maximises the log-likelihood of Equation~(\ref{eq:ar}) on reference
+sequences. Because each factor conditions only on observed tokens, all $N$
+conditionals of a sequence are evaluated in one forward pass under a causal
+attention mask and their per-position cross-entropies summed. This is teacher
+forcing, and it is why \AR{} pretraining parallelizes over sequence length
+while \AR{} decoding does not. Its cost is an asymmetry between the two
+regimes: in training, each conditional is evaluated at a prefix drawn from the
+data, whereas in generation it is evaluated at a prefix the model produced
+itself, so the conditioning distribution at inference is not the one the
+parameters were fitted under. A locally plausible but incorrect token is not
+penalized once sampled; it becomes context. This gap between the training and
+inference conditioning distributions is a property of the training procedure
+rather than of the architecture, and its magnitude for code generation is not
+quantified in the literature we reviewed.
+
+Generation cost follows from the same factorization. Sampling $\vx$ requires
+$N$ model evaluations that cannot be reordered or overlapped, because $x_i$ is
+an input to the computation that produces $x_{i+1}$. Decoding is therefore
+linear in output length in its sequential dimension, whatever hardware
+parallelism is available, and this is the quantity that parallel denoising is
+intended to reduce. It is also why the accounting convention of
+Section~\ref{sec:evaluation} is necessary: an \AR{} decoder performs exactly
+one forward pass per generated token, so a diffusion decoder's cost is
+comparable only when it is expressed as forward passes per generated sequence
+rather than as nominal denoising steps.
+
+The per-step constant, however, is small and heavily optimized, and diffusion
+throughput claims are measured against that baseline rather than a naive one.
+Key-value caching retains the keys and values computed for the
+prefix, so each additional token costs one pass over a single new position
+attending to a cached context instead of a recomputation over the whole
+sequence, which leaves \AR{} decoding bandwidth-bound rather than
+compute-bound at small batch sizes. Bidirectional diffusion does not inherit
+this property, since full-canvas attention at every step invalidates a static
+cache, and comparable behavior has had to be recovered either by approximate
+caching \citep{hu2025flashdlm} or by restricting attention to completed blocks
+\citep{arriola2025block}. Speculative decoding raises the number of tokens
+committed per sequential step by drafting a continuation and verifying it in a
+single pass, leaving the sampled distribution unchanged; part of the diffusion
+literature targets this position rather than replacing \AR{} decoding, using a
+diffusion model as the drafter inside an \AR{} verification loop
+\citep{li2025diffuspec,sun2026psd}. Efficiency studies that hold the serving
+stack fixed find that the optimized \AR{} baseline generally retains the
+throughput advantage \citep{howefficientdlms2025,kim2025performance};
+Section~\ref{sec:synthesis} develops this.
+
+Infilling is the one capability that Equation~(\ref{eq:ar}) appears to exclude
+and that \AR{} training nonetheless recovers. \FIMFirst{} training moves a
+middle span of a document after its suffix and marks the three regions with
+sentinels, so that a model trained on the reordered format learns
+$p_\theta(\text{middle}\mid\text{prefix},\text{suffix})$ while remaining
+left-to-right over the reordered sequence; applied to a fraction of the
+pretraining data it is reported not to degrade ordinary left-to-right
+generation \citep{BavarianETAL2022FIM}, and InCoder reaches the same capability
+through a causal-masking objective that relocates the span to the document's
+end \citep{fried2023incoder}. The cost is paid at training time and in
+expressiveness rather than in left-to-right quality: the hole patterns a model
+can serve are those its training transformation anticipated, the context must
+be rewritten into the sentinel format before decoding, the span is still
+generated monotonically and cannot be revised once emitted, and its length is
+settled by when the model emits the end-of-span sentinel rather than
+conditioned on as a known quantity. Whether diffusion's bidirectional
+conditioning yields an advantage over this baseline, rather than over an \AR{}
+model without it, is the comparison Section~\ref{sec:infilling} requires.
 
 \subsection{Discrete Diffusion over Token Sequences}
 \label{subsec:background-diffusion}
 \label{subsec:discrete-diffusion}
 \assignment{Shema Boris Benimana}{Rahul Bharti, Xiangyu Peng, Ahtashamul Haque}
-Introduce the forward corruption process $q(\vx_t\mid\vx_{t-1})$, the reverse process $p_{\theta}(\vx_{t-1}\mid\vx_t)$, and common training objectives. Explain absorbing-mask, replacement, and blockwise corruption.
+Discrete diffusion replaces the ordered product of Equation~(\ref{eq:ar}) with
+a learned reverse of a corruption process over complete sequence states. The
+state space is the set of length-$N$ sequences over the vocabulary extended by
+whatever corrupted symbols the forward process introduces, commonly a single
+mask state, and generation is a trajectory $\vx_T,\ldots,\vx_0$ through that
+space rather than a traversal of positions. Three consequences distinguish it
+from the \AR{} case. Every unresolved position is a prediction target at every
+step and conditions on resolved tokens on both sides of it, so neither
+bidirectional context nor in-place revision requires a separate training
+transformation. The number of sequential model evaluations is set by the step
+budget rather than by the output length, which is where parallel decoding could
+gain, although each step is a pass over the entire canvas rather than over one
+new position. And the canvas length $N$ is fixed before generation begins, so
+sequence length becomes a decoding parameter instead of a decision the model
+emits. What is given up is the exactness of Equation~(\ref{eq:ar}): the
+likelihood is trained through a bound, and positions committed in the same step
+are predicted from the same noisy state, so their joint dependence is
+approximated rather than represented \citep{austin2021structured}. The
+remainder of this subsection fixes the forward process, the corruption
+operators that instantiate it, and the reverse-process training objective.
 
 \paragraph{Forward corruption process.}
 Discrete diffusion defines generation by gradually corrupting a clean token sequence $x_0 = (x_1,\dots, x_N)$ and learning to reverse this process. Unlike continuous diffusion, which typically adds Gaussian noise, discrete diffusion operates directly over the vocabulary. A forward transition can be written as
@@ -702,6 +1004,18 @@ What is supported is that code generation is governed by constraints  syntactic,
 
 \subsection{Terminology and Notation}
 \assignment{Biruk Abza}{Shema Boris Benimana, Rahul Bharti}
+The two paradigms introduced above are described in the literature with
+overlapping vocabularies, and the overlaps are not harmless. ``Step'',
+``iteration'' and ``forward pass'' coincide for an \AR{} decoder and come apart
+for a diffusion decoder, where one nominal step may consume more or fewer
+network evaluations than one; ``non-autoregressive'', ``parallel'' and
+``any-order'' are used interchangeably for properties that are logically
+independent; and ``block'' names a corruption granularity, a generation
+factorization and a sampling restriction in different papers. The comparability
+criteria of Section~\ref{sec:fairness} and the trade-off analysis of
+Section~\ref{sec:synthesis} both depend on these distinctions holding, so we
+fix them here and use them consistently thereafter. Method-specific
+definitions are retained where a source's own usage is reported.
 
 \paragraph{Generation terminology.}
 An \emph{autoregressive generation} factorization conditions each prediction on variables earlier in its generation order; in the standard left-to-right case, token $x_i$ is conditioned on the prefix $x_{<i}$. \emph{Non-autoregressive generation} does not impose a sequential token-by-token factorization; it does not imply that generation occurs in one step, since a non-autoregressive method may iteratively refine a sequence. \emph{Parallel generation} updates multiple positions in one generation step, whereas \emph{confidence-based generation} uses model confidence to choose which positions to retain or refine \citep{GhazvininejadETAL2019MaskPredict}. \emph{Any-order generation}, also termed \emph{arbitrary-order generation} in the taxonomy, concerns the order in which positions are generated or refined when that order is not fixed left-to-right. It identifies a particular form of order flexibility and is more informative than the broad label non-autoregressive; order flexibility alone does not determine whether the underlying model is autoregressive or non-autoregressive \citep{hoogeboom2022ardm}. We use \emph{hybrid decoding} for procedures that combine autoregressive and non-autoregressive or diffusion mechanisms.
@@ -837,7 +1151,7 @@ search, illustrating that variable length does not imply arbitrary-order
 commitment \citep{cheng2026lrdllm}. Block Diffusion can continue with additional
 blocks, whereas Planned Diffusion fixes chunk lengths before its denoising stage
 \citep{arriola2025block,israel2026planneddiffusion}.
-Autoregressive InCoder and fill-in-the-middle (FIM) models also generate missing
+Autoregressive InCoder and \FIM{} models also generate missing
 spans without knowing their exact lengths in advance, using sentinel-based
 conditioning and stopping tokens \citep{fried2023incoder,BavarianETAL2022FIM}.
 Infilling is therefore a shared capability; the relevant comparison concerns
@@ -937,8 +1251,114 @@ Section~\ref{sec:evaluation} supplies the conditions needed to compare their
 accuracy and computational cost.
 
 \subsection{Historical Development}
+\label{subsec:historical}
 \assignment{Sumaiya Sinha}{Asif Zubayer Palak, Naman Jha, Shema Boris Benimana}
-Present a timeline from general discrete diffusion language models to code-specialized and verifier-guided systems.
+Diffusion reached text through a detour. The forward process that worked for
+images perturbs a continuous state with Gaussian noise, and the first language
+models built on it kept that continuous state and recovered tokens from it
+afterwards. SSD-LM diffused over a simplex and generated blocks left to right,
+recovering flexible output length and local bidirectional context
+\citep{HanETAL2022SSDLM}; self-conditioning, in which the denoiser is
+conditioned on its own previous prediction, was introduced for diffusion models
+generating discrete data through a continuous parameterization
+\citep{chen2023analogbits}; and CodeFusion
+carried the construction into program synthesis, pairing an encoder for the
+natural-language specification with a denoiser over a continuous program
+representation and a decoder to read tokens back out
+\citep{SinghETAL2023CodeFusion}. The transfer from continuous domains was only
+partial \citep{zheng2024reparameterizeddiscretediffusionmodel}, and that
+architecture indicates one cost: the diffused state is not itself a program, so
+a separate component is needed to recover tokens from it, which is machinery a
+discrete state space makes unnecessary \citep{SinghETAL2023CodeFusion}.
+
+Replacing the Gaussian kernel with a per-token transition matrix over the
+vocabulary was the first genuine conceptual advance. \citet{austin2021d3pm}
+made the corruption process a modelling decision rather than an inherited
+constant, and instantiated uniform, absorbing, nearest-neighbour and
+embedding-proximal variants in one framework. Two successors generalized the
+machinery without changing that commitment:
+\citet{CampbellETAL2022ContinuousTime} recast the forward and reverse processes
+as continuous-time Markov chains, removing the fixed step count, and
+\citet{lou2024sedd} learned the concrete score---ratios between neighbouring
+discrete states---under a score-entropy loss. Both are advances in formulation.
+Neither reopened the question of which corruption process a code model should
+use, and SEDD's own matched comparison places absorbing corruption ahead of
+uniform corruption at both of its scales (Table~\ref{tab:corruption}).
+
+What followed is better described as consolidation than discovery, and it is
+what made scale practical. The absorbing process survived partly because the
+objective it induces was already familiar: \citet{austin2021d3pm} motivate the
+absorbing matrix by BERT \citep{devlin2019bert} and show that the
+$x_0$-parameterized bound reduces to a reweighted generative masked-language
+objective, \citet{sahoo2024mdlm} and \citet{shi2024masked} derive its
+continuous-time form and establish it as a variational bound on the
+log-likelihood---under a substitution parameterization that forbids re-masking
+revealed tokens and reduces the bound to a weighted masked-language
+cross-entropy \citep{sahoo2024mdlm}---and
+\citet{ou2025radd} show it coincides with an any-order autoregressive objective
+in the limit of infinite final noise. \citet{zheng2024reparameterizeddiscretediffusionmodel}
+reduced training to ordinary cross-entropy through Bernoulli routing
+indicators. The net effect of this sequence of simplifications is that training
+a diffusion language model became a masked-language-modelling loop with a
+reweighting, which is a prerequisite for scaling it but not an insight about
+generation. The scaled systems arrived on that basis: LLaDA trained an 8B masked
+diffusion model from scratch \citep{nie2025llada}, DiffuLLaMA converted
+pretrained GPT-2 and Llama-2 checkpoints from 127M to 7B parameters with fewer
+than 200B additional tokens \citep{gong2025diffullama}, and Block Diffusion
+interpolated between the two families, with generation beyond the training
+context directly measured and cache reuse argued architecturally rather than
+measured \citep{arriola2025block}. The
+competitive claim that accompanied this stage should be read with the matched
+comparison in Section~\ref{sec:foundations}, where a 110M masked diffusion
+model bounds its LM1B perplexity at ${\le}\,23.00$ against $20.86$ for an
+equal-size autoregressive transformer \citep{sahoo2024mdlm}.
+
+A separate and partly earlier thread supplies the decoder these models use.
+Mask-predict decoding---predict every masked position in parallel, keep the most
+confident predictions, return the rest to the masked state, repeat---was
+introduced for conditional masked translation models
+\citep{GhazvininejadETAL2019MaskPredict}, and it is the procedure that
+present-day masked diffusion samplers run. The lineage is visible in the
+attributions: this survey's terminology follows
+\citet{GhazvininejadETAL2019MaskPredict} for confidence-based generation, and
+the remasking rule used by current diffusion samplers follows
+\citet{chang2022maskgit}. Our reading is that the connection is more often
+re-derived than cited. The clearest case is RDM, whose contribution is read in
+the language-modelling literature as a training simplification although its
+reported gains in sample quality and decoding flexibility were collected on
+WMT-style translation \citep{zheng2024reparameterizeddiscretediffusionmodel},
+in the setting that already had the decoder. The consequence is not only
+bibliographic. Iterative parallel refinement over a canvas whose length is
+fixed before decoding begins is a property of the decoder rather than of the
+diffusion objective, so the five competing length mechanisms catalogued in
+Section~\ref{sec:infilling} answer a question about the decoder rather than
+about the objective.
+
+The code-specific thread repeats the same shape at one remove. Early
+code-specific models treated programs largely as flat token sequences while
+incorporating programming-language structure and identifier-aware objectives
+\citep{Feng2020CodeBERT,Wang2021CodeT5}; the
+earliest code-specific diffusion system in this review's scope diffused in a
+continuous embedding space \citep{SinghETAL2023CodeFusion}; and
+\citet{KapurETAL2024SyntaxTreeDiffusion} placed the syntax tree itself in the
+diffused state, obtaining a grammar-valid state after every edit but only for
+four inverse-graphics domain-specific languages without variable binding, loops
+or strings. The systems that scaled abandoned both representations. Current
+code generation is masked diffusion over flat tokens, usually obtained by
+continual pretraining of a mature autoregressive code checkpoint
+\citep{gong2025diffucoder,xie2025dreamcoder,FanETAL2026StableDiffCoder}, with a
+hosted commercial system alongside it \citep{khanna2025mercury}. The structural
+ambition survives as supervision rather than as state: AnCoder derives anchoring
+weights from the abstract syntax tree and TreeDiff tiers mask weights by node
+type, but both diffuse tokens \citep{xue2026ancoder,zeng2025treediff}. The most
+recent layer is external: checkers coupled to the sampler
+\citep{MundlerETAL25CFGCD,ZhangETAL2026LAVE,ShaoETAL2026CDC} and learned or
+searched length edits \citep{wu2026dreamon,cheng2026lrdllm}. This history
+supports the conclusion Section~\ref{sec:code_models} reaches independently:
+the code-specific contributions lie in data, structural supervision and
+verification rather than in the diffusion process, which the code models adopt
+rather than test. No controlled comparison of corruption processes on a code
+benchmark was identified among the papers reviewed here.
 
 
 \subsection{Recommended Overview Figure}
@@ -952,9 +1372,305 @@ Figure~\ref{fig:taxonomy_overview} places the eight taxonomy axes listed above o
     \label{fig:taxonomy_overview}
 \end{figure}
 
-\subsection{Recommended Master Table}
+\subsection{Master Comparison of Code Diffusion Systems}
 \assignment{Daksh Kumar}{Yi Wei, Arushi Waddepalli, Sadif Ahmed}
-\todo{Create a table with one row per core model and columns for representation, corruption, initialization, generation order, length handling, structural guidance, verification, tasks, and released resources.}
+Table~\ref{tab:master_comparison} records the systems treated as core evidence
+in Section~\ref{sec:inclusion_exclusion} on the axes defined above, and roughly
+a third of its cells are \unreported{}. They are not distributed evenly:
+representation is stated for every row and the corruption process for
+all but two, whereas structural guidance is absent for fourteen of twenty rows
+and released resources for fourteen. The gradient runs along the taxonomy's own
+division: the axes describing the generative process are reported far more
+completely than the axes describing the information that guides it. The
+explanation is that an axis is reported when it is the paper's contribution.
+Length handling is stated for every system whose subject is length and for
+almost none of the others; structural guidance appears only in the rows whose
+mechanism it is. The table therefore reads as a map of what each paper set out
+to claim rather than of how each system is built, which is a constraint on
+synthesis: a reader cannot infer from it that Mercury Coder has no structural
+guidance, only that none is reported.
+
+Two axes are settled in practice. Representation has converged on flat token
+sequences, with the continuous embedding space of CodeFusion and the syntax-tree
+state of \citet{KapurETAL2024SyntaxTreeDiffusion} the only departures, and both
+are evaluated outside the benchmarks the rest of the table uses. Corruption has
+converged likewise: every discrete code row that states a forward process states
+an absorbing-state masking process. Three axes remain genuinely contested. Initialization splits between
+from-scratch training and conversion from an autoregressive checkpoint with no
+established ranking (Section~\ref{sec:foundations}); DiffuCoder is the one row
+whose sources disagree with each other, being described both as trained from
+scratch on 130B code tokens and as a diffusion adaptation of Qwen2.5-Coder, and
+the table records both. Length handling is contested in the stronger sense that
+five incompatible mechanisms coexist and are measured on different metrics
+(Section~\ref{sec:infilling}). Generation order is contested between claimed and
+realized behaviour rather than between designs: the rows report flexible order
+as a capability while the measurements report a left-to-right bias
+(Section~\ref{sec:planning}). Verification is best described as unsettled rather
+than contested: its six populated rows place a checker at four different
+stages---rewards on completed training rollouts, a learned surrogate during
+sampling, a grammar check during sampling, and an internal score that is never
+checked externally---so the column records placements rather than a comparison
+among them.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Core diffusion systems for code on six of the eight taxonomy axes of
+Section~\ref{sec:taxonomy_axes}, with initialization, reported tasks and
+released resources added. Each cell states what the cited sources report, as
+extracted for this survey; \unreported{} means the sources do not state the
+field, not that the system lacks the property, following the extraction rule of
+Section~\ref{sec:methodology}. ``None reported'' marks a stated absence. The
+denoising-target and conditioning axes are omitted here and treated in
+Sections~\ref{subsec:foundations-objectives} and~\ref{sec:taxonomy_axes}.
+Abbreviations: abs., absorbing-state masking; \AR{}, autoregressive; AST, abstract
+syntax tree; CFG, context-free grammar; DSL, domain-specific language; SFT,
+supervised fine-tuning. Rows are grouped, not ranked, and are not mutually
+comparable as results: scales, training data, benchmarks and decoding budgets
+differ, as Sections~\ref{sec:evaluation} and~\ref{sec:synthesis} set out.}
+\label{tab:master_comparison}
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}
+                >{\raggedright\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{1.7cm}
+                >{\raggedright\arraybackslash}p{2.1cm}
+                >{\raggedright\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{1.9cm}
+                >{\raggedright\arraybackslash}p{2.1cm}
+                >{\raggedright\arraybackslash}p{1.8cm}
+                >{\raggedright\arraybackslash}p{2.1cm}
+                >{\raggedright\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{1.8cm}@{}}
+\toprule
+System & Represen\-tation & Corruption & Initialization & Generation order & Length handling & Structural guidance & Verification & Reported tasks & Released resources \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{General discrete diffusion language models}} \\
+D3PM \citep{austin2021d3pm} &
+Tokens &
+Transition matrix: uniform, abs., nearest-neighbour, embedding-proximal &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+text8, LM1B, CIFAR-10 density modelling &
+\unreported{} \\
+\addlinespace
+SEDD \citep{lou2024sedd} &
+Tokens &
+abs.\ and uniform variants under score entropy &
+\unreported{} &
+\unreported{} &
+Fixed; capped at the training context (maximum $1024$ sampled tokens) &
+\unreported{} &
+\unreported{} &
+Perplexity on five corpora at two GPT-2 scales &
+\unreported{} \\
+\addlinespace
+MDLM \citep{sahoo2024mdlm,shi2024masked} &
+Tokens &
+abs.; SUBS parameterization forbids re-masking revealed tokens &
+\unreported{} &
+Full-sequence parallel denoising with carry-over unmasking &
+Fixed canvas at the trained output length &
+\unreported{} &
+\unreported{} &
+LM1B and OpenWebText perplexity &
+\unreported{} \\
+\addlinespace
+LLaDA \citep{nie2025llada} &
+Tokens &
+abs.; SFT masks the response region only &
+From scratch, 8B &
+Full-sequence sampling best overall; blockwise sampling available without retraining &
+Fixed canvas; padded end-of-sequence tokens maskable and trimmed; scores stable at $256$, $512$, $1024$ &
+\unreported{} &
+None reported in the original report &
+General suites; \HumanEval{} in its own sampling ablations &
+Open weights \\
+\addlinespace
+BD3-LM \citep{arriola2025block} &
+Tokens in contiguous blocks &
+abs.\ within a block; SUBS clean-token predictor &
+Fine-tuned per block size from a full-sequence base &
+\AR{} across blocks, diffusion within a block &
+Block continuation past the training context (maximum $9982$ tokens, median $798$) &
+\unreported{} &
+\unreported{} &
+LM1B and OpenWebText perplexity; document-length sampling &
+\unreported{} \\
+\addlinespace
+DiffuLLaMA \citep{gong2025diffullama} &
+Tokens &
+\unreported{} &
+Converted from GPT-2 and Llama-2, 127M--7B, ${<}200$B added tokens &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+Open weights; steps and stopping rule stated, schedule not \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Code-specialized diffusion models}} \\
+CodeFusion \citep{SinghETAL2023CodeFusion} &
+Continuous embedding &
+Continuous; targeted corruption of identifier and keyword tokens &
+Diffusion pretraining on unlabelled code, then paired natural-language--code fine-tuning &
+Full self-attention over the program, cross-attention to the specification &
+\unreported{} &
+\unreported{} &
+None reported &
+Natural-language-to-code: Python, Bash, Excel conditional formatting &
+\unreported{} \\
+\addlinespace
+DiffuCoder \citep{gong2025diffucoder} &
+Tokens, decoder-only &
+abs.\ transition matrix; cross-entropy on masked positions &
+\AR{}-converted from Qwen2.5-Coder; elsewhere described as from scratch on 130B code tokens &
+Measured left-to-right bias with departures; order shifts with temperature and post-training &
+Fixed canvas; mask length set before generation &
+\unreported{} &
+Post-rollout test rewards (coupled-GRPO, 21K verifiable tasks); static Pylint reward studied separately &
+\EvalPlus, \BigCodeBench, \HumanEval, LiveCodeBench &
+Open weights; proprietary 130B-token data pipeline \\
+\addlinespace
+Dream-Coder 7B \citep{xie2025dreamcoder} &
+Tokens, decoder-only &
+abs.; weighted masking and context-adaptive noise rescheduling &
+Qwen2.5-Coder-7B with shift operations, then continual training &
+Sketch-first, sequential and interleaved trajectories, reported qualitatively &
+Fixed canvas; random truncation in SFT and an inference padding-logit penalty; sensitive to initial mask length &
+\unreported{} &
+GRPO-style RL on 17K prompts with at least five unit tests, in sandboxes &
+\HumanEval, \MBPP, \HumanEvalInfill, LiveCodeBench, \HumanEvalX{} C++, CWEval &
+Checkpoints, data-synthesis pipeline and training recipe \\
+\addlinespace
+Mercury Coder \citep{khanna2025mercury} &
+Tokens, decoder-only &
+\unreported{} &
+From initialization, predicting multiple tokens in parallel &
+Parallel non-causal updates across the canvas &
+\unreported{} &
+\unreported{} &
+\unreported{} &
+\HumanEval{} \passk{1}; throughput on H100 GPUs &
+Hosted interface only; no weights or training data \\
+\addlinespace
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} &
+Tokens in blocks of $4$ &
+Selected block with clipped masking probability and a forced-mask fallback; block-wise clipped schedule with warmup &
+Pre-annealing \AR{} Seed-Coder checkpoint, block-diffusion continual pretraining &
+\AR{} across blocks, any-order within a block &
+\unreported{} &
+\unreported{} &
+None reported; RL omitted &
+CanItEdit; structured generation, editing and reasoning &
+\unreported{} \\
+\addlinespace
+AnCoder \citep{xue2026ancoder} &
+Tokens; AST as supervision, not as state &
+AST-weighted anchoring: salient tokens masked later and revealed earlier &
+From a 494M \AR{} model; best configuration 809M &
+Keywords, identifiers and declarations resolved early &
+\unreported{} &
+AST prior only; no syntactic guarantee &
+None reported &
+\HumanEval{} \passk{1}; syntactic validity &
+\unreported{} \\
+\addlinespace
+TreeDiff \citep{zeng2025treediff} &
+Masked tokens; AST-guided, not diffusion over trees &
+Tiered mask weights from aligned AST node types under a fixed per-step budget; span variant corrupts whole subtrees &
+\unreported{} &
+Same-canvas natural-language reasoning region, never ablated &
+\unreported{} &
+AST-weighted corruption; no syntax enforcement &
+\unreported{} &
+HumanEval+ and \MBPP{} \passk{1} at 512 steps &
+\unreported{} \\
+\addlinespace
+Syntax-tree diffusion \citep{KapurETAL2024SyntaxTreeDiffusion} &
+Program syntax tree &
+A node is replaced by a subtree matching its grammar rule &
+\unreported{} &
+Iterative tree edits; each replacement emitted autoregressively &
+\unreported{} &
+Grammar-valid program after every supported edit &
+\unreported{} &
+Four inverse-graphics DSLs without binding, loops or strings &
+\unreported{} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Length, hybrid and decode-time extensions on code backbones}} \\
+DreamOn \citep{wu2026dreamon} &
+Tokens plus \texttt{[expand]} and \texttt{[delete]} states &
+Training sequences augmented with both states, each mapped to masks &
+Additional infilling training on Dream-Coder-7B &
+\unreported{} &
+Learned expansion and deletion; ends when masks resolve; ablation needs both &
+\unreported{} &
+\unreported{} &
+\HumanEvalInfill{} single- and multi-line \passk{1} &
+\unreported{} \\
+\addlinespace
+LR-DLLM \citep{cheng2026lrdllm} &
+Tokens &
+None added; training-free &
+Applied to Dream-Coder-7B without retraining &
+Commits at the left boundary after a local length search &
+Probes larger and smaller candidate canvases with a length-regularized confidence signal, at extra forward evaluations &
+\unreported{} &
+\unreported{} &
+\HumanEvalInfill, mean of single- and multi-line &
+\unreported{} \\
+\addlinespace
+ReFusion \citep{LiETAL2026ReFusion} &
+Token slots &
+Token reconstruction combined with \AR{} training under slot-based scheduling &
+120K-example controlled retraining from Qwen3-8B &
+Diffusion-ordered slot selection, \AR{} decoding within a slot &
+\unreported{} &
+\unreported{} &
+Per-slot certainty score and a one-pass draft; not externally checked &
+\HumanEval{} and \MBPP{} \passk{1} &
+\unreported{} \\
+\addlinespace
+CDC \citep{ShaoETAL2026CDC} &
+Masked canvas plus a partial code property graph &
+Remasking of implicated positions during sampling &
+Training-free for the backbone (Dream-Coder 7B); 1.5B surrogate trained separately &
+\unreported{} &
+$512$-token limit in its reported setting &
+Static-analysis steering; analyzer reports at selected checkpoints &
+GradGuide learned execution surrogate during sampling; MDFI analyzer feedback &
+\HumanEvalX{} C++, MBPP-C++, CWEval &
+\unreported{} \\
+\addlinespace
+LAVE \citep{ZhangETAL2026LAVE} &
+Tokens with internal masked positions &
+None added; decode-time &
+Decode-time, applied to 7B and 8B checkpoints &
+Operates on the incomplete prefix; a forced sequential order can reduce success &
+Length $256$ in its reported setting; extendability excludes the maximum-generation-length limit &
+CFG membership by lookahead then parser verification; finite lookahead can reject valid states &
+Parser check on sampled complete prefixes &
+\HumanEvalX{} C++ functional@1, also Java and Go &
+\unreported{} \\
+\addlinespace
+CFG-CD \citep{MundlerETAL25CFGCD} &
+Tokens as fixed snippets separated by holes &
+None added; decode-time &
+Decode-time, applied to four diffusion checkpoints &
+\unreported{} &
+Completion language over-approximates: it ignores the number of remaining masks &
+CFG membership by emptiness of a language intersection &
+Grammar acceptance only; no compilation check &
+\HumanEvalX{} C++ grammar acceptance and \passk{1} &
+HumanEval-X C++ generations, 47 configurations \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
 
 \section{Foundational Discrete Diffusion Language Models}
 \label{sec:foundations}
@@ -1441,10 +2157,46 @@ The lack of a mechanism for dynamic length prediction led to sequences that were
 
 
 \subsection{Modern Code-Specialized Models}
+\label{subsec:modern-code-models}
 \assignment{Shema Boris Benimana}{Ahtashamul Haque, Xiangyu Peng, Rahul Bharti}
-Organize major systems by model family rather than presenting isolated paper summaries.
 
-Current code-specialized diffusion models can be broadly grouped by how diffusion training is introduced: from-scratch models, which learn under a diffusion objective from initialization, and AR-converted models, which adapt a pretrained autoregressive checkpoint through continual pretraining.
+Code-specialized diffusion models divide most naturally by where the diffusion
+objective is first applied: a model is either trained under
+$\mathcal{L}_{\mathrm{diff}}$ from initialization, or obtained by continuing a
+pretrained \AR{} code checkpoint under that objective.
+Section~\ref{sec:foundations} treats these as initialization strategies; here
+they organize the systems themselves, because the choice fixes three things
+that later training stages can only partly undo.
+
+The first is the data budget. From-scratch training must acquire general
+language and programming knowledge together, in a regime argued to be more
+data-hungry for code than for natural language \citep{scalinglawscode2024};
+DiffuCoder's 130B code tokens and DiffuLLaMA's report of conversion within
+fewer than 200B additional tokens bracket the two budgets
+\citep{GongETAL2025DiffuCoder,GongETAL2025DiffuLLaMA}. The second is what the
+initialization fixes. Setting
+$\theta_{\mathrm{diff}}^{(0)}=\theta_{\mathrm{AR}}$ reuses the embedding and
+output matrices, and therefore the base model's vocabulary, and starts from
+parameters trained under a causal attention mask, so bidirectional
+conditioning must be learned on representations shaped by left-to-right
+prediction. The third is what the conversion literature reports it does not
+recover: parameter reuse alone does not yield an effective denoiser.
+Stable-DiffCoder requires a warmup that gradually increases mask-pattern
+difficulty together with a block-wise clipped noise schedule to stabilize the
+transition \citep{FanETAL2026StableDiffCoder}, and DiffuCoder's
+autoregressiveness measurements find a residual left-to-right bias in observed
+decoding trajectories, which that analysis attributes to the statistical
+structure of code and text rather than to initialization
+\citep{GongETAL2025DiffuCoder}.
+
+The labels are also applied inconsistently across reports. DiffuCoder is
+described below as trained from scratch, whereas Section~\ref{sec:evaluation}
+counts it among the systems adapted from Qwen2.5-Coder, and the two readings
+are not reconciled in the sources. No reviewed study compares a converted
+model against a matched from-scratch control at equal scale, data, and
+additional token budget, so the grouping that follows records provenance
+rather than a measured ranking.
+
 
 \paragraph{From-scratch models.}
 These models are trained directly with a diffusion objective rather than starting from an autoregressive model. DiffuCoder, for example, is trained from scratch on 130B code tokens using masked denoising diffusion. Mercury follows the same general approach, training a standard Transformer from initialization to predict multiple tokens in parallel, with Mercury Coder providing a code-focused version. In this setting, the model does not need to adapt representations that were originally learned for left-to-right generation.
@@ -1455,8 +2207,223 @@ A second line of work starts from a pretrained autoregressive code model and ada
 The distinction between the two approaches is ultimately a trade-off between diffusion-native learning and pretrained initialization. From-scratch models have greater freedom to learn representations and training dynamics suited to diffusion, but must acquire these capabilities without an existing pretrained checkpoint. AR conversion provides strong initialization and can retain knowledge acquired during autoregressive pretraining, but requires additional adaptation to a different generation and training paradigm. The choice of initialization therefore affects not only how training begins, but also how much of the transitionfrom autoregressive to diffusion generation must be learned during continual pretraining.
 
 \subsection{Code Data and Tokenization}
+\label{subsec:data-tokenization}
 \assignment{Asif Zubayer Palak}{Sumaiya Sinha, Derya Atasoy, Naman Jha}
-Compare pretraining corpora, language coverage, deduplication, tokenizer design, whitespace handling, and repository context.
+
+What a code diffusion model is trained on, and what counts as one position on
+its canvas, are documented far less completely than its architecture or its
+decoding rule. Table~\ref{tab:data_tokenization} records both and largely
+exhausts the record: corpora are described by size when they are described at
+all, and no reviewed report states its tokenizer, its vocabulary, or the unit
+its forward process masks, both counts over our extraction.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Reported training data and tokenization for the code diffusion systems
+reviewed in this section, with two general-domain systems included as evidence
+boundaries. \unreported{} means the cited report does not state the item; it
+does not mean the step was omitted. Rows are not performance comparisons. The
+last column records whether any autoregressive system the report compares
+against is trained on the same corpus.}
+\label{tab:data_tokenization}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}
+                    >{\raggedright\arraybackslash}p{0.27\linewidth}
+                    >{\raggedright\arraybackslash}p{0.21\linewidth}
+                    >{\raggedright\arraybackslash}p{0.13\linewidth}
+                    >{\raggedright\arraybackslash}p{0.12\linewidth}@{}}
+\toprule
+System & Reported data for the diffusion stage & Deduplication, license
+filtering, decontamination & Tokenizer, vocabulary, mask unit & Matched
+comparator \\
+\midrule
+DiffuCoder \citep{GongETAL2025DiffuCoder} &
+Approximately 130B code tokens; curation pipeline proprietary &
+\unreported{} &
+\unreported{} &
+No \\
+Dream-Coder 7B \citep{XieETAL2025DreamCoder} &
+From Qwen2.5-Coder-7B; checkpoints, data synthesis pipeline and recipes
+released; 5M instruction examples &
+Near-duplicate removal within the 17K RL prompt set only; pretraining stage
+\unreported{} &
+Inherited from the base checkpoint; not stated &
+No \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} &
+Pre-annealing \AR{} Seed-Coder checkpoint; Seed-Coder data pipeline retained &
+Argues a time-sliced benchmark mitigates contamination; no overlap measurement &
+Inherited from Seed-Coder; not stated &
+Yes \\
+Mercury Coder \citep{KhannaETAL2025Mercury} &
+\unreported{}; hosted service without open weights or verifiable training data &
+\unreported{} &
+\unreported{} &
+No \\
+CodeFusion \citep{SinghETAL2023CodeFusion} &
+Unlabeled code pretraining, then paired natural-language and program examples;
+Python, Bash, Excel &
+\unreported{} &
+Corruption restricted to identifier and keyword tokens; vocabulary
+\unreported{} &
+No \\
+AnCoder \citep{xue2026ancoder} &
+3.35M Python examples, approximately 1.1B tokens &
+\unreported{} &
+Auxiliary supervision prioritizes keywords and identifiers; vocabulary
+\unreported{} &
+No \\
+\midrule
+\multicolumn{5}{@{}l}{Evidence boundaries: not code-specialized} \\
+DiffuLLaMA \citep{GongETAL2025DiffuLLaMA} &
+GPT-2 and Llama-2 checkpoints; fewer than 200B additional tokens &
+\unreported{} &
+Inherited from the base checkpoint; not stated &
+-- \\
+LLaDA \citep{NieETAL2025LLaDA} &
+General-domain; 4.5M supervised prompt-response pairs &
+\unreported{} &
+\unreported{} &
+-- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Corpora and their autoregressive comparators.}
+No system states corpus composition by language, by license, or by repository,
+so language coverage has to be inferred from the benchmarks each system
+chooses. Those are predominantly Python, with C++ entering mainly through the
+\HumanEvalX{} evaluations of Section~\ref{sec:verification}, and
+repository-scale corpora remain an open problem
+(Section~\ref{sec:open_problems}). Training data is one of the axes on which
+Section~\ref{sec:fairness} conditions a diffusion--autoregressive comparison,
+and against this survey's autoregressive comparators
+\citep{li2023starcoder,roziere2023codellama,guo2024deepseekcoder,hui2024qwen25coder}
+exactly one reviewed pairing matches it: Stable-DiffCoder retains the
+Seed-Coder architecture and data pipeline, so its comparison with the
+Seed-Coder instruction model holds the corpus fixed and varies the training
+objective \citep{FanETAL2026StableDiffCoder}. Elsewhere the corpora differ, or
+one side is undisclosed, as for Mercury Coder and DiffuCoder's proprietary
+pipeline \citep{KhannaETAL2025Mercury,GongETAL2025DiffuCoder}. Curation alone,
+without additional scale, can move code benchmark scores substantially
+\citep{gunasekar2023textbooks}. A gap measured across unmatched corpora
+therefore carries a data component that cannot be bounded from the reports,
+and Sections~\ref{sec:evaluation} and~\ref{sec:synthesis} accordingly read
+such gaps as bounded by disclosure rather than measured.
+
+\paragraph{Deduplication, licensing, and decontamination.}
+One code-specific deduplication step appears in the reviewed reports, and it
+is not at the pretraining stage: Dream-Coder removes near-duplicates within
+its 17K reinforcement-learning prompt set \citep{XieETAL2025DreamCoder}. On
+the autoregressive side, training-time n-gram filtering against named
+benchmarks is at least reported \citep{hui2024qwen25coder,wei2024magicoder}.
+Pretraining deduplication and license filtering are \unreported{} for every
+diffusion system here; decontamination is weaker still:
+Section~\ref{sec:evaluation} establishes that no code diffusion model reviewed
+here measures overlap between a benchmark it reports and either its own corpus
+or that of the checkpoint it was initialized from. Overlap is a property of a
+corpus, not of a decoder, so this is a data-reporting gap before it is an
+evaluation one; removing matched items also costs model families different
+amounts \citep{riddell2024quantifying}. Licensing is asymmetric in the same
+way: exposure transfers from corpus to model unchanged
+\citep{XuETAL2024LiCoEval}, while its measurement does not, since
+prefix-conditioned extraction assumes left-to-right order
+(Section~\ref{sec:broader_impact}) \citep{LuoETAL2026Memorization}. Corpus
+documentation of the kind recommended for research datasets
+\citep{GebruETAL2021Datasheets} would close most of this at the reporting
+level.
+
+\paragraph{Tokenization and the mask unit.}
+Here the gap is not only one of reporting. A subword vocabulary is fitted so
+that frequent character sequences become single units, under a next-token
+likelihood criterion defined by a left-to-right factorization. A masked
+diffusion model inherits such a vocabulary but uses it differently: absorbing
+corruption replaces whole subword units with the mask symbol, and the denoiser
+predicts whole subword units back. The unit of corruption, of parallel
+commitment, and of canvas accounting is therefore whatever the vocabulary
+happened to make a unit. For code this matters in a way it does not for prose,
+because a merge chosen on frequency can span a boundary the language treats as
+significant: part of an identifier, an identifier together with the delimiter
+following it, or a keyword together with its leading indentation. Masking such
+a unit withholds more or less than one lexical item, and committing it commits
+more than one syntactic decision.
+
+The candidate alternatives are a lexical token, a line, and an AST node, and
+no surveyed system adopts any; for converted models the inheritance is
+structural, since reusing $\theta_{\mathrm{AR}}$ reuses the embedding and
+output matrices. What the literature varies is which units are corrupted, not
+what a unit is. CodeFusion restricts corruption to identifier and keyword
+tokens \citep{SinghETAL2023CodeFusion}; AnCoder supervises an auxiliary
+prediction that prioritizes keywords and identifiers by syntactic hierarchy
+\citep{xue2026ancoder}; TreeDiff is reported to condition its noise schedule
+on AST depth \citep{zeng2025treediff}. The one result that changes the unit
+itself comes from outside diffusion: AST-T5 aligns span corruption with AST
+subtrees rather than arbitrary spans and, holding architecture, data, and
+compute fixed, raises \HumanEval{} \passk{1} from $5.2$ to $9.6$, though in
+that ablation a higher mask rate contributes more than subtree corruption
+alone \citep{gong2024astt5}. Whether a code-fitted or structure-aligned
+vocabulary would help a diffusion denoiser is untested
+(Section~\ref{sec:open_problems}).
+
+Whitespace is the sharpest case and the least documented: no reviewed report
+states how leading whitespace is segmented. For an indentation-sensitive
+language, block structure is carried by exactly the characters a
+frequency-fitted vocabulary tends to absorb into multi-character units, so one
+mask position can own both a line's indentation and the first token of its
+statement, and the mask count of a program need not track its lines or its
+statements. That parallel commitment fails at this granularity is measurable:
+CoDiLa models the joint distribution within a small block rather than
+per-position marginals, raising \passk{1} over Dream-Coder from $24.4$ to
+$51.8$ on \HumanEval{} at four tokens per step and cutting code-extraction
+failures from $70\%$ to $16\%$ at eight \citep{HerscheETAL2026CoDiLa}. Those
+units are subword tokens, so the result bounds how far independent per-unit
+prediction can be trusted at that granularity, without identifying it as the
+cause.
+
+Vocabulary design also sets the exchange rate of the fixed canvas of
+Section~\ref{subsec:fixed-canvas}: $L$ counts mask positions, each admitting
+one subword unit, so how much program fits a canvas is a property of the
+vocabulary, not of the language. A reported canvas optimum is therefore
+tokenizer-relative: DreamOn's single-line infilling peak at $L=16$
+\citep{WuETAL2026DreamOn} does not transfer to a different vocabulary.
+One-unit-per-mask accounting is also what makes the grammar test used in
+constrained infilling an over-approximation, since the completion language
+admits arbitrarily many tokens per hole while the canvas admits one per
+remaining mask \citep{MundlerETAL2025CFGDiffusion}.
+
+\paragraph{The mask symbol and other special tokens.}
+Absorbing corruption requires a dedicated \texttt{[MASK]} symbol as its
+absorbing state \citep{AustinETAL2021D3PM,GongETAL2025DiffuCoder}, which for a
+converted model means an entry added to a vocabulary fitted without it.
+Whether its surface form can also be produced from ordinary source text, as a
+bracketed literal in a string or a subscript expression, is not discussed in
+any report reviewed here, nor is whether it is held outside the data
+vocabulary. A collision would make a committed token indistinguishable from an
+unresolved position in exactly the partially masked states the constrained
+decoders of Section~\ref{sec:verification} must parse. Under the SUBS
+parameterization the clean-token predictor assigns zero probability to the
+mask symbol, removing the risk on the output side
+\citep{ArriolaETAL2025BlockDiffusion}; whether each code system adopts it is
+\unreported{}. The special-token inventory also grows with the length
+mechanism, through \texttt{[expand]} and \texttt{[delete]} targets mapped to
+masks in the forward process \citep{WuETAL2026DreamOn}, padding slots, and
+end-of-sequence handling whose cost is measurable
+\citep{NieETAL2025LLaDA,ZhuETAL2026LLaDA15}, so the vocabulary belongs to the
+length design of Section~\ref{sec:infilling}.
+
+\paragraph{What is not known.}
+For every code-specialized diffusion system reviewed here, the tokenizer,
+vocabulary size, whitespace treatment, and absorbing-state encoding are
+\unreported{}, and only Stable-DiffCoder's corpus is identified precisely
+enough to be matched against an autoregressive comparator. No claim here can
+attribute any part of a reported diffusion--autoregressive difference to
+tokenization, and none can exclude it. Three disclosures would change that at
+little cost: the tokenizer identifier and vocabulary size; the surface form
+and vocabulary status of the absorbing symbol; and the corpus of the
+initializing checkpoint alongside the code tokens used for adaptation. Until
+then, the tokenization row of a comparability assessment should read
+\unreported{} rather than matched, and the comparisons resting on it treated
+as \compPartial{} at best.
+
 
 \subsection{Architectural Choices}
 \assignment{Anika Islam}{Shema Boris Benimana, Jisan Ahmed, Rahul Bharti}
@@ -2157,6 +3124,22 @@ Diffusion relaxes this fixed ordering and permits multiple generation trajectori
 \subsubsection{Flexible Token-Level Ordering}
 \label{sec:flexible_order}
 
+Removing the left-to-right constraint does not supply a replacement for it.
+Once every masked position is a candidate at every denoising step, some rule
+must rank them, and the two lines of work below differ in where that rule
+lives rather than in what they permit. Confidence-based ordering leaves it at
+inference time: the trained model is queried for a per-position score and the
+ranking is read off that score, so order is a decoding heuristic layered on a
+fixed training objective. Arbitrary-order work asks instead what the training
+objective itself sanctions, treating permutation-agnostic training as the
+license for any order and leaving the selection of a particular order to be
+made separately. Read together they pose one design question in two halves:
+which criterion should rank positions, and does training over all orders
+equally supply that criterion? Neither half answers the other, and for code
+the answer turns on whether the criterion tracks what the model finds easy to
+predict or what the program needs resolved first.
+
+
 \paragraph{Confidence-based ordering.}
 The dominant practical mechanism for choosing the next position is confidence-based unmasking: at each denoising step, the model predicts tokens for all currently masked positions, estimates a confidence score for each prediction, commits tokens at the highest-confidence positions, and repeats until the sequence is fully resolved. \citet{chang2022maskgit}'s decoding rule for MaskGIT --- select the top-$K$ positions by maximum softmax probability at each step --- is the ancestor of most confidence-based schedules used in current diffusion language models. Modern large-scale diffusion LMs diverge in which confidence statistic they use: LLaDA performs best when unmasking by highest predicted probability \citep{nie2025llada}, whereas Dream instead unmasks according to lowest predictive entropy at each step \citep{ye2025dream}; both are instances of the same general confidence-based family despite selecting different statistics, and the two are not evaluated within a shared framework that isolates the heuristic from the underlying base model.
 
@@ -2168,7 +3151,26 @@ A separate line of work asks what happens if a model is trained to tolerate, rat
 \subsubsection{Structured Generation Ordering}
 \label{sec:structured_order}
 
-Beyond token-level flexibility, several strategies impose order at the level of regions or stages rather than individual positions.
+Beyond token-level flexibility, several strategies impose order at the level
+of regions or stages rather than individual positions. The difference from
+Section~\ref{sec:flexible_order} is not one of degree. A token-level rule
+ranks positions by a statistic computed during decoding, so the realized
+order is whatever that statistic yields on a given input and is not knowable
+in advance. A structured rule fixes a partition of the output and an order
+over its parts before decoding begins, and applies token-level flexibility
+only inside a part. Order therefore becomes a two-level object: a schedule
+over regions, to which the method commits, and a within-region policy
+inherited from the mechanisms above.
+
+The three variants below differ in what defines a region and how firmly the
+schedule binds. Blocks are defined positionally and traversed once; sketches
+are defined by program structure and traversed coarse to fine; interleaving
+admits return visits to a region already resolved. What they share is a
+commitment unit coarser than a token, and with it a common difficulty for
+evidence: the schedule arrives together with the machinery that produces the
+regions, so a reported gain is attributable to the two jointly unless an
+ablation separates them.
+
 
 \paragraph{Block/semi-autoregressive ordering.}
 Block-semi-autoregressive order constrains generation to be autoregressive \emph{between} fixed blocks --- block 1, then block 2, then block 3 --- while remaining confidence-based or arbitrary \emph{within} each block. The relevant question for this subsection is how much order flexibility is retained under this constraint: block size becomes a tunable interpolation parameter between pure AR generation (block size one) and pure full-sequence diffusion (block size equal to the sequence length), trading some order flexibility for stronger causal structure and KV-cache compatibility \citep{arriola2025bd3lm}. We do not develop the architectural combination of AR and diffusion decoding that underlies this strategy here; that treatment, and its empirical evaluation, belongs to Section~\ref{sec:planning}.
@@ -3757,17 +4759,110 @@ next section takes up directly.
 \label{sec:evaluation}
 
 \subsection{Evaluation Tasks}
+\label{subsec:eval-tasks}
 \assignment{Yi Wei}{Anika Islam, Naol Taye Dibaba, Daksh Kumar}
-Organize benchmarks by:
-\begin{itemize}[leftmargin=*]
-    \item function-level synthesis;
-    \item code completion and infilling;
-    \item program repair;
-    \item translation and transformation;
-    \item repository-level generation;
-    \item reasoning-intensive and competitive programming;
-    \item reliability and security.
-\end{itemize}
+Code-generation benchmarks differ along four properties that bear on a
+diffusion--\AR{} comparison more than the benchmark's name does: which context
+the model may condition on, whether the target span's extent is known before
+generation begins, which oracle decides correctness, and how large the generated
+unit is. Two of them decide the paradigm question: whether context is supplied on
+both sides of the target, and whether the task rewards revising a complete
+candidate or penalises revision because most of the artefact must stay unchanged.
+
+Function-level synthesis gives a specification with a signature and asks for one
+complete function, graded by execution against held-out tests, as in
+\HumanEval{}, \MBPP{}, \EvalPlus{}, \BigCodeBench{} and, with longer statements,
+APPS
+\citep{ChenETAL2021Codex,austin2021program,LiuETAL2023EvalPlus,ZhuoETAL2025BigCodeBench,HendrycksETAL2021APPS}.
+The specification is held fixed; difficulty, library surface and test strength
+vary. All visible context precedes the target, so the format offers a
+bidirectional decoder nothing: any diffusion advantage must come from revising a
+complete draft or committing several positions per evaluation, not from suffix
+access.
+
+Code completion continues a prefix to a boundary the model must itself decide,
+graded by exact match, edit distance or execution
+\citep{lu2021codexglue,yang2024execrepobench}. The prefix is held fixed; how much
+must be produced varies, as does whether a suffix exists at all. Its information
+structure coincides with the \AR{} factorisation, and because the stopping point
+is part of the prediction, a fixed canvas must be sized before the content is
+known (Section~\ref{subsec:fixed-canvas}). Interactive use also rewards time to
+first token, which full-sequence denoising cannot deliver.
+
+Infilling fixes a prefix and a suffix and asks for the span between them;
+Section~\ref{sec:infilling} defines its four context regimes and their metrics.
+The span's length varies and is not given, so what the format uniquely rewards is
+changing a span's extent during generation rather than bidirectional conditioning
+as such, which an \AR{} model obtains through a training-time transformation \citep{BavarianETAL2022FIM,fried2023incoder}. It is
+nonetheless the one family whose structure matches the diffusion interface
+unmodified.
+
+Program repair supplies a mostly working program and a failure signal and asks
+for a patch; \DefectsFJ{} and \QuixBugs{} pair buggy programs with tests and
+reference fixes \citep{just2014defects4j,lin2017quixbugs}. What is held fixed is
+everything the patch must not change; what varies is the fault location, often
+unlabelled, and whether error messages, traces or failing tests are supplied.
+A small edit inside a large visible context makes repair both
+bidirectional and revision-shaped, and on its face the best structural fit for a
+revisable decoder. The fit is conditional, however: preserving behaviour that
+should not move makes a wide revision radius a liability, and a patch can pass
+the available tests without being correct
+\citep{QiETAL2015PatchCorrectness,SmithETAL2015RepairOverfitting}.
+Section~\ref{subsec:infilling-editing} treats the mechanisms.
+
+Translation and transformation cover transpilation, refactoring, type annotation
+and API migration, evaluated on \CodeXGLUE{} and the multilingual problems of
+\HumanEvalX{} and MultiPL-E
+\citep{lu2021codexglue,cassano2022multiple}. The source program is fully visible,
+fixes the target's semantics, and bounds its length approximately. This is the
+only family in which bidirectional context and a near-known output extent
+coincide, so it removes the canvas problem that constrains completion and
+infilling and is the cheapest place to test the bidirectional claim, though it is
+also graded most often by similarity rather than execution.
+
+Repository-level generation changes the unit to a repository: the model must
+locate the change as well as write it, hidden tests decide correctness, and the
+relevant context lies outside the edited file
+\citep{jimenez2024swebench,liu2024repobench,zhao2024commit0,zhang2026repozero}.
+The repository and build are fixed; what varies is how many files a change
+touches, and that is what predicts failure: fewer than 10 percent of instances
+resolve when the reference patch spans three or more files, against roughly 48
+percent for single-file patches under five changed lines
+\citep{zhang2025swebenchlive}. A coordinated multi-file edit is the archetype of
+a task that non-causal, revisable generation should favour, and also where the
+fixed canvas and the loss of key-value cache reuse bind hardest
+(Section~\ref{sec:open_problems}).
+
+Reasoning-intensive and competitive programming gives a short specification whose
+solution requires a derivation, graded by hidden tests under a sample or time
+budget \citep{HendrycksETAL2021APPS,li2022alphacode,jain2024livecodebench}.
+The specification is fixed; the search the solver is permitted varies. Neither
+bidirectional context nor revisability is implied by the format; what it rewards
+is allocating computation, which diffusion exposes as a denoising and remasking
+budget rather than only a sample count, making that budget and not the paradigm
+the quantity a comparison here must match (Section~\ref{sec:fairness}).
+Reliability and security cut across all seven families rather than forming an
+eighth task (Section~\ref{sec:verification}).
+
+The surveyed diffusion evidence is distributed very unevenly across them.
+Function-level synthesis carries nearly all of it, on \HumanEval{},
+\MBPP{}, \EvalPlus{} and LiveCodeBench
+\citep{gong2025diffucoder,xie2025dreamcoder,FanETAL2026StableDiffCoder}, and
+single-file infilling is second, supplying the one controlled same-model result
+\citep{WuETAL2026DreamOn}. Repair on defect benchmarks is absent: the edit-based
+diffusion results are reported on \HumanEval{}, which measures post-generation
+refinement rather than repair of a pre-existing defect \citep{ren2026medlm}.
+Translation appears only as multilingual synthesis, as in CDC's \HumanEvalX{}
+C++ and \MBPP{}-C++ results, not from a source program
+\citep{ShaoETAL2026CDC}. Repository-level generation is effectively unevaluated:
+of the diffusion papers our extraction examined against that question, none
+supplies cross-file context or is evaluated beyond a single function or file, and
+none reports a \SWEbench{} resolve rate. The two families whose structure most favours
+bidirectional and revisable generation, repair and multi-file editing, are
+therefore the two this literature has least evidence about, while the family
+carrying most of its numbers is the one its structural argument does not apply
+to.
+
 
 \subsection{Correctness Metrics}
 \assignment{Arushi Waddepalli}{Grace Theresa, Sheikh Rahat Mahmud, Sumaiya Sinha}
@@ -3916,6 +5011,7 @@ The same caution applies to quality comparisons. A diffusion model may appear co
 Overall, the available evidence supports a conditional conclusion rather than a universal ranking. Diffusion models have credible advantages in settings that benefit from iterative revision, non-causal context, editing, or flexible allocation of generation computation, while autoregressive models remain strong baselines for conventional left-to-right generation and established deployment pipelines. Claims that one paradigm is categorically better in quality or efficiency should therefore be treated cautiously unless the comparison controls the seven dimensions above.
 
 \subsection{Benchmark Contamination and Reproducibility}
+\label{subsec:contamination}
 \assignment{Amirkia Rafiei Oskooei}{Sadif Ahmed, Naol Taye Dibaba}
 \ifshowassignments
   \par\noindent{\footnotesize\textcolor{red}{\textbf{Additional support writer:}
@@ -4104,10 +5200,164 @@ Systems reporting every field that applies to them & \multicolumn{7}{l}{0 of 10;
 % --- 10.5 end ---
 
 \subsection{Quantitative Meta-Analysis}
+\label{sec:meta_analysis}
 \assignment{Yi Wei}{Daksh Kumar, Arushi Waddepalli, Sadif Ahmed}
-\todo{Construct a normalized model--benchmark matrix and mark results as directly comparable, partially comparable, or non-comparable.}
+
+The preceding subsections assess comparability one topic at a time. This
+subsection assembles those assessments into a single inventory and asks what
+the literature's numbers support when they are read together. The unit of
+analysis is a reported comparison --- one pair of values produced by one paper
+on one benchmark under one metric --- rather than a study, because a single
+paper routinely contributes comparisons of different quality. The inventory
+holds 46 such comparisons, drawn from the evidence tables of
+Sections~\ref{sec:foundations}--\ref{sec:verification} and from results stated
+in running text. The dataset, the script that produces every figure quoted
+below, and a per-row record of which table or line each value came from are in
+\texttt{reproducibility/section\_10\_6/}.
+
+No pooled effect size is reported, and the omission is deliberate rather than
+cautious. Pooling presumes that the studies estimate a common quantity up to
+sampling error. These do not: they differ in base model, parameter count,
+training corpus, post-training stage, decoding budget, benchmark version,
+serving stack and hardware, and 45 of the 46 comparisons carry no dispersion
+estimate of any kind. A random-effects summary over them would return a number
+with no referent, and its confidence interval would describe the arbitrary
+composition of the inventory rather than any property of diffusion models. What
+follows is therefore a structured synthesis: the distribution of the evidence,
+within-study effect sizes reported individually, a test of whether the effect's
+sign is stable inside single studies, and each margin set against the sampling
+uncertainty of the benchmark that produced it.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Comparability of the 46 reported comparisons in the inventory,
+classified by the criteria of Section~\ref{sec:fairness}. A \emph{cross-paradigm}
+comparison sets an autoregressive system against a diffusion or hybrid one; a
+\emph{diffusion-internal} comparison sets a diffusion system against itself plus
+an intervention. \emph{Survey-derived} rows come from the re-analysis in
+Section~\ref{sec:verification} rather than from the original paper.
+\emph{Non-code} rows are the corruption-process comparisons of
+Table~\ref{tab:corruption}, for which no code benchmark exists.}
+\label{tab:meta_comparability}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Contrast & \compDirect{} & \compPartial{} & \compNon{} & Total \\
+\midrule
+Cross-paradigm      &  8 &  4 & 1 & 13 \\
+Diffusion-internal  & 14 &  5 & 0 & 19 \\
+Autoregressive-internal & 1 & 1 & 0 & 2 \\
+Survey-derived      &  8 &  0 & 0 &  8 \\
+Non-code            &  4 &  0 & 0 &  4 \\
+\midrule
+Total               & 35 & 10 & 1 & 46 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:meta_comparability} gives the first result, and it is a result
+about where the field's measurement effort has gone. Only 13 of the 46
+comparisons set the two paradigms against each other at all, and five of those
+13 are not \compDirect{}. The remaining 19 code comparisons are
+diffusion-internal: they ask whether some addition improves a diffusion model
+relative to itself, and 14 of the 19 are \compDirect{}, because holding a single
+checkpoint fixed and varying one component is a comparison a single laboratory
+can control. The asymmetry is systematic. The question the literature controls
+best is the one about its own design choices, and the question it controls worst
+is the headline claim that diffusion competes with autoregressive generation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_10_6_forest.pdf}
+\caption{The 12 cross-paradigm comparisons in the inventory that report a
+difference in percentage points, ordered by comparability and then by effect.
+Filled markers are \compDirect{}; open markers are \compPartial{} or
+\compNon{}. The grey band is the conservative unpaired 95\% sampling bound for
+benchmarks whose problem count the literature states, and is absent where it
+does not. No pooled estimate is shown, because the studies do not estimate a
+common quantity. Positive values favour diffusion.}
+\label{fig:meta_forest}
+\end{figure}
+
+Among the eight \compDirect{} cross-paradigm comparisons, the difference in
+\passk{1} ranges from $-7.8$ to $+9.5$\,\ppt, with a median of $-1.0$ and a mean
+of $+0.4$. Three of the eight favour diffusion. The central tendency is
+therefore indistinguishable from zero while the spread exceeds it by more than
+an order of magnitude, which is the quantitative form of the qualitative
+conclusion reached independently in Section~\ref{subsec:where-diffusion-helps}:
+there is no paradigm-level effect to report, only conditional ones.
+
+The spread is not sampling noise around a common value, and the inventory
+permits a direct test of this. Four studies contribute more than one
+cross-paradigm comparison, and in two of them the sign of the effect changes
+within the study. SDAR reports a 2.4\,\ppt gain on \HumanEval{} at 30B-A3B
+scale and a 2.1\,\ppt loss on the same benchmark at 2B, and simultaneously a
+3.5\,\ppt loss on \MBPP{} at the scale where \HumanEval{} improves
+\citep{ChengETAL2025SDAR}. ReFusion gains 6.4\,\ppt on \HumanEval{} and loses
+7.8\,\ppt on \MBPP{} under one controlled substitution
+\citep{LiETAL2025ReFusion}. A quantity whose sign depends on which of two
+closely related function-synthesis benchmarks it is measured on, and on model
+scale within a single architecture, is not a quantity that a pooled estimate can
+represent. This is the strongest single argument in the inventory against
+meta-analytic aggregation, and it is an argument from the literature's own
+numbers rather than from methodological preference.
+
+A second constraint applies to the individual margins. For a benchmark of $n$
+problems scored as a proportion, the unpaired normal-approximation 95\%
+half-width is
+$H = 1.96\sqrt{p_1(1-p_1)/n + p_2(1-p_2)/n}$,
+which at $n=164$ and rates near one half is roughly 10.8\,\ppt. Because both
+conditions are evaluated on the same problems, the paired half-width is smaller
+than $H$ and depends on the discordance rate between conditions; no paper in the
+corpus reports the discordant counts, so $H$ is used as a conservative upper
+bound. Of the 17 comparisons measured on a benchmark whose problem count the
+literature states, 10 report a margin smaller than $H$. This does not establish
+that those margins are zero. It establishes that they cannot be shown to differ
+from benchmark sampling variation using the aggregates their papers publish, and
+that the per-problem outcomes needed to decide the question are released by one
+system in the corpus. The one case where an interval does exist is this survey's
+own re-analysis, where the 95\% paired bootstrap interval for the constrained
+pass-rate change includes zero at 64, 128 and 256 denoising steps
+(Section~\ref{sec:verification}). Exactly one of the 46 comparisons carries an
+uncertainty estimate, and it is one we computed.
+
+Two further properties of the inventory bound what any synthesis of it can say.
+The evidence is concentrated: 31 of the 42 code comparisons are measured on
+\HumanEval{}, its C++ translation, or \MBPP{}, all of them short
+self-contained function synthesis, and the tasks where the mechanism predicts
+diffusion should help most --- repository-scale editing and multi-round repair
+--- contribute none. Benchmark heterogeneity is also not separable from method
+heterogeneity, because the papers that use the less common benchmarks are also
+the papers using the less standard configurations, so the two sources of
+variation are confounded by construction. Formal assessment of publication bias
+is not possible here: funnel-plot and regression-based tests require standard
+errors, which 45 of 46 comparisons lack. The qualitative indication is mixed
+rather than uniformly bad. The corpus does contain negative results, including
+the underperformance of FLARE's diffusion path against its own autoregressive
+path \citep{ZhuETAL2026FLARE} and the refinement tension reported by
+Speculative Refinement \citep{GuptaETAL2026SpeculativeRefinement}, but in both
+cases the negative finding is secondary within a paper whose headline is
+positive, and nothing in a published corpus can speak to the comparisons that
+were run and never written up.
+
+The practical consequence is narrow and worth stating plainly. Three of the
+inventory's comparisons hold architecture and training data fixed and vary only
+the generative objective: Stable-DiffCoder against its same-pipeline
+autoregressive counterpart on instructional editing
+\citep{FanETAL2026StableDiffCoder}, and SDAR's two scales
+\citep{ChengETAL2025SDAR}. These are the comparisons a reader should weigh,
+and they disagree with each other. Everything else in the cross-paradigm set
+either leaves a first-order factor unmatched or reports a margin inside the
+sampling bound of its benchmark. Reaching a defensible paradigm-level
+conclusion would not require more systems; it would require one matched-compute
+comparison, on more than one task family, reporting forward passes per generated
+sequence and per-problem outcomes. Section~\ref{subsec:eval-protocol} specifies
+what that would involve, and Section~\ref{subsec:inconclusive} states which
+specific claims it would settle.
+
 
 \subsection{Recommended Evaluation Protocol}
+\label{subsec:eval-protocol}
 \assignment{Anika Islam}{Arushi Waddepalli, Yi Wei, Tanishka Randive}
 The preceding subsections show that reported code-generation results are difficult to interpret when the evaluation task, correctness procedure, inference configuration, or comparison conditions are incompletely specified. We therefore recommend a minimum reporting protocol for future diffusion-based code-generation studies. The goal is not to prescribe a single benchmark or metric, but to ensure that reported results contain sufficient information to reproduce the evaluation and determine whether comparisons with other systems are meaningful. This protocol consolidates the task, correctness, efficiency, fairness, and reproducibility requirements discussed in Sections~10.1--10.6.
 
@@ -4321,8 +5571,216 @@ training and systems budgets, belongs to the inconclusive evidence considered
 next.
 
 \subsection{Where Evidence Is Inconclusive}
+\label{subsec:inconclusive}
 \assignment{Muhammad Hassan}{Tanishka Randive, Amirkia Rafiei Oskooei, Gayatri Sharma}
-Discuss uncertain claims around scaling, latency, reasoning, long-context generation, repository-level performance, and sample efficiency.
+
+Section~\ref{subsec:where-diffusion-helps} admits a capability only when a
+code-specific experiment isolates the mechanism responsible. Applying the same
+rule in the other direction leaves seven claims this literature makes, or is read
+as making, without the comparison that would support them.
+Table~\ref{tab:inconclusive-evidence} collects them with the factor each
+available comparison fails to separate; naming that factor is the contribution,
+since most of these claims are not refuted, only unearned.
+
+Throughput is the first. Within-system speedups are real: D2F raised
+\HumanEval{} throughput from $20.2$ to $73.2$ \tokpersec{} on Dream-Base-7B while
+\passk{1} moved from $54.3$ to $55.5$ \citep{WangETAL2025D2F}, and a hosted
+service sustains $1{,}109$ and $737$ \tokpersec{} on H100 GPUs
+\citep{khanna2025mercury}. Neither measures the paradigm. D2F's comparator is
+unaccelerated diffusion rather than a tuned \AR{} decoder, and its gain is bought
+with asymmetric distillation, blockwise autoregression and pipeline scheduling;
+the hosted multiplier is third-party, on unreleased prompts, with batch size,
+concurrency, precision and device count unreported and no weights released.
+Against both, system studies find \AR{} throughput higher at production batch
+sizes, with diffusion plateauing near batch size eight while \AR{} continues to
+sixteen, and peak memory growing with batch size multiplied by the full sequence
+\citep{howefficientdlms2025,kim2025performance}. The reporting unit is wrong as
+well: one nominal 256-step budget covered between 128 and 513 actual forward
+passes on a single checkpoint \citep{shah2026care}, so multipliers quoted in
+steps do not compose.
+
+The infilling advantage is the second, and here the evidence is closer to settled
+than the claim's strong form survives. Suffix conditioning is obtainable by
+\AR{} training, and the binding constraint was the fixed canvas rather than
+causality: DreamOn's same-model intervention raised Dream-Coder-7B single-line
+\HumanEvalInfill{} \passk{1} from $55.5\%$ to $92.1\%$ against $92.6\%$ for
+Qwen2.5-Coder-7B, a gap closed and not reversed, while its multi-line $63.8\%$
+exceeds that baseline's $58.7\%$ \citep{WuETAL2026DreamOn,hui2024qwen25coder}.
+The mismatch is that the \AR{} comparator matches only in parameter count,
+differing in corpus, tokenizer and pretraining recipe, so the one setting in
+which diffusion leads is also a single subset of one benchmark with the confound
+unresolved.
+
+Attribution in converted models is the third. The code-specialised diffusion
+systems are continuations of \AR{} checkpoints, DiffuCoder and Dream-Coder from
+Qwen2.5-Coder and DiffuLLaMA from GPT-2 and Llama-2
+\citep{gong2025diffucoder,xie2025dreamcoder,gong2025diffullama}, so a gain over
+the originating checkpoint confounds the diffusion objective with the tokens and
+compute spent after that checkpoint, while a gain over a different \AR{} model
+confounds it with data and recipe instead. Stable-DiffCoder is the closest
+available control, holding architecture and data pipeline fixed, and its $60.0\%$
+against $50.5\%$ on CanItEdit is among the most informative single comparisons in
+this survey; but its diffusion continual-pretraining stage is not charged to the
+\AR{} side \citep{FanETAL2026StableDiffCoder}. LLaDA is the one system trained
+from scratch against a self-constructed \AR{} baseline on the same data and
+compute, and it is not code-specialised \citep{nie2025llada}.
+
+Scaling is the fourth, and nothing in the surveyed literature speaks to it for
+code. The isoFLOP evidence concerns general discrete diffusion, where a
+lower-variance objective narrows the pretraining efficiency gap to \AR{} models
+to approximately $12\%$ and shifts the compute-optimal allocation toward smaller
+parameter counts \citep{sahoo2024simple}, while the one large scaling study on
+code spans 0.2B to 3.8B parameters and 2B to 128B training tokens and covers
+\AR{} models only \citep{scalinglawscode2024}. The code-side diffusion evidence
+is a set of single points at different scales, data and objectives, so
+CodeFusion's top-1 parity with \AR{} systems from 350M to 175B parameters is one
+point rather than a curve, and its top-3 and top-5 advantage measures candidate
+diversity rather than capability \citep{SinghETAL2023CodeFusion}. No study holds
+training compute fixed while varying diffusion parameter count on code, which is
+why a code scaling claim needs an isoFLOP sweep with the \NFEFirst{} as an
+explicit third axis.
+
+Structural guidance is the fifth. Validity is established decisively: grammar
+feasibility testing and lookahead verification drive syntactic rates close to
+ceiling, and LAVE also moved JSON-Bench functional@1 from $7.4\%$ to $32.2\%$ at
+32 diffusion steps on Dream-7B, with average inference time rising from $2.92$ to
+$3.76$ seconds \citep{MuendlerETAL2025ConstrainedDLLM,ZhangETAL2026LAVE}. In every
+such result the baseline is the same diffusion model without the mechanism.
+Section~\ref{subsec:verification-synthesis} records that almost none of this work
+runs a head-to-head against constrained \AR{} decoding, where a fixed prefix
+makes the feasibility check incremental rather than repeated over the whole
+partial state \citep{scholak2021picard}; the open comparison is therefore
+prevention against detection-and-repair at matched cost, not constrained against
+unconstrained. Attribution inside diffusion is unsettled too: TreeDiff's own
+ablation puts span-level syntax-tree masking below plain random masking on
+\MBPP{} \citep{zeng2025treediff}, and AnCoder's variant without the anchor loss
+recovers most of its gain, with the two arms run at different remask rates
+\citep{xue2026ancoder}. Support coverage is rarely reported, although grammar
+masking can distort the modelled distribution even when every output is
+grammatical \citep{ParkETAL2024GrammarAlignedDecoding}.
+
+Revisability for repair is the sixth, and what is supported is narrower than the
+claim. Parallel decoding leaves joint inconsistencies that a learned edit pass
+can remove, which ME-DLM demonstrates with an $11.6$-point \HumanEval{}
+\passk{1} gain at one eighth of the diffusion-step budget \citep{ren2026medlm}.
+That result is on synthesis rather than on repair of a pre-existing defect, and
+no diffusion system we reviewed reports on \DefectsFJ{} or \QuixBugs{}, so the
+comparison against well-instrumented \AR{} repair loops has not been run
+\citep{bouzenia2025repairagent}. The direct evidence on revision cuts the other
+way: Speculative Refinement's \HumanEval{} \passk{1} fell from its \AR{} draft's
+$44.51\%$ to $25.61\%$ after 64 refinement steps
+\citep{GuptaETAL2026SpeculativeRefinement}, and Stable-DiffCoder's editing
+advantage reverses on the longer-context Aider benchmark, $54.9\%$ against
+$57.1\%$ \citep{FanETAL2026StableDiffCoder}.
+
+Reasoning and repository scale are the seventh, and they fail for one reason: the
+evidence lies outside the claim. The reinforcement-learning results establishing
+diffusion reasoning gains are on mathematics and logic rather than on code
+\citep{ZhaoETAL2025D1}, and the repository-scale failure curves are measured
+entirely on \AR{} systems \citep{zhang2025swebenchlive,zan2025multiswebench}.
+Here the obstacle is a census rather than a disagreement. Of the diffusion papers
+our extraction examined against the repository question, none supplies cross-file
+context and none is evaluated on a unit larger than a single function or file;
+and realised commitment order inside a function-sized canvas is reported as
+largely left-to-right \citep{gong2025diffucoder}, which makes out-of-order
+commitment across files a hypothesis about decoders rather than an observed
+behaviour.
+
+What is supported includes three findings this literature's framing tends to
+obscure, each costing diffusion a slogan rather than a capability: suffix access
+is not exclusive to diffusion, the fixed canvas rather than causality was the
+infilling obstacle, and constraint-guided decoding raises syntactic validity
+reliably. What is uncertain divides into two kinds. Repository scale, code
+scaling behaviour and reasoning transfer are open because the measurement is
+absent and not because results conflict, so the honest statement is
+\unreported{} rather than negative. Throughput, conversion attribution,
+structural guidance and repair are open because the available comparison
+mismatches a named factor: an unaccelerated baseline, the compute spent after a
+shared checkpoint, an unconstrained rather than constrained comparator, and a
+benchmark that measures synthesis rather than defect repair.
+Section~\ref{sec:evaluation} supplies the axis on which the first can be
+reopened, forward passes per generated sequence, and the comparability vocabulary
+that keeps the second kind from being read as the first. What the next subsection
+builds on is that second kind: where the mismatch is structural rather than
+accidental, the two paradigms resolve not into a ranking but into trade-offs.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{The seven claims about diffusion code generation that current evidence
+does not settle, with the factor the available comparison fails to separate and
+the study design that would separate it. Rows are not ordered by importance and
+each is argued in the text; ``what is supported'' states only the narrow reading
+the cited results license.}
+\label{tab:inconclusive-evidence}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.14\linewidth}
+                >{\raggedright\arraybackslash}p{0.23\linewidth}
+                >{\raggedright\arraybackslash}p{0.28\linewidth}
+                >{\raggedright\arraybackslash}p{0.26\linewidth}}
+\toprule
+\textbf{Claim} & \textbf{What is supported} & \textbf{Factor not separated} &
+\textbf{Design that would settle it} \\
+\midrule
+Throughput advantage
+& Within-system speedups on one checkpoint; high absolute hosted throughput
+& D2F's comparator is unaccelerated diffusion, not a tuned \AR{} decoder; the
+hosted multiplier omits batch size, concurrency, precision and devices; nominal
+steps hide a 128--513 forward-pass range
+& \passk{1} against forward passes per generated sequence at matched hardware,
+precision, batch size and sequence lengths \\
+
+Infilling advantage
+& Dynamic length closes the gap to a \FIM{}-trained \AR{} model on single-line
+infilling
+& The \AR{} comparator matches only in parameter count; corpus, tokenizer and
+recipe differ, and the diffusion lead is one multi-line subset
+& \FIM{}-trained \AR{} and diffusion models derived from one checkpoint and
+corpus, swept over span length with the extent withheld \\
+
+Objective versus inheritance
+& Diffusion continual pretraining on a fixed architecture and data pipeline
+improves instructional editing
+& Post-checkpoint tokens and compute are charged only to the diffusion side;
+cross-family gains additionally confound data and recipe
+& One checkpoint branched into \AR{} and diffusion continued pretraining at
+identical token and FLOP budgets \\
+
+Scaling behaviour
+& General discrete diffusion follows power laws with a narrowed gap to \AR{}
+& Code-side diffusion evidence is single points at different scales, data and
+objectives; the one code scaling study is \AR{}-only
+& IsoFLOP sweep on a code corpus with \NFE{} as an explicit axis, scored at
+matched forward passes \\
+
+Structural guidance
+& Grammar and lookahead constraints raise syntactic validity near ceiling and
+can raise functional correctness
+& Every baseline is the same diffusion model unconstrained, not a
+prefix-constrained or type-constrained \AR{} decoder; within-diffusion ablations
+disagree
+& One benchmark and base-model family, constrained \AR{} against constrained
+diffusion at matched forward passes, with support coverage reported \\
+
+Revisability for repair
+& A learned edit pass removes inconsistencies left by parallel decoding
+& Gains are measured on synthesis, not on pre-existing defects; no diffusion
+result exists on a defect benchmark, and wide-radius revision has reduced
+quality below an \AR{} draft
+& Same-lineage diffusion and \AR{} models on a defect benchmark, with plausible
+patches separated from correct ones and a post-remask flip rate \\
+
+Reasoning and repository scale
+& Nothing specific to code: reasoning gains are on mathematics and logic,
+repository failure curves on \AR{} systems
+& No diffusion system supplies cross-file context or is evaluated beyond a
+single function or file, so there is no measurement to mismatch
+& A realised-order statistic on a multi-file edit, and any diffusion resolve
+rate on an execution-verified repository benchmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \subsection{Core Trade-Offs}
 \label{subsec:tradeoffs}
@@ -5209,11 +6667,30 @@ and in-loop hacking detection
 adversarial validation must therefore be treated as part of the learning system.
 
 \paragraph{Takeaway.}
-Verifier-integrated generation needs a priced interface specifying when a tool acts, what
-state it receives, how feedback is assigned, and how the tool is validated. Diffusion offers
-a mutable global state, but efficient compiler, symbolic, and semantic formal verification
-during denoising remains untested in the reviewed corpus. Future comparisons should hold
-total computation fixed and report verifier fidelity with end-to-end utility.
+The reviewed work establishes that verification can enter at four points ---
+training-data filtering, reward, decoding constraint, and selection or repair
+of completed candidates --- and that choosing among them is a priced decision
+rather than a free addition. What it does not establish is the price. Reported
+overheads run from approximately 2\% for grammar lookahead on JSON extraction
+to a median per-token 125\% for grammar-constrained denoising
+\citep{ZhangETAL2026LAVE,MundlerETAL2025CFGDiffusion}; measured on different
+models, tasks, constraints and accounting units, these figures cannot be
+ordered against one another. Two results bound what a cheaper signal buys. A
+denser or learned reward does not inherit the objective
+it replaces, since the best execution-free reward varies by model and
+benchmark and combining signals can reduce performance
+\citep{OuyangETAL2026StaticRewards,LiETAL2026PassRate}; and the verifier is
+itself an instrument that errs in the permissive direction, as a thin test
+suite labeling incorrect programs correct and analyzers overestimating
+security both show \citep{LiuETAL2023EvalPlus,TessaETAL2026SecureAudit}.
+Diffusion's distinctive affordance is the one that remains untested: no
+reviewed diffusion-code study compiles, executes tests on, or symbolically
+explores a partially masked program, so the interfaces that would make
+intermediate states checkable are proposals and not measured options. Future
+comparisons should hold total computation fixed and report verifier calls,
+verifier wall time, failures and fidelity beside end-to-end utility, under the
+disclosure discipline Section~\ref{sec:evaluation} applies to decoding.
+
 
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
@@ -5650,7 +7127,107 @@ communication about what verification mechanisms actually guarantee.
 \section{Conclusion}
 \assignment{Devansh Upadhyay}{Tanishka Randive, Shema Boris Benimana, Amirkia Rafiei Oskooei}
 \label{sec:conclusion}
-Summarize the central thesis: discrete diffusion is not a single uniform replacement for autoregression; its value for code generation depends on the joint design of representation, generation order, length control, structural guidance, verification, and evaluation. Reiterate the strongest supported findings and the most urgent open questions.
+
+Discrete diffusion reaches code generation with its machinery almost intact:
+corruption, denoising objective and sampler are inherited from general
+discrete diffusion language modelling; what is code-specific is the data and
+representation, the programming tasks, and the structural and correctness
+signals drawn from grammars, syntax trees, compilers, analysers and tests. The
+inherited process meets code badly: absorbing corruption masks positions
+without syntactic grounding, and conversion from an \AR{} checkpoint leaves a
+confidence bias toward positions adjacent to visible context, reimposing an
+implicit left-to-right order \citep{gong2025diffucoder}.
+
+Examined one at a time, the capability claims come out narrower than usual.
+Bidirectional conditioning is not diffusion's to claim: an \AR{} model
+retrained with causal masking or a \FIM{} transformation gains substantially
+from right-side context \citep{fried2023incoder,BavarianETAL2022FIM}, and the
+fixed canvas is a liability rather than an implementation detail. Once length
+is decoupled from it, diffusion infilling reaches parity rather than
+superiority, 92.1\% against 92.6\% single-line \passk{1} on
+\HumanEvalInfill{} \citep{wu2026dreamon}. The one editing comparison
+holding architecture and data fixed exceeds its \AR{} counterpart on
+CanItEdit, 60.0\% against 50.5\% \passk{1}, yet falls behind on the
+longer-context Aider benchmark \citep{FanETAL2026StableDiffCoder}. That
+denoising constitutes global planning is not supported: the one system that
+measures left-to-rightness directly reports it high
+\citep{gong2025diffucoder}, the systems that plan locate the plan in an added
+\AR{} component, and the study making order the independent variable obtains
+its gap from a ground-truth oracle on no code benchmark
+\citep{asano2026unmask}. Revisability does give an external checker an
+intervention point before commitment, most convincingly at the syntactic layer
+\citep{ZhangETAL2026LAVE}, while larger semantic gains remain preprint
+evidence \citep{ShaoETAL2026CDC} and hardly any paper tests constrained
+diffusion against constrained \AR{} decoding at matched budgets: constraint
+handling improves in some settings, a general validity advantage is not shown.
+
+Competitiveness is therefore conditional. Diffusion is competitive, sometimes
+better, where generation is bidirectionally constrained, where span length or
+error location is unknown in advance, where output is revised rather than
+produced once, and where a verifier acts during generation. \AR{} decoding or
+an \AR{}-heavy hybrid is better evidenced at production batch sizes, where
+step count scales with output length, on repository-scale tasks verified by
+execution, and where cache-based serving is a constraint
+\citep{howefficientdlms2025,kim2025performance}. Reported throughput
+advantages are measured under system conditions not matched to their baselines
+\citep{khanna2025mercury}; the decisive quantity is forward passes per
+generated sequence at the intended batch size.
+
+Read through the taxonomy, this is one design space, not a list of techniques.
+The eight axes are coupled, and the pattern across them is cost relocation,
+where relaxing one commitment moves difficulty elsewhere: parallel updates
+need a joint-dependency policy, revision stability and rollback, dynamic
+length a resizing policy, constraints a feasible-set search --- though not as
+a conservation law, since within-study results improve a quality and a cost
+metric at once \citep{WangETAL2025D2F,OuyangETAL2026StaticRewards}. What
+unites the cases where diffusion helps is allocation, not speed: denoising
+exposes a quality--cost control surface over steps, positions per step,
+remasking budget and stopping threshold, on which extra computation helps only
+when a structural, uncertainty or verifier signal says where it should act.
+
+The second result concerns the evidence base, not the models. Of the 49
+systems whose generation order our extraction records, six report any
+statistic about it and three measure the order the decoder realises. Of the 35
+code-generation benchmarks covered, five measure overlap against a pretraining
+corpus and none of those five was released after 2024; the methods in common
+use detect neither rephrased nor post-training contamination
+\citep{yang2023rethinking,kocyigit2026posttraining}, and no diffusion code
+model we reviewed measures the exposure inherited from its \AR{}
+initialisation. Under one disclosure rule applied uniformly, none of the ten
+systems in Table~\ref{tab:diffusion-reproducibility} reports every field that
+applies to it, and a nominal 256-step budget corresponds to between 128 and
+513 actual forward passes \citep{shah2026care}, so step-matched comparisons
+are not compute comparisons. The diffusion--\AR{} gap is thus bounded by
+disclosure rather than measured, and classifying each comparison as
+\compDirect, \compPartial{} or \compNon{} is a finding, not bookkeeping.
+
+The reporting protocol of Section~\ref{sec:evaluation} follows from this. Its
+load-bearing demands are the full decoding configuration, including the
+nominal denoising budget, on both sides of a comparison; forward passes per
+generated sequence alongside accuracy, so speed and quality read on one axis;
+and benchmark provenance with a date window and snapshot identifier. The field
+needs it because the quantities that most often differ between compared
+systems are the ones that go unreported, so the literature cannot separate a
+paradigm effect from a configuration effect.
+
+The picture is conditional on measurements not yet made, which makes it
+falsifiable. A realised-order statistic on a multi-file edit, with a flip rate
+conditioned on the token having been correct before it was remasked, would
+establish sketch-first behaviour or rule it out. A diffusion system evaluated
+at repository scale under execution-based verification against an \AR{}
+baseline matched on scale, data, context and forward passes would settle the
+repository-scale case \citep{jimenez2024swebench}; a head-to-head against
+constrained \AR{} decoding at a matched verification budget would settle the
+validity question. Should those measurements favour diffusion, the reading
+here is too weak; should they not, the bound is theoretical as well as
+empirical: any-order generation at one position per step is simulable by an
+\AR{} model of comparable size and context \citep{yang2025generate}, and
+masked diffusion is a special case of a groupwise chain rule rather than a
+distinct hypothesis class \citep{du2026anyorder}, so a durable advantage must
+come from the interface denoising exposes --- where computation is spent, and
+where a checker intervenes --- not from expressive power the paradigm does not
+have.
+
 
 \subsubsection*{Author Contributions}
 % Add only after acceptance and de-anonymization.
@@ -5664,27 +7241,769 @@ Summarize the central thesis: discrete diffusion is not a single uniform replace
 \appendix
 
 \section{Detailed Literature Search Protocol}
+\label{app:search_protocol}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
 Provide complete search strings, databases, dates, screening decisions, and a flow diagram.
 
 \section{Paper Extraction Schema}
+\label{app:extraction_schema}
 \assignment{Daksh Kumar}{Yi Wei, Grace Theresa}
-Include the full data dictionary used for the literature spreadsheet.
+
+Thirty-five fields in the five categories named in
+Section~\ref{sec:methodology} make up the extraction record for one primary
+study. Table~\ref{tab:extraction_schema} is the data dictionary: for each
+field it gives the permitted values or type, whether the field is recorded for
+every included record or only for the core diffusion-for-code papers, and the
+condition under which the cell is written \unreported{}. The field set is the
+one the survey actually uses. Where a category in Section~\ref{sec:methodology}
+names a property in prose but the technical sections need it at finer
+granularity, the schema splits it: released resources become four separate
+availability fields, decoding configuration becomes a composite field plus a
+separate count of forward passes per generated sequence, and comparability is
+recorded as its own classification rather than inferred from the other cells.
+
+Four coding rules govern where a value may come from, and they matter more for
+reproducing the extraction than the field list does.
+
+The first concerns the location of the evidence inside the source. A value
+stated in an appendix, a hyperparameter listing or a supplementary table is
+recorded as reported, with the location kept in the record, because decoding
+and training configurations are frequently disclosed only there; the record for
+\citet{OuyangETAL2026StaticRewards}, for example, is cited to its appendix in
+Section~\ref{sec:verification}. A value legible only from a figure is not
+recorded as a number. Curves, schematic trajectories and convergence plots are
+recorded qualitatively, as a statement that the paper depicts the behaviour,
+which is why several ordering and planning claims in
+Sections~\ref{sec:generation_order} and~\ref{sec:planning} are described as
+resting on a diagram or a selected trajectory rather than on a measurement.
+Reading a quantity off a plot would manufacture precision the source does not
+carry.
+
+The second concerns disagreement inside one paper. Where an abstract,
+introduction or overview figure states a quantity that the paper's own results
+tables do not support, the results table is extracted and the headline is
+recorded as a separate, flagged claim. Two cases in this survey follow that
+rule. A reported average speed-up above eighteen times is not reconstructible
+from the table it summarises, whose average-throughput ratios are $5.85$ and
+$8.21$ times, so the table values are the extracted ones
+\citep{LiETAL2026ReFusion}. A paper that describes its semantic reward as
+binary in the overview but defines it as a test pass rate in the appendix is
+recorded as ambiguous on reward density rather than as either
+\citep{OuyangETAL2026StaticRewards}. Where the disagreement cannot be resolved
+from the primary document, the field carries the results-table value and the
+evidence-confidence field drops a level.
+
+The third concerns benchmark identity. A benchmark reference is extracted as a
+name plus a version or commit identifier whenever the paper supplies one. Where
+it supplies none, the name is recorded with the version field marked
+unresolved, not with a guessed release: of the benchmarks the extraction covers
+only one carries a version string a later paper could quote
+\citep{zhuo2024bigcodebench}, and frozen artefacts have been revised without
+new identifiers \citep{LiuETAL2023EvalPlus}, so one benchmark name need not
+denote the same problems in two papers. Any cross-paper comparison resting on
+an unresolved version is classified \compPartial{} at best, which is the rule
+Section~\ref{sec:evaluation} applies to the comparisons it tabulates.
+
+The fourth distinguishes silence from a stated zero. \unreported{} marks a
+property the source does not state. A property the source states to be zero,
+absent or deliberately omitted is recorded as that value, because the two
+support different inferences: that a system performs no reinforcement learning
+stage is a design claim its authors make and defend
+\citep{FanETAL2026StableDiffCoder}, whereas a missing noise schedule is an
+absence in the record and licenses nothing about the schedule used. The same
+separation applies to a reported value of zero, which is evidence, and to a
+blank cell, which is not. No cell is left empty and no dash substitutes for
+either case.
+
+Each extracted claim also carries an evidence-confidence level, and the levels
+measure reporting completeness, not the quality, novelty or correctness of the
+work. A strong result in an incompletely reported paper takes a low level, and
+a weak result in a fully reported one takes a high level; the field is a
+property of the record, not a verdict on the research. High confidence requires
+that the paper state the experimental setting for every result the extraction
+uses, name its comparators and their configuration, identify the benchmark
+version, and release the artefacts needed to recompute the number. Moderate
+confidence applies where the setting is stated for the headline results but one
+required condition is missing, ambiguous, or stated only for one side of a
+comparison, which is the common case: under the disclosure rule of
+Section~\ref{sec:evaluation} none of the systems tabulated there reports every
+field that applies to it. Low confidence applies where the configuration behind
+a number cannot be determined from the primary document at all, where the
+number is reported for a hosted system whose weights and decoding settings are
+unavailable, or where the only available statement is a secondary description.
+Confidence is recorded per claim rather than per paper, so one paper may supply
+a high-confidence training detail and a low-confidence efficiency comparison.
+The level is separate from the \compDirect{}, \compPartial{} and \compNon{}
+classification, which applies to a particular pair of numbers rather than to a
+single extracted entry.
+
+One reviewer applied the schema to each paper, as
+Section~\ref{sec:review_limitations} records, and no inter-rater agreement
+statistic exists for this material. The
+consequence for the schema is that its discipline has to come from the
+verification rule rather than from a second coder: every entry was checked
+against the primary document rather than against a secondary description or a
+borrowed benchmark table, and where an extracted entry and the source appeared
+to disagree the entry was corrected to what the source explicitly reports in
+preference to any inference drawn from it. Where that reading is itself
+uncertain, the uncertainty is carried forward in the evidence-confidence field
+rather than resolved silently. This leaves the extraction open to systematic,
+single-reviewer error of a kind an agreement statistic would have bounded, and
+the schema is published here so that the error can be located.
+
+\begin{table*}[t]
+\centering
+\caption{Data dictionary for the extraction record of one primary study, in the
+five categories of Section~\ref{sec:methodology}. ``Recorded for'' is
+\emph{all} for every included record, \emph{core} for the core
+diffusion-for-code papers only, and \emph{cond.} where the field applies only
+when the preceding field takes a particular value. The final column states the
+condition under which the cell is written \unreported{}; a property the source
+states to be zero or absent is recorded as that value instead. Fields marked
+with a dagger are not named individually in Section~\ref{sec:methodology} and
+were added because the technical sections record them.}
+\label{tab:extraction_schema}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}
+                    >{\raggedright\arraybackslash}p{0.35\linewidth}
+                    >{\raggedright\arraybackslash}p{0.08\linewidth}
+                    >{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\toprule
+Field & Permitted values or type & Recorded for & Written \unreported{} when \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Model design}} \\
+Model family & masked or absorbing-state diffusion; uniform-state diffusion;
+continuous-embedding diffusion; block diffusion; hybrid
+autoregressive--diffusion; \AR{} comparator & all & never; assigned from the
+paper's own formulation \\
+Architecture & decoder-only; encoder--decoder; blockwise; hybrid & all & the
+paper names no backbone organisation \\
+Corruption process & masking or absorbing; uniform replacement;
+insertion--deletion; block; structure-targeted & core & the forward process is
+not specified \\
+Denoising target$^{\dagger}$ & clean tokens; transition probabilities; density
+ratios; edit operations & core & the training target is not stated \\
+Generation order & left-to-right; confidence-based any-order; sketch-first;
+interleaved; blockwise; \FIM{} & all & no decoding order is described \\
+Constraint type & multi-select: none; syntactic; type; compiler; test; formal &
+core & generation is unconstrained or the mechanism is not described \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Training configuration}} \\
+Parameter count & numeric; one row per released variant & all & no count is
+stated for the evaluated checkpoint \\
+Initialisation$^{\dagger}$ & from scratch; named pretrained checkpoint;
+diffusion-compatible warm start & core & the starting point is not identified \\
+Training data source & free text, as reported & all & no corpus is named or
+described \\
+Training data size & numeric with the unit the source uses (tokens, examples,
+pairs); never converted & all & no size is stated for the named corpus \\
+Language coverage & list of programming languages, as reported & core & no
+language set is stated \\
+Preprocessing & free text: deduplication, filtering, \FIM{} transform,
+repository context construction & core & no procedure is described \\
+Training objective & free text keyed to the denoising-target field & core &
+the loss is not stated \\
+Post-training stage$^{\dagger}$ & multi-select: none; supervised fine-tuning;
+reinforcement learning with verifiable reward; preference optimisation & core &
+post-training is not described \\
+Context length$^{\dagger}$ & numeric: training context, with maximum
+generation length recorded separately & all & neither quantity is stated \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Evaluation}} \\
+Task type & multi-select: function-level synthesis; completion and infilling;
+program repair; translation and transformation; repository-level generation;
+reasoning-intensive programming & all & no code task is evaluated \\
+Benchmark & name plus version or commit identifier & all & no benchmark is
+named \\
+Benchmark version resolved$^{\dagger}$ & yes; no; not applicable & cond. & --
+(the field is a disclosure judgement and is always determinable) \\
+Correctness metric & \passk{k}; \passplus{k}; exact match; compilation rate;
+execution accuracy; test-pass rate; functional@1; syntactic validity;
+BLEU or CodeBLEU & all & results are reported without a named metric \\
+Comparator and matching$^{\dagger}$ & named baselines, with scale, training
+status and decoding budget flagged matched or unmatched & core & no baseline is
+reported, or its configuration is not stated \\
+Comparability class$^{\dagger}$ & \compDirect{}; \compPartial{}; \compNon{} &
+core & -- (assigned by the reviewer for every comparison extracted) \\
+Dispersion$^{\dagger}$ & seeds, runs, variance or interval, as reported & all &
+a single run is reported or repetition is not described \\
+Contamination control$^{\dagger}$ & multi-select: none; corpus-overlap
+measurement; training-side n-gram filtering; item perturbation or generation;
+time slicing; hidden tests & all & no control is described \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Efficiency}} \\
+Nominal denoising budget & numeric step count, per reported result & core & the
+step count behind a result is not stated \\
+Forward passes per sequence$^{\dagger}$ & numeric, per generated sequence &
+core & the paper reports steps only; nominal steps are not recorded in this
+field \\
+Decoding configuration & composite: schedule, remasking or token-selection
+rule, tokens per step, block length, temperature, top-$p$, stopping rule,
+maximum length & core & recorded per component; a component absent for every
+reported result is \unreported{} \\
+System conditions & accelerator and device count, precision, batch size, input
+and output length, serving stack & all & the measurement environment is not
+described \\
+Cost measure & latency; throughput; peak memory; energy, with the definition
+used & all & no cost quantity is reported \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Reproducibility}} \\
+Weights availability$^{\dagger}$ & open; hosted interface only; none stated &
+all & the paper does not state what was released \\
+Code availability$^{\dagger}$ & released; not released; not stated & all & the
+paper does not state what was released \\
+Training data availability$^{\dagger}$ & released; described only;
+proprietary; not stated & all & the paper does not state what was released \\
+Decoding configuration released$^{\dagger}$ & complete; partial; none & core &
+no decoding configuration accompanies the release \\
+Licence$^{\dagger}$ & licence identifier, as reported & all & no licence is
+named for the released artefacts \\
+Publication status$^{\dagger}$ & peer reviewed with an in-document venue;
+venue asserted in metadata only; preprint or technical report; unclassifiable &
+all & -- (unclassifiable is recorded as a value, not as an absence) \\
+Evidence confidence & high; moderate; low, per the criteria in the text & all &
+-- (assigned by the reviewer for every extracted claim) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 
 \section{Extended Model Comparison Tables}
+\label{app:extended_tables}
 \assignment{Daksh Kumar}{Yi Wei, Sadif Ahmed, Arushi Waddepalli}
-Provide complete model, training, benchmark, and efficiency tables that are too large for the main text.
+
+Table~\ref{tab:master_comparison} places these systems on the eight taxonomy
+axes; the three tables here carry the detail that does not fit beside them,
+namely training configuration (Table~\ref{tab:ext_training}), evaluation
+coverage (Table~\ref{tab:ext_evaluation}) and released artefacts
+(Table~\ref{tab:ext_artifacts}). The rows are ordered as in
+Table~\ref{tab:master_comparison} and one rule governs every cell: a value
+appears only where this survey's technical sections record the source as
+stating it, and a property the source does not state is \unreported{} however
+plausible a value would be. The tables are therefore a disclosure record as
+much as a description, and most of what they measure is how much of the
+configuration behind a published code-generation result is recoverable from the
+paper that reports it.
+
+Training configuration is the denser of the three records and still does not
+support a normalised comparison. Reported scale spans two orders of magnitude,
+from a $75$M-parameter encoder--decoder to $8$B masked and block models, and
+the initialisation column splits the systems cleanly into those trained under a
+diffusion objective from the start and those converted from a named
+autoregressive code checkpoint. Training-data size is reported in units that do
+not convert into one another: pretraining token counts for some systems,
+instruction-example counts for others, and a mixture of both for the systems
+that describe a full pipeline. The extraction keeps the unit each source uses
+rather than normalising, because the sources report neither data quality,
+token reuse nor optimisation budget, so the counts cannot be read as a ranking
+of supervision. Context length is the most striking gap: only the systems whose
+contribution is itself about length state a training context at all, which
+means that for most of these models the quantity needed to interpret a
+denoising budget against sequence length is simply not in the record. One
+inconsistency is internal to the literature rather than to the table.
+DiffuCoder is described both as trained on $130$B code tokens and as an
+adaptation of a pretrained autoregressive code model; the table records the
+adaptation, which is the reading the evaluation sections rely on, and the token
+count as reported data volume.
+
+Evaluation coverage is narrower than the number of distinct benchmark names
+suggests. \HumanEval{} or an augmented variant of it appears for almost every
+system, \MBPP{} for most, and beyond those two the benchmark sets barely
+intersect: infilling systems report \HumanEvalInfill{}, the editing comparison
+runs on instructional-editing benchmarks, the grammar- and
+analysis-guided methods report C++ ports, and the earliest system reports
+Python, Bash and spreadsheet conditional-formatting generation that no later
+system repeats. No system in these tables is recorded as reporting a
+repository-level result. Metrics are more uniform than tasks, with \passk{1}
+dominating and syntactic or compilation validity reported as a separate
+quantity mainly by the structure-aware systems. Decoding budget is the column
+that most often carries a number, and the number means less than it appears
+to: a nominal $256$-step budget has been measured to correspond to between
+$128$ and $513$ actual forward passes depending on the remasking rule
+\citep{shah2026care}, so the step counts in Table~\ref{tab:ext_evaluation}
+are labels rather than compute measurements and the column cannot be used to
+match two systems' budgets.
+
+The artefact record is the sparsest of the three, and its sparsity is
+structured rather than random. Weights are the field most often disclosed,
+which reproduces the three-tier openness spectrum of
+Section~\ref{sec:code_models}: fully open pipelines that release checkpoints
+together with data-synthesis and training recipes, open-weight models whose
+data curation stays proprietary, and a hosted service that releases an
+interface and no weights at all. Code and training-data availability are
+recorded far less often, and no licence is reported for any system in the
+table, which is the field that would be needed to assess the attribution and
+compliance exposure discussed in Section~\ref{sec:broader_impact}. One row is
+worth reading as a counterexample. Because the grammar-constrained decoding work
+released its generations and grammar labels, this survey was able to recompile
+them and report a compilation-level re-analysis
+(Table~\ref{tab:cfgcd_recompile}) that the original paper does not contain;
+that re-analysis exists only because an artefact was released, and nothing
+comparable is possible for the systems whose cells here are \unreported{}.
+Filling the licence column, the decoding-configuration column and the
+training-context field in Table~\ref{tab:ext_training} would do more for the
+comparability of this literature than any further benchmark result.
+
+\begin{table*}[t]
+\centering
+\caption{Training configuration of the surveyed systems as reported by their
+sources, in the row order of Table~\ref{tab:master_comparison}. Values appear
+only where the technical sections of this survey record the source as stating
+them; \unreported{} marks a property the source does not state, and -- marks a
+field that does not apply because the method trains no model of its own. Data
+sizes keep the unit the source uses and are not converted; SFT denotes
+supervised fine-tuning data and RL denotes reinforcement-learning prompt sets.}
+\label{tab:ext_training}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}
+                    >{\raggedright\arraybackslash}p{1.8cm}
+                    >{\raggedright\arraybackslash}p{3.2cm}
+                    >{\raggedright\arraybackslash}p{4.4cm}
+                    >{\raggedright\arraybackslash}p{4.6cm}
+                    >{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+System & Parameters & Initialisation & Training data as reported & Objective
+and corruption & Context length \\
+\midrule
+CodeFusion \citep{SinghETAL2023CodeFusion} & 75M & From scratch, not an \AR{}
+conversion & Unlabelled code, then paired natural-language and program
+examples & Continuous embedding-space diffusion; encoder, denoiser and decoder
+fine-tuned jointly & \unreported{} \\
+LLaDA \citep{NieETAL2025LLaDA} & 8B & From scratch & Approximately 2.3T tokens;
+4.5M prompt--response pairs for SFT & Masking-based diffusion objective, loss
+applied only within the response region; padded EOS tokens maskable &
+\unreported{} \\
+Block Diffusion \citep{ArriolaETAL2025BlockDiffusion} & 110M & \unreported{} &
+LM1B, 65B tokens; OpenWebText for the generation-length study & Block
+diffusion: bidirectional within the active block, causal across blocks & 1024 \\
+DiffuCoder \citep{GongETAL2025DiffuCoder} & 7B & Qwen2.5-Coder & 130B code
+tokens; 436K code instruction samples for SFT; 21K test-verifiable tasks for RL
+& Masked denoising with an absorbing transition matrix, cross-entropy on masked
+positions; coupled-GRPO post-training & \unreported{} \\
+Dream-Coder 7B \citep{XieETAL2025DreamCoder} & 7B & Qwen2.5-Coder-7B, adapted
+by shift operations & 5M code instruction examples with random truncation for
+SFT; 17K prompts with unit-test rewards for RL & Absorbing-state diffusion with
+weighted masking and context-adaptive noise rescheduling; GRPO-style RL &
+\unreported{} \\
+DreamOn \citep{WuETAL2026DreamOn} & 7B & Dream-Coder 7B, held fixed in the
+ablation & Training sequences augmented with \texttt{[expand]} and
+\texttt{[delete]} targets, both mapped to masks in the forward process & Masked
+diffusion with learned expansion and deletion states & 1024 training context;
+expansion capped at $L_{\max}=128$ \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} & 8B & Pre-annealing
+autoregressive Seed-Coder checkpoint & Seed-Coder data pipeline retained;
+Seed-Coder instruction-tuning data reused; no RL stage & Block diffusion at
+block size 4 with a block-wise clipped noise schedule, tailored warmup, and a
+forced mask when independent sampling leaves a block intact & \unreported{} \\
+Mercury Coder \citep{KhannaETAL2025Mercury} & \unreported{} & From
+initialisation, not an \AR{} conversion & \unreported{} & Standard Transformer
+trained to predict multiple tokens in parallel; decoder described as
+coarse-to-fine & \unreported{} \\
+AnCoder \citep{xue2026ancoder} & 809M & 494M autoregressive model & 3.35M Python
+examples, approximately 1.1B tokens; no RL stage & Masked diffusion with anchor
+supervision weighted by abstract-syntax-tree depth & \unreported{} \\
+TreeDiff \citep{zeng2025treediff} & \unreported{} & \unreported{} &
+\unreported{}; each sample parsed into an abstract syntax tree & Masked
+diffusion with tiered mask weights by AST node type under a fixed per-step mask
+budget; separate span variant corrupting whole subtrees & \unreported{} \\
+ReFusion \citep{LiETAL2026ReFusion} & \unreported{} & \unreported{} &
+120K-example controlled retraining comparison & Diffusion-based slot selection
+with parallel autoregressive infilling; token reconstruction over a separate
+clean-data vocabulary & \unreported{} \\
+CDC \citep{ShaoETAL2026CDC} & 1.5B surrogate scorer & Dream-Coder 7B backbone &
+Execution-derived labels for the surrogate & Training-free analysis-guided
+operators applied during reverse denoising; surrogate trained separately &
+\unreported{} \\
+CFG-CD \citep{MuendlerETAL2025ConstrainedDLLM} & -- & Dream 7B and
+Dream-Coder 7B backbones & -- & Training-free grammar-constrained decoding over
+a masked diffusion model & \unreported{} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Evaluation coverage of the surveyed systems as reported by their
+sources, in the row order of Table~\ref{tab:master_comparison}. Benchmarks and
+metrics are those this survey records the source as reporting for code;
+non-code evaluations are noted where they are the only ones reported.
+``Decoding budget'' reproduces the nominal configuration the source states, not
+a compute measurement: one nominal 256-step budget has been measured to span
+128 to 513 forward passes depending on the remasking rule \citep{shah2026care}.
+\unreported{} marks a property the source does not state.}
+\label{tab:ext_evaluation}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}
+                    >{\raggedright\arraybackslash}p{5.4cm}
+                    >{\raggedright\arraybackslash}p{4.4cm}
+                    >{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+System & Code benchmarks reported & Metrics & Decoding budget as reported \\
+\midrule
+CodeFusion \citep{SinghETAL2023CodeFusion} & Python, Bash and Excel
+conditional-formatting generation & Top-1, top-3 and top-5 accuracy; syntactic
+validity reported separately & Diffusion timesteps swept, with quality
+improving then stabilising; average inference latency 2318~ms; average and
+maximum GPU memory 928~MB and 1042~MB \\
+LLaDA \citep{NieETAL2025LLaDA} & \HumanEval{}, plus four further ablation
+benchmarks not named in this survey & \passk{1} & Block length $L'$ swept at
+2, 4, 8 and 32 against full-sequence sampling, under fixed-length and
+variable-length remasking strategies \\
+Block Diffusion \citep{ArriolaETAL2025BlockDiffusion} & None; evaluated on
+natural-language modelling and generation length & Perplexity bound; maximum
+and median generation length & Block size $L'$ varied at training time;
+generation-length study samples 500 documents \\
+DiffuCoder \citep{GongETAL2025DiffuCoder} & \HumanEval{}, \MBPP{},
+\EvalPlus{}, \BigCodeBench{} Full and Hard, LiveCodeBench & \passk{1} &
+Tokens per diffusion step exposed as a speed--quality control, with total steps
+determined by generation length and tokens per step; temperature, top-$p$,
+sampling algorithm and maximum generation length exposed; temperature 1.2 used
+for RL \\
+Dream-Coder 7B \citep{XieETAL2025DreamCoder} & LiveCodeBench; \HumanEval{},
+\MBPP{} and \HumanEvalInfill{} appear for this checkpoint only in later
+evaluations by other systems & \passk{1} & \unreported{}: no step count,
+remasking rule, temperature or maximum length accompanies the LiveCodeBench
+figures \\
+DreamOn \citep{WuETAL2026DreamOn} & \HumanEvalInfill{} single-line and
+multi-line; SantaCoder-FIM & \passk{1} & Official evaluation scripts,
+temperature 0.2, top-$p$ 0.9; initial mask length 64 in the single-line setting \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} & CanItEdit; Aider &
+\passk{1} & Diffusion steps, generation length, block length, temperature,
+remasking strategy and an optional decoding threshold all specified \\
+Mercury Coder \citep{KhannaETAL2025Mercury} & \HumanEval{}; a human-rated
+coding evaluation & \passk{1}; throughput in \tokpersec{} & \unreported{}:
+neither step count nor schedule is reported; throughput measured by a third
+party on unreleased prompts of about 1,000 input and output tokens, with batch
+size, concurrency, quantisation and GPU count unreported \\
+AnCoder \citep{xue2026ancoder} & \HumanEval{} & \passk{1}; syntactic validity &
+2,048 denoising steps, 20 samples per prompt, temperature 0.8; a 256-step
+setting also reported, with the two ablation arms run at different remask rates \\
+TreeDiff \citep{zeng2025treediff} & \HumanEval{}, \HumanEval{}+, \MBPP{} &
+\passk{1} & 256 and 512 denoising steps; temperature 0; single runs with no
+seeds reported \\
+ReFusion \citep{LiETAL2026ReFusion} & \HumanEval{}, \MBPP{}, and its own
+benchmark set for the speed comparison & \passk{1}; average throughput and
+speed-up against named baselines & \unreported{} \\
+CDC \citep{ShaoETAL2026CDC} & \HumanEvalX{} C++; MBPP-C++ & Functional
+accuracy & 512-token limit; the remasking predicate may use an exact oracle or
+the surrogate score, and which one the reported runs use is \unreported{} \\
+CFG-CD \citep{MuendlerETAL2025ConstrainedDLLM} & \HumanEvalX{} C++ & Grammar
+acceptance; \passk{1} & 32 steps for the headline comparison, with additional
+budgets from 16 to 256 steps for two backbones; seeds 0 to 3 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Released artefacts and reproducibility for the surveyed systems, in
+the row order of Table~\ref{tab:master_comparison}. Each cell records what this
+survey finds the source stating about its own release; \unreported{} means the
+source does not state what was released and is not evidence that nothing was,
+and -- marks a field that does not apply. ``Decoding configuration'' follows
+the disclosure rule of Section~\ref{sec:evaluation}, under which a
+configuration counts as complete only if it is stated for every
+code-generation result the paper reports. No source in this table names a
+licence for its released artefacts.}
+\label{tab:ext_artifacts}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}
+                    >{\raggedright\arraybackslash}p{3.0cm}
+                    >{\raggedright\arraybackslash}p{3.4cm}
+                    >{\raggedright\arraybackslash}p{3.6cm}
+                    >{\raggedright\arraybackslash}p{4.2cm}
+                    >{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+System & Weights & Code and pipelines & Training data & Decoding configuration
+& Licence \\
+\midrule
+CodeFusion \citep{SinghETAL2023CodeFusion} & \unreported{} & \unreported{} &
+\unreported{} & Partial: timestep sweep, latency and memory reported &
+\unreported{} \\
+LLaDA \citep{NieETAL2025LLaDA} & Open-weight checkpoint, per the third-party
+compute-aware audit of Section~\ref{sec:evaluation} & \unreported{} & Described only: token
+count and SFT pair count stated & Partial: block length and remasking strategy
+stated for the ablations & \unreported{} \\
+Block Diffusion \citep{ArriolaETAL2025BlockDiffusion} & \unreported{} &
+\unreported{} & Described only: named public corpora & Partial: block size and
+sampling protocol stated; decoding cost reported in function evaluations &
+\unreported{} \\
+DiffuCoder \citep{GongETAL2025DiffuCoder} & Open model parameters and training
+objectives & \unreported{} & Proprietary 130B-token curation pipeline &
+Partial: steps, remasking rule and stopping rule stated; noise schedule,
+temperature, sample count and variance not stated for every result &
+\unreported{} \\
+Dream-Coder 7B \citep{XieETAL2025DreamCoder} & Open checkpoints & Data-synthesis
+pipelines and training recipes released & Described only, through the released
+synthesis pipeline & None under the disclosure rule: no step count, schedule,
+remasking rule, stopping rule, temperature or seed count for every result &
+\unreported{} \\
+DreamOn \citep{WuETAL2026DreamOn} & \unreported{} & Uses the official
+evaluation scripts of the infilling benchmark & \unreported{} & Partial:
+temperature, top-$p$ and initial mask length stated & \unreported{} \\
+Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} & \unreported{} &
+\unreported{}; reuses the Seed-Coder architecture and data pipeline & Described
+only: Seed-Coder pipeline and instruction data & Complete as stated: steps,
+generation length, block length, temperature, remasking strategy and decoding
+threshold & \unreported{} \\
+Mercury Coder \citep{KhannaETAL2025Mercury} & Hosted interface only; no weights
+released & \unreported{} & None: no verifiable training data & None: neither
+steps nor schedule reported; serving configuration behind the throughput
+figures undisclosed & \unreported{} \\
+AnCoder \citep{xue2026ancoder} & \unreported{} & \unreported{} & Described
+only: example and token counts stated & Partial: steps, samples per prompt and
+temperature stated; remask rates differ between ablation arms and no variance
+is reported & \unreported{} \\
+TreeDiff \citep{zeng2025treediff} & \unreported{} & \unreported{} &
+\unreported{} & Partial: step counts and temperature stated; no seeds &
+\unreported{} \\
+ReFusion \citep{LiETAL2026ReFusion} & \unreported{} & \unreported{} &
+Described only: retraining set size stated & \unreported{}; the headline
+speed-up is not reconstructible from the paper's own throughput table &
+\unreported{} \\
+CDC \citep{ShaoETAL2026CDC} & -- (operates on a released backbone) &
+\unreported{} & Described only: surrogate trained on execution-derived labels &
+Partial: token limit stated; the remasking predicate used in the reported runs
+is not specified & \unreported{} \\
+CFG-CD \citep{MuendlerETAL2025ConstrainedDLLM} & -- (operates on released
+backbones) & Generations and grammar labels released, and re-analysed in
+Table~\ref{tab:cfgcd_recompile} & -- & Complete as stated: 47
+model--step--seed configurations with named step budgets and seeds &
+\unreported{} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
 
 \section{Benchmark Catalogue}
+\label{app:benchmark_catalogue}
 \assignment{Anika Islam}{Naol Taye Dibaba, Daksh Kumar, Yi Wei}
 Document benchmark task, language, version, metric, test visibility, contamination concerns, and known limitations.
 
 \section{Claim Ledger}
+\label{app:claim_ledger}
 \assignment{Muhammad Hassan}{Tanishka Randive, Amirkia Rafiei Oskooei}
 List major survey claims, supporting and contradicting evidence, and confidence levels.
 
 \section{Reproducibility Checklist}
+\label{app:repro_checklist}
 \assignment{Moaz Akram Khan}{Kaustubh Neemkar, Beg\"um Atay, Sheikh Mostofa Amir Foisol}
-Provide links or anonymized supplementary materials for the literature database, plotting scripts, and analysis code.
+
+Two different claims travel under the word reproducibility in a secondary
+study, and this appendix keeps them apart. The first concerns this review:
+what another team would need in order to repeat the search, screening,
+extraction and analysis behind it, and which of those steps our record
+actually supports. The second concerns the literature the review reads: what a
+primary study on diffusion for code must report before anybody outside its
+author list can check its results. The first is a statement about our
+apparatus and its gaps; the second is a reporting standard addressed to the
+field. Conflating them would let a well-documented survey procedure stand in
+for evidence quality, or the reverse.
+
+\paragraph{Repeating this review.}
+The apparatus is carried by three appendices.
+Appendix~\ref{app:search_protocol} holds the search strings, the sources
+actually reached, the date window, the three retrieval routes with their
+separate yields, and a statement of which screening stages are recoverable
+from our records and which are not;
+Appendix~\ref{app:extraction_schema} holds the data dictionary that every
+extracted record was filled against; and Appendix~\ref{app:claim_ledger} maps
+each major claim to its supporting and contradicting evidence with a
+confidence label. Together with the inclusion and exclusion criteria of
+Section~\ref{sec:inclusion_exclusion}, these fix the decision rules: a
+replicator can apply the same criteria to a record set and the same schema to
+a paper, and can audit any claim in the body against the ledger entry behind
+it. That much of the procedure is portable, and it follows the reporting
+expectations for an \SLR{} in software engineering
+\citep{KitchenhamChartersETAL2007SLRGuidelines,PetersenETAL2008Mapping}.
+
+What is not portable is the record set itself, and
+Section~\ref{sec:review_limitations} states why. Of the 152 papers read in
+full, 80 came from the keyword searches, 51 were added from related work noted
+during screening and 21 from follow-up searches prompted by gaps that became
+visible during extraction, so just under half the corpus arrived through routes
+driven by what had already been read rather than by a fixed query. Semantic
+Scholar and Google Scholar were unreachable from our working environment
+throughout the review period and we hold no record of searches against
+subscription indexes, so backward tracing was performed by reading reference
+lists and forward tracing was performed by hand and is the weaker of the two.
+Screening counts at the title-and-abstract stage were not retained as the
+review proceeded, so no \textsc{prisma} flow diagram with per-stage exclusion
+counts can be supplied \citep{PageETAL2021PRISMA}. Extraction was performed by
+a single reviewer per paper: every value was verified against the primary
+document, but no subset was extracted twice, so no inter-rater agreement
+statistic exists for this material. A replicator should therefore expect to
+reproduce our screening decisions on a shared record set, and should not expect
+to reproduce the record set from the search strings alone. Counts reported in
+the body as holding ``over our extraction'' --- the number of benchmarks that
+measure corpus overlap, or the number of papers reporting dispersion across
+runs --- are properties of that single pass, and are checkable only by
+re-reading the cited papers against the schema.
+
+\paragraph{What the repository provides, and what it does not.}
+The supplementary repository contains exactly one computational artifact, the
+re-analysis reported in Section~\ref{subsec:verification-formal}. It sits in
+\texttt{reproducibility/section\_9\_5/} and has four parts. The script
+\texttt{reanalyze\_cfgcd.py} recompiles and links the authors' released
+generations; it does not generate programs and does not re-execute benchmark
+tests, so pass labels remain the released ones. A \texttt{README.md} gives
+the input archive with its SHA-256 digest, the software versions used, the
+exact commands, and the condition definitions and denominators. An
+\texttt{evidence.md} records the claim locations checked in each cited source
+and the limits that affect their interpretation. A \texttt{results/}
+directory carries the aggregates behind Table~\ref{tab:cfgcd_recompile}:
+pooled rates and denominators by condition, a standard-library header
+sensitivity check, the inventory of available runs, a check of 48 released
+percentages against the source preprint, paired passing-to-failing and
+failing-to-passing counts, bootstrap effect intervals, and the identifiers of
+the three inspected examples. The repository root otherwise holds only a
+\texttt{README.md} heading.
+
+Nothing else is provided. There is no exported literature database or
+screening spreadsheet, no plotting or table-generation scripts, and no
+re-analysis for any other subsection; every other number in this survey is a
+quotation from a source or a count over the extraction described above, and is
+checked by returning to the source. We state this rather than describing an
+artifact set we do not have, since a reproducibility appendix that overstates
+its holdings is worse than one that is narrow and accurate. Readers who need
+the extraction record for a specific claim should treat
+Appendix~\ref{app:claim_ledger} as the authoritative index into it.
+
+\paragraph{A checklist for primary studies.}
+Table~\ref{tab:repro_checklist} is the second object: the items a
+diffusion-for-code paper must report for its results to be checkable by
+others, with the failure mode this review observed when each is absent. It
+operationalizes the recommended evaluation protocol of
+Section~\ref{subsec:eval-protocol} and introduces no requirement beyond it;
+the protocol states what should be reported, and the table states, item by
+item, what goes wrong in this literature when it is not. Two items are stated
+more sharply than the protocol's prose, in both cases following
+Section~\ref{sec:evaluation}'s own measurements rather than adding a demand:
+forward passes per generated sequence are required alongside the nominal
+denoising budget, because a nominal 256-step budget was found to cover between
+128 and 513 actual forward passes \citep{shah2026care}; and a contamination
+control must be named together with its scope, because checking contamination
+and measuring it are reported in this literature as though they were the same
+act.
+
+The table is meant to be used as a referee would use it, one row at a time,
+against the paper in hand. An item that a study cannot supply is not a defect
+in itself: the honest response is to mark it \unreported{} and to say what
+follows, which is usually that affected comparisons are \compPartial{} or
+\compNon{} rather than \compDirect{}. What the table does not permit is
+silence. Across the systems tabulated in
+Table~\ref{tab:diffusion-reproducibility}, none reports every field that
+applies to it and none reports a complete configuration on both sides of a
+diffusion-versus-autoregressive comparison, which is the reporting state these
+items are written to change.
+
+\begin{table*}[t]
+\centering
+% Single-spaced inside the float: the review class option sets
+% \baselinestretch globally, which otherwise makes this table overrun a page.
+\def\baselinestretch{1}\footnotesize
+\caption{Reproducibility checklist for primary studies on diffusion-based code
+generation, grouped by category. Each row states an item a paper should
+report, why the item is needed to check the result, and the failure mode this
+review observed in papers that omit it. The items operationalize the
+recommended evaluation protocol of Section~\ref{subsec:eval-protocol} and are
+intended for use as a referee's checklist, one row at a time. An item that
+cannot be supplied should be marked \unreported{} and its consequence for
+comparability stated, not left silent.}
+\label{tab:repro_checklist}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{0.26\textwidth}p{0.33\textwidth}p{0.35\textwidth}@{}}
+\toprule
+\textbf{Item to report} & \textbf{Why it is needed} & \textbf{Observed failure mode when missing} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Task and benchmark provenance}} \\
+Benchmark release identifier (version string or commit), split, and any
+instance filtering or prompt change &
+Fixes which problems the score is over &
+Frozen benchmarks are revised without identifiers, so one benchmark name need
+not denote the same problems across papers
+\citep{zhuo2024bigcodebench,LiuETAL2023EvalPlus,ding2023crosscodeeval} \\
+Test visibility and location: public, hidden from the prompt, hidden from
+release, generated, or curated &
+Separates leakage control from auditability &
+Withholding tests from the prompt and from public release are different acts,
+and a suite nobody outside the hosting team can inspect cannot be recomputed
+\citep{kapoor2025holistic} \\
+Contamination control actually run, with its scope and, for time slicing, the
+date window and snapshot identifier &
+Distinguishes a control that was applied from overlap that was measured &
+Checking is reported as though it were measurement; detectors score at chance
+against rephrased items and against post-training exposure
+\citep{yang2023rethinking,kocyigit2026posttraining,jain2024livecodebench} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Correctness and failure handling}} \\
+Primary metric with its estimator, the number of attempted candidates, and the
+success rule &
+Makes the denominator explicit &
+Invalid candidates removed from the denominator let resampling, reranking and
+filtering produce the same score under different procedures \\
+Failure accounting: which of syntax error, compilation failure, runtime
+failure, timeout and empty output count as unsuccessful &
+Fixes what a reported rate is a rate of &
+Grammar acceptance, compilation and test success diverge sharply on the same
+outputs, so a single ``validity'' rate is uninterpretable
+(Table~\ref{tab:cfgcd_recompile}) \\
+For repair, how plausible patches are separated from correct ones &
+Prevents test-suite adequacy standing in for correctness &
+Audits find passing patches whose fix was in the issue text and others weak
+tests cannot separate from incorrect ones
+\citep{just2014defects4j,lin2017quixbugs,aleithan2024swebench,yu2025utboost} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Diffusion decoding configuration}} \\
+Nominal denoising budget \emph{and} forward passes per generated sequence &
+Puts quality and cost on one compute axis &
+One nominal 256-step budget covers between 128 and 513 actual forward passes,
+making step-matched comparisons uninterpretable as compute comparisons
+\citep{shah2026care} \\
+Noise schedule, remasking or token-selection rule, stopping criterion,
+generation or block length, and any verifier or search budget &
+Identifies the sampler that produced the number &
+No diffusion system in Table~\ref{tab:diffusion-reproducibility} reports a
+noise schedule, and the one system tabulating both families gives no step
+count or remasking rule \citep{xie2025dreamcoder} \\
+Temperature, sampling procedure, sample count, seeds, and dispersion across
+repeated runs &
+Supplies an interval around the margin &
+Only four extracted papers report dispersion, so most reported gaps carry no
+interval and cannot be separated from run-to-run variation \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Model and training provenance}} \\
+Initialization checkpoint, its corpus, and the post-training stages applied to
+each side of a comparison &
+Attributes a gain to the paradigm or to the pipeline &
+Code diffusion models are adapted from \AR{} checkpoints and none measures
+overlap with its own or the checkpoint's corpus, so inherited exposure cannot
+be bounded \citep{gong2025diffucoder,xie2025dreamcoder} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Efficiency and system conditions}} \\
+Accelerator and device count, numerical precision, batch size, input and
+output lengths, and what the timer includes &
+Defines the workload a speed figure describes &
+The highest throughput figures belong to hosted systems that release neither
+weights nor decoding settings and cannot be placed on a common compute axis
+\citep{khanna2025mercury} \\
+Peak memory and energy, or an explicit \unreported{} mark &
+Keeps absent measurements from being inferred &
+Resource costs invisible to throughput go unrecorded, and absence is read as
+a null result rather than as missing data \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{Artifacts}} \\
+Code, checkpoints, prompts, evaluation harness, and per-item raw outputs &
+Permits recomputation and external audit &
+Leakage can enter through the evaluation code itself, and inspecting accuracy
+alone does not reveal it \citep{kapoor2025holistic} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 
 \end{document}

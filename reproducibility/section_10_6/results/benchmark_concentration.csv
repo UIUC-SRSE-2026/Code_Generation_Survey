@@ -1,0 +1,13 @@
+benchmark,n_comparisons
+HumanEval-X C++,14
+HumanEval,10
+MBPP,7
+HumanEval-Infilling single-line,2
+CanItEdit,2
+LiveCodeBench v6,1
+own benchmark set,1
+HumanEval-Infilling mean single+multi,1
+CWEval,1
+Spider,1
+Coeditor single-round,1
+code benchmarks,1

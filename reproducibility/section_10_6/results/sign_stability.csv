@@ -1,0 +1,5 @@
+source_key,n_comparisons,signs,inconsistent,detail
+ChengETAL2025SDAR,4,mixed,True,HumanEval pass@1 -2.10; MBPP pass@1 -1.50; HumanEval pass@1 +2.40; MBPP pass@1 -3.50
+FanETAL2026StableDiffCoder,2,positive,False,CanItEdit pass@1 +9.50; CanItEdit pass@1 +10.50
+LiETAL2025ReFusion,2,mixed,True,HumanEval pass@1 +6.40; MBPP pass@1 -7.80
+ZhuETAL2026FLARE,2,negative,False,HumanEval pass@1 -9.75; LiveCodeBench v6 pass@1 -44.00

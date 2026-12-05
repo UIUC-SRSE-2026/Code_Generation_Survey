@@ -1,0 +1,18 @@
+id,source_key,benchmark,n,p1,p2,delta_pp,half_width_pp,below_floor
+1,ChengETAL2025SDAR,HumanEval,164,42.1,40.0,-2.10,10.65,True
+3,ChengETAL2025SDAR,HumanEval,164,84.8,87.2,+2.40,7.51,True
+5,LiETAL2025ReFusion,HumanEval,164,63.7,70.1,+6.40,10.16,True
+9,ZhuETAL2026FLARE,HumanEval,164,92.1,82.3,-9.75,7.16,False
+12,GuptaETAL2026SpeculativeRefinement,HumanEval,164,44.5,25.6,-18.90,10.12,False
+14,WangETAL2025D2F,HumanEval,164,54.3,55.5,+1.20,10.77,True
+18,HerscheETAL2026CoDiLa,HumanEval,164,24.4,51.8,+27.40,10.08,False
+23,MundlerETAL25CFGCD,HumanEval-X C++,164,6.6,9.5,+2.90,5.88,True
+25,ZhangETAL2026LAVE,HumanEval-X C++,164,25.6,33.5,+7.90,9.84,True
+39,MundlerETAL25CFGCD,HumanEval-X C++,164,27.3,38.2,+10.90,10.09,False
+40,MundlerETAL25CFGCD,HumanEval-X C++,164,4.3,16.8,+12.50,6.51,False
+41,MundlerETAL25CFGCD,HumanEval-X C++,164,10.1,27.9,+17.80,8.27,False
+42,MundlerETAL25CFGCD,HumanEval-X C++,164,24.5,36.7,+12.20,9.89,False
+43,MundlerETAL25CFGCD,HumanEval-X C++,164,6.6,9.5,+2.90,5.88,True
+44,MundlerETAL25CFGCD,HumanEval-X C++,164,3.7,5.2,+1.50,4.46,True
+45,MundlerETAL25CFGCD,HumanEval-X C++,164,3.8,5.3,+1.50,4.51,True
+46,MundlerETAL25CFGCD,HumanEval-X C++,164,12.5,14.8,+2.30,7.43,True
