@@ -260,6 +260,7 @@ confidently the available evidence supports these conclusions. Together, they
 provide the structure for the remainder of the survey and guide the search,
 selection, and evaluation of the literature.
 \subsection{Search Strategy}
+\label{sec:search_strategy}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
 Describe:
 \begin{itemize}[leftmargin=*]
@@ -271,15 +272,76 @@ Describe:
 \end{itemize}
 
 \subsection{Inclusion and Exclusion Criteria}
+\label{sec:inclusion_exclusion}
+
 \assignment{Anika Islam}{Shema Boris Benimana, Rahul Bharti}
-Specify criteria for:
-\begin{itemize}[leftmargin=*]
-    \item core diffusion-for-code papers;
-    \item general discrete-diffusion papers with direct technical relevance;
-    \item autoregressive comparators and enabling methods;
-    \item benchmark and evaluation references;
-    \item excluded works and reasons for exclusion.
-\end{itemize}
+
+Records identified through the search strategy in sub-section~\ref{sec:search_strategy},
+together with papers added through citation tracing and follow-up searches, were
+screened using predefined inclusion and exclusion
+criteria~\citep{KitchenhamChartersETAL2007SLRGuidelines,PageETAL2021PRISMA},
+first by title and abstract and then by full text. Eligible literature was
+organized into four categories to distinguish core evidence from supporting
+technical and evaluation literature.
+\paragraph{Core diffusion-for-code papers.}
+We included papers whose primary contribution applies discrete diffusion or
+iterative non-autoregressive denoising to code generation, completion,
+infilling, editing, repair or related synthesis tasks. This includes
+code-specialized systems and code adaptations of general diffusion models, such
+as DiffuCoder~\citep{gong2025diffucoder},
+Dream-Coder~\citep{xie2025dreamcoder} and
+Stable-DiffCoder~\citep{FanETAL2026StableDiffCoder}. Peer-reviewed papers,
+preprints and technical reports were retained when sufficient primary
+technical evidence was available, with publication status recorded separately.
+Closed-weight systems available only through hosted interfaces, such as
+Mercury~\citep{khanna2025mercury}, were included only when accompanied by a
+technical report or reproducible benchmark results and are marked as
+unverifiable wherever they are discussed. One exception to the
+discrete-diffusion requirement is
+CodeFusion~\citep{SinghETAL2023CodeFusion}, which diffuses in a continuous
+embedding space rather than over discrete tokens. It is retained as an early
+code-specific comparator because later sections discuss its architecture,
+denoising budget and efficiency alongside the discrete systems.
+\paragraph{General discrete-diffusion papers.}
+We included general discrete-diffusion work when its formulation, objective,
+architecture or sampling mechanism was directly adopted by or necessary to
+understand a core code-generation method. Examples include
+D3PM~\citep{austin2021d3pm}, SEDD~\citep{lou2024sedd},
+MDLM~\citep{sahoo2024mdlm,shi2024masked}, LLaDA~\citep{nie2025llada} and
+BD3-LM~\citep{arriola2025block}. Diffusion work in unrelated domains was
+excluded unless it introduced a mechanism directly relevant to code generation.
+\paragraph{Autoregressive comparators and enabling methods.}
+Autoregressive code models were included when used as baselines, initialization
+sources or direct comparison systems, including CodeLlama~\citep{roziere2023codellama},
+StarCoder~\citep{li2023starcoder}, DeepSeek-Coder~\citep{guo2024deepseekcoder}
+and Qwen2.5-Coder~\citep{hui2024qwen25coder}. Enabling methods such as
+fill-in-the-middle training~\citep{BavarianETAL2022FIM} and mask-predict
+decoding~\citep{GhazvininejadETAL2019MaskPredict} were included when adopted,
+extended or directly compared by diffusion-based systems.
+
+\paragraph{Benchmark and evaluation references.}
+Benchmark papers were included when they defined or analyzed an evaluation used
+in the survey, including HumanEval~\citep{chen2021evaluating},
+MBPP~\citep{austin2021program}, MultiPL-E~\citep{cassano2022multiple} and
+SWE-bench and its variants~\citep{JimenezETAL2024SWEBench,
+chowdhury2024swebenchverified}. Work addressing contamination or evaluation
+validity was also included when it affected the interpretation of reported
+results~\citep{riddell2024quantifying}.
+
+\paragraph{Exclusion criteria.}
+We excluded (i) continuous-diffusion methods with no direct role in discrete
+code generation, (ii) papers that only mention code as an incidental
+application without code-specific methods or evaluation, (iii) records without
+sufficient primary text to verify relevant technical claims and (iv) duplicate
+reports of the same work. Duplicate versions were consolidated using the most
+complete technical version. Papers were not excluded because their results were
+negative or inconclusive; such evidence is retained to support balanced
+assessment of the literature.
+
+These criteria define the scope of the review while keeping inclusion separate
+from result comparability. Differences in model scale, training data,
+benchmarks, decoding budgets and experimental settings are instead recorded
+during evidence extraction and considered in the evaluation sections.
 
 \subsection{Evidence Extraction and Verification}
 \assignment{Arushi Waddepalli}{Sadif Ahmed, Yi Wei, Daksh Kumar}
