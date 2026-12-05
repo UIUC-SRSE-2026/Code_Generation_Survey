@@ -211,7 +211,7 @@ natural language modeling \citep{Feng2020CodeBERT,Wang2021CodeT5}. Moreover, a
 single specification can admit many syntactically different but functionally
 equivalent implementations, making execution-based evaluation and diverse
 candidate generation particularly important
-\citep{Chen2021Codex,li2022alphacode}. Together, these properties make code
+\citep{ChenETAL2021Codex,li2022alphacode}. Together, these properties make code
 generation a distinctive sequence-generation problem.
 
 Most existing code-generation systems rely on left-to-right autoregressive (AR)
@@ -447,7 +447,7 @@ extended or directly compared by diffusion-based systems.
 
 \paragraph{Benchmark and evaluation references.}
 Benchmark papers were included when they defined or analyzed an evaluation used
-in the survey, including HumanEval~\citep{chen2021evaluating},
+in the survey, including HumanEval~\citep{ChenETAL2021Codex},
 MBPP~\citep{austin2021program}, MultiPL-E~\citep{cassano2022multiple} and
 SWE-bench and its variants~\citep{JimenezETAL2024SWEBench,chowdhury2024swebenchverified}. Work addressing contamination or evaluation
 validity was also included when it affected the interpretation of reported
@@ -512,7 +512,7 @@ metadata claim is not a publication record: \citet{badertdinov2025swerebench}
 names NeurIPS 2025 in a comments field, with no camera-ready header, proceedings
 page or DOI in the version we read. The 93 include model and benchmark releases
 that the survey depends on throughout
-\citep{chen2021evaluating,cassano2022multiple,chowdhury2024swebenchverified,li2023starcoder,roziere2023codellama,guo2024deepseekcoder,gunasekar2023textbooks,hui2024qwen25coder,cao2026qwen3coder,elkishky2025competitive,gautam2024supercoder,gong2025diffucoder}.
+\citep{ChenETAL2021Codex,cassano2022multiple,chowdhury2024swebenchverified,li2023starcoder,roziere2023codellama,guo2024deepseekcoder,gunasekar2023textbooks,hui2024qwen25coder,QwenTeam2026Qwen3CoderNext,elkishky2025competitive,gautam2024supercoder,gong2025diffucoder}.
 We do not treat a strong reported number from an unreviewed release as evidence of
 the same weight as a reviewed result, and we mark the venue as unconfirmed
 wherever we could not find it in the document.
@@ -754,7 +754,7 @@ five describe the generative process; the remaining three describe the informati
 and feedback that guide it. These axes are analytically distinct but coupled:
 block factorization changes available generation orders, while length constraints
 affect whether a partially generated program can still satisfy a grammar
-\citep{arriola2025block,zhang2026lave}. The taxonomy records these interactions
+\citep{arriola2025block,ZhangETAL2026LAVE}. The taxonomy records these interactions
 rather than treating every combination as equally realizable.
 
 \paragraph{Representation: what is the modeled state?}
@@ -782,7 +782,7 @@ Within this family, the choice of corrupted positions remains consequential.
 Stable-DiffCoder corrupts a selected block, clips its masking probability, and
 forcibly masks one position when independent sampling leaves the block intact;
 the fallback, rather than clipping alone, ensures a nonempty reconstruction
-target \citep{fan2026stablediffcoder}. DreamOn instead augments training sequences
+target \citep{FanETAL2026StableDiffCoder}. DreamOn instead augments training sequences
 with \texttt{[expand]} and \texttt{[delete]} targets, both always mapped to masks
 in the forward process \citep{wu2026dreamon}. Thus, two methods described as
 masked diffusion can differ in which information is withheld and whether their
@@ -822,7 +822,7 @@ The latter is evaluated on AlpacaEval, so it establishes a design example rather
 than evidence of code correctness. Moreover, LAVE's forced-sequential baseline
 can reduce functional success relative to unconstrained diffusion, demonstrating
 that adapting a decoder to a grammar by changing its order is not neutral
-\citep{zhang2026lave}.
+\citep{ZhangETAL2026LAVE}.
 
 \paragraph{Length mechanism: how is output extent determined?}
 A fixed canvas requires an allocated number of positions, which need not equal
@@ -839,7 +839,7 @@ blocks, whereas Planned Diffusion fixes chunk lengths before its denoising stage
 \citep{arriola2025block,israel2026planneddiffusion}.
 Autoregressive InCoder and fill-in-the-middle (FIM) models also generate missing
 spans without knowing their exact lengths in advance, using sentinel-based
-conditioning and stopping tokens \citep{fried2023incoder,bavarian2022fim}.
+conditioning and stopping tokens \citep{fried2023incoder,BavarianETAL2022FIM}.
 Infilling is therefore a shared capability; the relevant comparison concerns
 length robustness, context use, and cost, rather than whether infilling is
 possible at all.
@@ -850,7 +850,7 @@ repository context should be recorded separately, along with whether they are
 available during training or deployment. Plan conditioning prepends an external
 autoregressive model's natural-language plan and keeps it visible throughout
 denoising \citep{stsauver2026thinkfirst}. In contrast, the hints studied by
-\citet{ouyang2026static} reveal reference-solution tokens only during reinforcement
+\citet{OuyangETAL2026StaticRewards} reveal reference-solution tokens only during reinforcement
 learning rollouts; their evaluation uses no hints. Treating these training hints
 as an inference capability would misrepresent the available information.
 Repository context is also a distinct conditioning category: RepoCoder's
@@ -875,7 +875,7 @@ holes, however, can accept states that cannot be completed on the actual fixed
 canvas. LAVE samples assignments to internal masked positions and checks
 resulting prefixes with a parser; finite lookahead can miss valid assignments,
 and its extendability definition excludes the maximum-generation-length limit
-\citep{zhang2026lave}. Constraint coverage and approximation therefore belong in
+\citep{ZhangETAL2026LAVE}. Constraint coverage and approximation therefore belong in
 the taxonomy alongside the name of the structural tool.
 
 \paragraph{Verification: which property is checked at which stage?}
@@ -883,7 +883,7 @@ Verification records both the oracle---tests, execution, a learned critic,
 symbolic analysis, or a formal verifier---and its placement. Test outcomes can
 provide post-rollout training rewards, as in DiffuCoder and Dream-Coder, while
 static checking can provide an execution-free reward
-\citep{gong2025diffucoder,xie2025dreamcoder,ouyang2026static}.
+\citep{gong2025diffucoder,xie2025dreamcoder,OuyangETAL2026StaticRewards}.
 During sampling, CDC offers distinct operators: GradGuide uses a learned
 surrogate with KL-anchored corrections and remasking, whereas Mid-Diffusion
 Feedback Injection localizes analyzer feedback using a partial code property
@@ -911,7 +911,7 @@ Length and training: DreamOn \citep{wu2026dreamon} &
 Python single-line HumanEval-Infilling, \passk{1}: the Dream-Coder-7B variant is less sensitive to initial mask length. &
 Partially comparable: same backbone family and task, but additional infilling training and variable decoding work; Table~2 does not give row-wise uncertainty or matched model-call budgets. \\
 \addlinespace
-Order and grammar: LAVE \citep{zhang2026lave} &
+Order and grammar: LAVE \citep{ZhangETAL2026LAVE} &
 HumanEval-CPP, functional@k: forced sequential constraints can reduce success across the evaluated 7B/8B models. &
 Direct within checkpoint, task, and k: length 256, 128 nominal steps, block size 32, temperature 0.2. Added constraint work is not compute-matched; at least four runs are reported. \\
 \addlinespace
@@ -1105,7 +1105,7 @@ side is weaker. Cache reuse is an architectural property rather than a
 measurement, and \citet{arriola2025block} report decoding cost in function
 evaluations rather than wall-clock time; no end-to-end latency measurement
 isolating blockwise from full-sequence decoding was identified among the papers
-reviewed here, and \citet{fan2026stablediffcoder} describe an inference-speed
+reviewed here, and \citet{FanETAL2026StableDiffCoder} describe an inference-speed
 advantage only as potential. Section~\ref{sec:evaluation} returns to the
 conditions under which efficiency claims can be compared.
 
@@ -1120,7 +1120,7 @@ checkpoint, and report full-sequence sampling best overall, with blockwise
 accuracy rising toward it as blocks grow. Because one concerns the block size a
 model is trained for and the other the block size it is decoded with, the two do
 not measure a common quantity and are not in direct conflict.
-\citet{fan2026stablediffcoder} give one account under which both are expected:
+\citet{FanETAL2026StableDiffCoder} give one account under which both are expected:
 small training blocks present contexts with long, contiguous, clean left-side
 evidence and correspondingly small candidate sets, which they argue allows
 token-level knowledge to be acquired more efficiently than under the
@@ -1192,13 +1192,13 @@ The reverse process of a discrete diffusion model can be trained to predict clea
 
 \paragraph{Variational objectives.} Austin et al.\ (2021, D3PM)~\citep{AustinETAL2021D3PM} generalize DDPM to categorical data via transition-matrix forward processes and a discrete-time ELBO. The transition-matrix choice (uniform, absorbing, nearest-neighbor, embedding-proximal) matters: absorbing corruption performs best for text, and under deterministic masking orders the bound recovers autoregressive or masked-language-modeling losses as special cases.
 
-\paragraph{Denoising cross-entropy.} For absorbing corruption, this bound simplifies further. Sahoo et al.\ (2024, MDLM)~\citep{SahooETAL2024MDLM} introduce a substitution (SUBS) parameterization forbidding re-masking of revealed tokens, reducing the ELBO to a weighted masked-language-modeling cross-entropy that is easier to optimize and empirically tighter; Shi et al.\ (2024)~\citep{ShiETAL2024SimplifiedMasked} and Schiff et al.~\citep{SchiffETAL2025Guidance} extend this to related and uniform-noise settings. The cost is generality---these bounds hold only for absorbing (or uniform) corruption.
+\paragraph{Denoising cross-entropy.} For absorbing corruption, this bound simplifies further. Sahoo et al.\ (2024, MDLM)~\citep{SahooETAL2024MDLM} introduce a substitution (SUBS) parameterization forbidding re-masking of revealed tokens, reducing the ELBO to a weighted masked-language-modeling cross-entropy that is easier to optimize and empirically tighter; Shi et al.\ (2024)~\citep{shi2024masked} and Schiff et al.~\citep{SchiffETAL2025Guidance} extend this to related and uniform-noise settings. The cost is generality---these bounds hold only for absorbing (or uniform) corruption.
 
 \paragraph{Score-based formulations.} Lou et al.\ (2023/2024, SEDD)~\citep{LouETAL2024SEDD} instead learn the concrete score---ratios between neighboring discrete-state probabilities---via a score-entropy loss, reported to cut perplexity 25--75\% versus prior baselines and approach or exceed GPT-2 at matched scale, though its outputs are unnormalized ratios rather than a calibrated distribution.
 
 \paragraph{Continuous-time limits.} Campbell et al.\ (2022)~\citep{CampbellETAL2022ContinuousTime} cast the forward and reverse processes as continuous-time Markov chains with a time-dependent rate matrix, deriving a continuous-time ELBO and tau-leaping/predictor-corrector samplers that remove D3PM's fixed step count; this underlies SEDD and MDLM's continuous-time bound.
 
-\paragraph{Practical simplifications.} Zheng et al.\ (2023, RDM)~\citep{ZhengETAL2024RDM} reparameterize sampling with Bernoulli routing indicators, reducing training to ordinary cross-entropy while reporting better sample quality and decoding flexibility than D3PM-style samplers. More generally, the strictly derived objective is rarely the best-performing one: reweighting the same bound---as in continuous-space diffusion---tends to outperform the nominal ELBO weighting, leaving a persistent gap between principled bounds and what state-of-the-art systems train on.
+\paragraph{Practical simplifications.} Zheng et al.\ (2023, RDM)~\citep{zheng2024reparameterizeddiscretediffusionmodel} reparameterize sampling with Bernoulli routing indicators, reducing training to ordinary cross-entropy while reporting better sample quality and decoding flexibility than D3PM-style samplers. More generally, the strictly derived objective is rarely the best-performing one: reweighting the same bound---as in continuous-space diffusion---tends to outperform the nominal ELBO weighting, leaving a persistent gap between principled bounds and what state-of-the-art systems train on.
 
 \begin{table}[h]
 \centering
@@ -1607,11 +1607,11 @@ Stable-DiffCoder \citep{FanETAL2026StableDiffCoder} &
 Reuses the Seed-Coder instruction-tuning data &
 None reported &
 Code-specific preprint; SFT-only post-training \\
-AnCoder \citep{XueETAL2026AnCoder} &
+AnCoder \citep{xue2026ancoder} &
 3.35M Python examples, approximately 1.1B tokens &
 None reported &
 Code-specific preprint; structural auxiliary supervision \\
-Qwen2.5-Coder \citep{HuiETAL2024Qwen25Coder} &
+Qwen2.5-Coder \citep{hui2024qwen25coder} &
 Coarse-to-fine SFT plus fill-in-the-middle instruction data &
 Offline DPO from execution- and model-judged preferences &
 Autoregressive code-model comparator \\
@@ -1637,13 +1637,13 @@ Recent code-specialised systems commonly initialise from an autoregressive code 
 then apply diffusion adaptation before instruction tuning. DiffuCoder uses 436K instruction
 samples, Dream-Coder uses 5M filtered examples, Stable-DiffCoder reuses its autoregressive
 counterpart's SFT data, and AnCoder trains on 3.35M Python examples
-\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder,FanETAL2026StableDiffCoder,XueETAL2026AnCoder}.
+\citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder,FanETAL2026StableDiffCoder,xue2026ancoder}.
 The counts should not be interpreted as a ranking: the sources do not report matched data
 quality, token reuse, optimisation budgets, or contamination controls. Qwen2.5-Coder
 provides a more explicit autoregressive reference, using broad low-quality instruction
 data followed by smaller high-quality data selected through rejection sampling, and mixing
 fill-in-the-middle examples into SFT to preserve long-context completion ability
-\citep{HuiETAL2024Qwen25Coder}. The diffusion reports do not provide controlled evidence
+\citep{hui2024qwen25coder}. The diffusion reports do not provide controlled evidence
 that this coarse-to-fine recipe transfers unchanged.
 
 SFT also interacts with the fixed output canvas. LLaDA treats padded end-of-sequence tokens
@@ -1679,7 +1679,7 @@ reports results competitive with similarly sized autoregressive and diffusion in
 models \citep{FanETAL2026StableDiffCoder}. AnCoder also omits it, but its best configuration
 reaches $5.45$ HumanEval \passk{1} at $809$M parameters against $26.83$ for the $494$M
 autoregressive model used to initialise it, so its omission carries little evidential weight
-\citep{XueETAL2026AnCoder}. The available evidence therefore supports RL as one viable
+\citep{xue2026ancoder}. The available evidence therefore supports RL as one viable
 post-training stage, not as a necessary component or as the sole cause of the gains reported
 by RL-trained systems.
 
@@ -1712,7 +1712,7 @@ literature than within it. Qwen2.5-Coder performs offline DPO after SFT. It cons
 preferences for self-contained programs through generated tests in a multilingual sandbox
 and uses model-based judgement for complex snippets that are not readily executable, then
 mixes code and general preference data during optimisation
-\citep{HuiETAL2024Qwen25Coder}. This provides a code-specific preference-construction
+\citep{hui2024qwen25coder}. This provides a code-specific preference-construction
 recipe, but the policy is autoregressive.
 
 LLaDA 1.5 supplies the complementary diffusion evidence. Its variance-reduced preference
@@ -1733,7 +1733,7 @@ diffusion model.
 \paragraph{Evidence limits and takeaway.}
 Non-functional alignment is even less mature. Autoregressive work has aligned code models
 through security-oriented continuous prefixes and online RL with learned vulnerability
-rewards \citep{HeVechev2023SVEN,WuETAL2026SecCoderX}, but neither approach has been evaluated
+rewards \citep{he2023sven,WuETAL2026SecCoderX}, but neither approach has been evaluated
 on a diffusion code model. These results identify candidate alignment signals rather than
 direct evidence for the present model family; reliability and security are reviewed in
 Section~\ref{subsec:verification-security}.
@@ -1835,7 +1835,7 @@ Overall, the genuinely code-specific choices are mainly code-centered data and r
 Code infilling involves prediction of missing fragments in code snippets. Infilling tasks can be broadly categorized into four categories based on the type of context available – prefix–suffix infilling, arbitrary-hole infilling, multi-hole completion, and repository-context completion.
 
 In Prefix-suffix infilling, the model context includes the lines of code succeeding and preceding the infilling task. Formally, we can define prefix suffix infilling as - for an input sequence $X$ = ($x1:i$,$ \langle MASK \rangle$,$xj:n$), the goal is to generate output $Y =xi+1:j-1$. As the preceding code (prefix) and succeeding code (suffix) are provided, the model has to generate appropriate tokens that bridge the gap between them. Code generated has to be consistent with the given prefix and suffix.
-Diffusion models are well suited for these tasks as they can leverage bidirectional context of the suffix and prefix \citep{Dreamon2025}\citep{cheng2026improvingvariablelengthgenerationdiffusion}. Autoregressive models have historically struggled for this task due to causal masking restrictions, but they can also be used for this task with data level workarounds \citep{fried2023incoder}.
+Diffusion models are well suited for these tasks as they can leverage bidirectional context of the suffix and prefix \citep{Dreamon2025}\citep{cheng2026lrdllm}. Autoregressive models have historically struggled for this task due to causal masking restrictions, but they can also be used for this task with data level workarounds \citep{fried2023incoder}.
 
 Arbitrary-hole infilling involves filling a hole of arbitrary length in the middle of a code snippet. While prefix-suffix infilling focuses on the bidirectional contextual boundaries, arbitrary hole infilling involves dynamic generation across varying span lengths, ranging from single token infilling to completion of multiple lines of code. Formally, we can define arbitrary-hole infilling as - for an input sequence $X = (xi:1,\langle MASK \rangle,xj:N )$, the goal is to generate an output span $Y = xi+1:j-1$ having an arbitrary variable length L = j-i-1.
 Keeping this in mind, generation should be well suited for fine grained blocks as well as coarse grained blocks. In cases where there is a mismatch between required length and predicted length, tokens generated usually end up being incomplete or suffer from overgeneration \citep{Dreamon2025}.
@@ -1903,7 +1903,7 @@ Defects4J &
 \end{tabular}
 \end{table*}
 
-\citep{olausson2024silverbullet} check the second group directly: once repair cost is counted, gains on Code Llama, GPT-3.5, and GPT-4 are often modest, bottlenecked by the model's own feedback quality rather than by generation itself. \citep{xia2023practicalapr} evaluate 9 PLMs (125M--20B) across five datasets, finding a scaling effect and a benefit of infilling-style suffix conditioning in terms of compilation rate. The reported results differ not only in metric but also in task formulation. Coeditor's exact-match evaluation provides weaker evidence of functional correctness than execution-based repair benchmarks. ME-DLM's HumanEval result is execution-based, but remains non-directly comparable to APR results because it evaluates post-generation refinement rather than repair of pre-existing software defects. \citep{bouzenia2025repairagent} places test execution and validation inside an autonomous tool-use loop rather than a fixed repair-feedback pipeline, fixing 164 Defects4J bugs (39 novel) at roughly 14 cents per bug -- a reference point for repair with continuous rather than static or reconstructed feedback.
+\citep{olausson2024selfrepair} check the second group directly: once repair cost is counted, gains on Code Llama, GPT-3.5, and GPT-4 are often modest, bottlenecked by the model's own feedback quality rather than by generation itself. \citep{xia2023practicalapr} evaluate 9 PLMs (125M--20B) across five datasets, finding a scaling effect and a benefit of infilling-style suffix conditioning in terms of compilation rate. The reported results differ not only in metric but also in task formulation. Coeditor's exact-match evaluation provides weaker evidence of functional correctness than execution-based repair benchmarks. ME-DLM's HumanEval result is execution-based, but remains non-directly comparable to APR results because it evaluates post-generation refinement rather than repair of pre-existing software defects. \citep{bouzenia2025repairagent} places test execution and validation inside an autonomous tool-use loop rather than a fixed repair-feedback pipeline, fixing 164 Defects4J bugs (39 novel) at roughly 14 cents per bug -- a reference point for repair with continuous rather than static or reconstructed feedback.
 
 Reported figures refer to various baselines, languages, and measures of success -- HumanEval, APPS, Spider, TransCoder, and Defects4J cannot be compared directly -- and some papers fail to report attempt budgets, which hinders cost comparisons. There is no consensus on execution feedback: Self-Debug and ChatRepair rely on it, Coeditor and ME-DLM do not, and RepairAgent regards it as just another tool.
 
@@ -2037,7 +2037,7 @@ retraining, but cannot contract \citep{LiETAL2026BeyondFixed}.  LR-DLLM instead 
 bidirectional length correction by probing larger and smaller candidate canvases
 during inference, rather than through learned internal edit transitions; this
 avoids retraining but costs additional forward evaluations
-\citep{ChengETAL2026LengthRegularization}.  Learned topology transitions move the
+\citep{cheng2026lrdllm}.  Learned topology transitions move the
 cost into training.  DreamOn implements both operations through
 \texttt{[EXPAND]} and \texttt{[DELETE]} states, and its ablation in
 Figure~\ref{fig:length-control}(b) shows that removing either reduces infilling
@@ -2059,13 +2059,13 @@ it does not establish a cross-paper winner for repository-scale editing.
 
 \subsection{Evaluation of Infilling and Editing}
 \assignment{Arushi Waddepalli}{Grace Theresa, Sumaiya Sinha, Naol Taye Dibaba}
-Both local textual accuracy and program behavior must be captured by appropriate metrics to assess infilling and editing. The evaluation of infilling in the literature has often hinged on whether the generated span is an exact match to the reference solution. However, exact lexical match is, in fact, highly constraining since many functionally equivalent code completions may differ lexically. In this regard, we consider both exact match and edit distance at the token or character levels to be reasonable surface-form metrics. However, we do not consider them to be sufficient for establishing semantic correctness. The assertion for code is that correctness is functionally achieved: when code completions are generated, the resulting code should compile, run, and pass the pertinent tests (where tests are available and pertinent)~\citep{ChenETAL2021Codex,LuETAL2021CodeXGLUE}. While metrics like CodeBLEU~\citep{RenETAL2020CodeBLEU} partially address the limitations of lexical metrics by incorporating the structure of code and data-flow, they should be considered as part of a wider evaluation framework that includes execution.
+Both local textual accuracy and program behavior must be captured by appropriate metrics to assess infilling and editing. The evaluation of infilling in the literature has often hinged on whether the generated span is an exact match to the reference solution. However, exact lexical match is, in fact, highly constraining since many functionally equivalent code completions may differ lexically. In this regard, we consider both exact match and edit distance at the token or character levels to be reasonable surface-form metrics. However, we do not consider them to be sufficient for establishing semantic correctness. The assertion for code is that correctness is functionally achieved: when code completions are generated, the resulting code should compile, run, and pass the pertinent tests (where tests are available and pertinent)~\citep{ChenETAL2021Codex,lu2021codexglue}. While metrics like CodeBLEU~\citep{RenETAL2020CodeBLEU} partially address the limitations of lexical metrics by incorporating the structure of code and data-flow, they should be considered as part of a wider evaluation framework that includes execution.
 
-Evaluation of infilling should consider the different settings of infilling separately. For example, infilling from a prefix and a suffix, completing code from the middle, filling arbitrary holes, and completing multiple holes (to name just a few) place different requirements on the model's context and should be treated separately when forming an evaluation score~\citep{BavarianETAL2022FIM,FriedETAL2023InCoder}. For example, a model may be successful in infilling a rather short missing span that is highly context constrained. However, that same model may be unsuccessful when the missing span is rather long and unbounded, or when the span requires the generation of new context that is dependent on information external to the local code. Useful evaluation of infilling captures these characteristics, namely the description of missing span(s), the degree of surrounding context, the target programming language, and possibly the type of task to be performed (local recovery or global recovery).
+Evaluation of infilling should consider the different settings of infilling separately. For example, infilling from a prefix and a suffix, completing code from the middle, filling arbitrary holes, and completing multiple holes (to name just a few) place different requirements on the model's context and should be treated separately when forming an evaluation score~\citep{BavarianETAL2022FIM,fried2023incoder}. For example, a model may be successful in infilling a rather short missing span that is highly context constrained. However, that same model may be unsuccessful when the missing span is rather long and unbounded, or when the span requires the generation of new context that is dependent on information external to the local code. Useful evaluation of infilling captures these characteristics, namely the description of missing span(s), the degree of surrounding context, the target programming language, and possibly the type of task to be performed (local recovery or global recovery).
 
 In addition to automatic correctness metrics, human usefulness should be considered when evaluating infilling and editing systems. A generated completion or patch may be technically correct but still difficult for developers to understand, maintain, or integrate into the surrounding project. Conversely, a partially correct suggestion may still be useful if it localizes the relevant code region, proposes a plausible repair direction, or reduces the amount of manual debugging required. Human-centered evaluation can therefore assess readability, maintainability, developer acceptance, time saved, and whether the generated edit aligns with the programmer's intent~\citep{Monperrus2014PatchEvaluation,KovalchukETAL2022HumanEval}.
 
-For each edit and repair, the evaluation considers whether the edit resolves the target issue and whether the surrounding code's behavior remains generally preserved. Such measures include the rate of compilation, the rate of tests passing, the rate of repair success, the accuracy of the repair localization, and the edit distance between the original and repaired program. Defects4J~\citep{JustETAL2014Defects4J} and QuixBugs~\citep{LinETAL2017QuixBugs} are commonly used examples of repair evaluation frameworks, as they provide buggy programs together with tests and reference fixes. This allows for the evaluation of whether an edit is plausible and, if other forms of verification are available, whether it is likely to be correct. It is also important to note that passing the provided tests does not imply correctness~\citep{QiETAL2015PatchCorrectness,SmithETAL2015RepairOverfitting}, as generated fix attempts may be an example of an overfitting scenario to the particular test case. Therefore, repair evaluations should consider both the success of the test suite and, if possible, other forms of verification such as hidden tests, manual review, semantic verification of the generated solution, or comparison to developer fix attempts.
+For each edit and repair, the evaluation considers whether the edit resolves the target issue and whether the surrounding code's behavior remains generally preserved. Such measures include the rate of compilation, the rate of tests passing, the rate of repair success, the accuracy of the repair localization, and the edit distance between the original and repaired program. Defects4J~\citep{just2014defects4j} and QuixBugs~\citep{lin2017quixbugs} are commonly used examples of repair evaluation frameworks, as they provide buggy programs together with tests and reference fixes. This allows for the evaluation of whether an edit is plausible and, if other forms of verification are available, whether it is likely to be correct. It is also important to note that passing the provided tests does not imply correctness~\citep{QiETAL2015PatchCorrectness,SmithETAL2015RepairOverfitting}, as generated fix attempts may be an example of an overfitting scenario to the particular test case. Therefore, repair evaluations should consider both the success of the test suite and, if possible, other forms of verification such as hidden tests, manual review, semantic verification of the generated solution, or comparison to developer fix attempts.
 
 For both infilling and editing, we consider final accuracy as well as the method or framework used to assist validation. This includes the number of candidates, decoding temperature or sampling method, the number of refinement steps or denoising steps, and the presence of reranking or verification, as well as the nature of the failure, whether it was due to syntax, runtime, failed tests, or semantic execution correctness. In the context of both diffusion and iterative refinement models, the validation budget may have an impact on the test-time validation. Therefore, we only compare infilling and editing results when relevant conditions such as sampling method, task setup, context format, and benchmark version are controlled.
 
@@ -2075,7 +2075,7 @@ For both infilling and editing, we consider final accuracy as well as the method
 
 Diffusion language models can denoise masked positions while conditioning on both the prefix and suffix, making them structurally well suited to infilling. The real question is whether this structural fit produces a practical advantage over AR models trained specifically for infilling, or whether it only exists after some additional work is done.
 
-Bidirectional conditioning by itself is not unique to diffusion. InCoder demonstrates that a purely autoregressive model, retrained with a causal-masking objective that moves a span to the end of the document, gains large improvements from right-side context: single-line HumanEval infilling pass rate rises from 48.2 (left-to-right only) to 69.0, and return-type prediction accuracy jumps from about 12 to 58~\citep{fried2023incoder}. FIM provides the same idea as a training-time transformation, showing that this technique does not degrade left-to-right generation~\citep{bavarian2022fim}. These results show that bidirectional infilling gains do not require diffusion: an autoregressive model can obtain substantial gains when trained to condition on both sides of the infill region.
+Bidirectional conditioning by itself is not unique to diffusion. InCoder demonstrates that a purely autoregressive model, retrained with a causal-masking objective that moves a span to the end of the document, gains large improvements from right-side context: single-line HumanEval infilling pass rate rises from 48.2 (left-to-right only) to 69.0, and return-type prediction accuracy jumps from about 12 to 58~\citep{fried2023incoder}. FIM provides the same idea as a training-time transformation, showing that this technique does not degrade left-to-right generation~\citep{BavarianETAL2022FIM}. These results show that bidirectional infilling gains do not require diffusion: an autoregressive model can obtain substantial gains when trained to condition on both sides of the infill region.
 
 A substantial weakness appears when the target length is unknown. DreamOn reports that fixed-canvas diffusion baselines lag strong AR infilling models on HumanEval-Infilling: DreamCoder-7B~\citep{xie2025dreamcoder} obtains 55.5\% \passk{1} on the single-line setting compared with 92.6\% for Qwen2.5-Coder-7B~\citep{hui2024qwen25coder}, as reported in DreamOn's evaluation~\citep{wu2026dreamon}. This cross-model gap should not be attributed entirely to the fixed canvas, since the two models also differ in training data and architecture. The cleaner evidence comes from DreamOn's own intervention: adding expand/delete states to the same base model raises DreamCoder-7B from 55.5\% to 92.1\% on the identical single-line benchmark, close to the reported oracle-length performance, and yields an average absolute improvement of 26.4 points across DreamOn's diffusion baselines~\citep{wu2026dreamon}. LR-DLLM reaches a similar conclusion through a training-free route, treating length as an inference-time variable rather than retraining the model, reporting 51.3\% \passk{1} under fully unknown lengths~\citep{cheng2026lrdllm}. Together these same-model comparisons make a stronger case than the cross-model one: the main obstacle is not diffusion itself, but the assumption that the target length is known in advance.
 
@@ -2100,9 +2100,9 @@ DreamCoder-7B + LR-DLLM & 2026 & 7B (diffusion) & same benchmark/protocol~\citep
 \end{tabular}
 \end{table}
 
-Editing raises a different problem. ME-DLM shows that parallel diffusion decoding creates its own consistency issue, since generating many tokens at once with a token-level objective can break joint sequence quality~\citep{ren2026medlm}. A lightweight post-hoc edit pass recovers 11.6 points on HumanEval and 33.6 on GSM8K over LLaDA~\citep{nie2025llada}, though these gains are reported on code generation and math reasoning benchmarks respectively, not on an editing task directly, so they should be read as evidence about parallel-decoding consistency rather than about editability itself~\citep{ren2026medlm}. Non-diffusion comparators still set a useful bar: Coeditor, an AR model trained for multi-round code editing, automates 46.7\% of changed lines and reports 60.4\% exact match versus 30.5\% for text-davinci-003 on its single-round setting, without any diffusion machinery~\citep{wei2023coeditor}. A diffusion comparator exists on a separate instructional editing benchmark and clears that bar directly: Stable-DiffCoder-8B-Instruct, which reuses the same architecture, data, and training pipeline as its AR counterpart Seed-Coder-8B-Instruct except for an added diffusion continual-pretraining stage, reaches 60.0\% \passk{1} on CanItEdit versus 50.5\% for that same-pipeline AR counterpart and 49.5\% for Qwen2.5-Coder-7B-Instruct~\citep{fan2026stablediffcoder}. Because architecture and data are held fixed between the diffusion model and its AR counterpart, this is one of the more tightly controlled comparisons available in this survey and suggests the editing gain traces to denoising-style pretraining rather than to decoding order alone; it is not, however, on the same benchmark as Coeditor's numbers above, so the two editing results should be read side by side rather than combined. Self-repair results offer a broader caution: even iterative, feedback-driven revision in AR models yields only modest gains once repair cost is counted, and depends heavily on feedback quality~\citep{olausson2024selfrepair} -- a risk that plausibly extends to diffusion's own iterative denoising, though this has not been directly tested.
+Editing raises a different problem. ME-DLM shows that parallel diffusion decoding creates its own consistency issue, since generating many tokens at once with a token-level objective can break joint sequence quality~\citep{ren2026medlm}. A lightweight post-hoc edit pass recovers 11.6 points on HumanEval and 33.6 on GSM8K over LLaDA~\citep{nie2025llada}, though these gains are reported on code generation and math reasoning benchmarks respectively, not on an editing task directly, so they should be read as evidence about parallel-decoding consistency rather than about editability itself~\citep{ren2026medlm}. Non-diffusion comparators still set a useful bar: Coeditor, an AR model trained for multi-round code editing, automates 46.7\% of changed lines and reports 60.4\% exact match versus 30.5\% for text-davinci-003 on its single-round setting, without any diffusion machinery~\citep{wei2024coeditor}. A diffusion comparator exists on a separate instructional editing benchmark and clears that bar directly: Stable-DiffCoder-8B-Instruct, which reuses the same architecture, data, and training pipeline as its AR counterpart Seed-Coder-8B-Instruct except for an added diffusion continual-pretraining stage, reaches 60.0\% \passk{1} on CanItEdit versus 50.5\% for that same-pipeline AR counterpart and 49.5\% for Qwen2.5-Coder-7B-Instruct~\citep{FanETAL2026StableDiffCoder}. Because architecture and data are held fixed between the diffusion model and its AR counterpart, this is one of the more tightly controlled comparisons available in this survey and suggests the editing gain traces to denoising-style pretraining rather than to decoding order alone; it is not, however, on the same benchmark as Coeditor's numbers above, so the two editing results should be read side by side rather than combined. Self-repair results offer a broader caution: even iterative, feedback-driven revision in AR models yields only modest gains once repair cost is counted, and depends heavily on feedback quality~\citep{olausson2024selfrepair} -- a risk that plausibly extends to diffusion's own iterative denoising, though this has not been directly tested.
 
-Taken together, the evidence does not show diffusion is inherently better at infilling. Its fixed-length canvas is a real liability, and bidirectional conditioning alone is achievable through AR training. What diffusion offers, once length is decoupled from the canvas and parallel-decoding consistency is patched, is infilling accuracy competitive with AR fill-in-the-middle: DreamCoder-7B with expand/delete states reaches 92.1\% single-line \passk{1} against Qwen2.5-Coder-7B's 92.6\%~\citep{wu2026dreamon}, a gap closed rather than reversed. On instructional code editing, where the comparison is more tightly controlled by holding architecture and data fixed, diffusion has been shown to exceed a matched AR counterpart: Stable-DiffCoder's 60.0\% versus Seed-Coder's 50.5\% on CanItEdit~\citep{fan2026stablediffcoder}. Whether these fixes and gains generalize from single-function infilling and instructional editing to repository-scale, multi-round editing remains open.
+Taken together, the evidence does not show diffusion is inherently better at infilling. Its fixed-length canvas is a real liability, and bidirectional conditioning alone is achievable through AR training. What diffusion offers, once length is decoupled from the canvas and parallel-decoding consistency is patched, is infilling accuracy competitive with AR fill-in-the-middle: DreamCoder-7B with expand/delete states reaches 92.1\% single-line \passk{1} against Qwen2.5-Coder-7B's 92.6\%~\citep{wu2026dreamon}, a gap closed rather than reversed. On instructional code editing, where the comparison is more tightly controlled by holding architecture and data fixed, diffusion has been shown to exceed a matched AR counterpart: Stable-DiffCoder's 60.0\% versus Seed-Coder's 50.5\% on CanItEdit~\citep{FanETAL2026StableDiffCoder}. Whether these fixes and gains generalize from single-function infilling and instructional editing to repository-scale, multi-round editing remains open.
 
 \section{Planning, Reasoning, and Hybrid Autoregressive--Diffusion Generation}
 \label{sec:planning}
@@ -2318,7 +2318,7 @@ A methodological caveat applies to every absence claim in this subsection -- ``w
 \end{figure}
 
 \paragraph{Same-canvas scaffolds.}
-Same-canvas artifacts are included as a boundary case of this taxonomy: the structural artifact is embedded directly in the code canvas rather than generated separately, which means it is simultaneously an instance of Section~\ref{sec:generation_order}'s ordering question (which tokens are resolved first) and of this subsection's artifact question (what those tokens jointly specify about program structure before the rest is filled in). We do not attempt to resolve this overlap by definition; the operational definition above is intended to make the boundary case explicit rather than to argue it away. Dream-Coder's sketch-first pattern is one instance of this, already discussed in Section~\ref{sec:generation_order} and not repeated here. \textbf{AnCoder}, built on the AnchorTree framework, provides a second, independent instance specific to code: it uses the abstract syntax tree to prioritize resolving syntactically and semantically salient tokens -- keywords such as \texttt{if} and \texttt{while}, and identifiers such as variable names -- ahead of the remaining tokens, explicitly establishing what the authors call a structural scaffold that guides the rest of generation \citep{xue2026ancoder}. AnCoder is a direct, code-specific descendant of the general-domain \textbf{Anchored Diffusion Language Model (ADLM)}, which established the underlying anchoring mechanism -- keeping important tokens unmasked longer in the forward process so that they are revealed earlier in the reverse process -- and validated it on general language-modeling perplexity and MAUVE score, not code \citep{rout2025adlm}. We note this lineage explicitly because it clarifies what AnCoder actually contributes: not the anchoring mechanism itself, but its adaptation to a code-specific salience signal (the AST) in place of a general-domain importance signal. As of this writing, AnCoder is available only as a preprint; we are not aware of independent replication. TreeDiff similarly integrates the abstract syntax tree directly into the diffusion process to operationalize global constraint satisfaction, and is a further instance of this same-canvas, structural pattern \citep{zeng2025treediff}; we discuss its structural-guidance mechanism in full in Section~\ref{sec:verification} and note it here only as a second data point for the same-canvas category. The AST-based mechanism common to AnCoder and TreeDiff is itself a matter of structural guidance, treated in full in Section~\ref{sec:verification}.
+Same-canvas artifacts are included as a boundary case of this taxonomy: the structural artifact is embedded directly in the code canvas rather than generated separately, which means it is simultaneously an instance of Section~\ref{sec:generation_order}'s ordering question (which tokens are resolved first) and of this subsection's artifact question (what those tokens jointly specify about program structure before the rest is filled in). We do not attempt to resolve this overlap by definition; the operational definition above is intended to make the boundary case explicit rather than to argue it away. Dream-Coder's sketch-first pattern is one instance of this, already discussed in Section~\ref{sec:generation_order} and not repeated here. \textbf{AnCoder}, built on the AnchorTree framework, provides a second, independent instance specific to code: it uses the abstract syntax tree to prioritize resolving syntactically and semantically salient tokens -- keywords such as \texttt{if} and \texttt{while}, and identifiers such as variable names -- ahead of the remaining tokens, explicitly establishing what the authors call a structural scaffold that guides the rest of generation \citep{xue2026ancoder}. AnCoder is a direct, code-specific descendant of the general-domain \textbf{Anchored Diffusion Language Model (ADLM)}, which established the underlying anchoring mechanism -- keeping important tokens unmasked longer in the forward process so that they are revealed earlier in the reverse process -- and validated it on general language-modeling perplexity and MAUVE score, not code \citep{rout2025anchored}. We note this lineage explicitly because it clarifies what AnCoder actually contributes: not the anchoring mechanism itself, but its adaptation to a code-specific salience signal (the AST) in place of a general-domain importance signal. As of this writing, AnCoder is available only as a preprint; we are not aware of independent replication. TreeDiff similarly integrates the abstract syntax tree directly into the diffusion process to operationalize global constraint satisfaction, and is a further instance of this same-canvas, structural pattern \citep{zeng2025treediff}; we discuss its structural-guidance mechanism in full in Section~\ref{sec:verification} and note it here only as a second data point for the same-canvas category. The AST-based mechanism common to AnCoder and TreeDiff is itself a matter of structural guidance, treated in full in Section~\ref{sec:verification}.
 
 \paragraph{External plan artifacts.}
 A second family of systems generates a planning artifact that is not code at all -- a separate representation, produced first, that conditions the subsequent denoising of the actual program or response. Two recent systems instantiate the semantic role of this category in different ways, and we present them side by side because the contrast between them is itself informative.
@@ -2605,7 +2605,7 @@ preserves multi-token syntax; diffusion supplies parallel proposals and a
 revisable frontier.  Indeed, recent analysis finds that block-diffusion models
 adapted from AR checkpoints remain strongly aligned with left-to-right
 commitment, and that indiscriminate parallel commitment can sharply reduce
-quality \citep{HouKwokETAL2026PARD}.  The strongest code evidence is still concentrated
+quality \citep{hou2026rethinking}.  The strongest code evidence is still concentrated
 on HumanEval, MBPP, and LiveCodeBench under paper-specific serving conditions;
 there is little controlled evidence for cross-file consistency, long-horizon
 repair, or semantic rollback.  A code-native hybrid should therefore learn
@@ -2975,14 +2975,14 @@ scoring or verifying that draft \citep{ren2026medlm}; and one places a
 natural-language reasoning region inside the same canvas as the code, never
 ablated, so its contribution to the reported gain is unmeasured
 \citep{zeng2025treediff}. Where a plan is a schema, a grammar or an automaton,
-it plans the container rather than the content \citep{xiong2025schema,suresh2025dingo,shao2026constrained,zhang2026lave}. Explicit plans elsewhere
+it plans the container rather than the content \citep{xiong2025schema,suresh2025dingo,shao2026constrained,ZhangETAL2026LAVE}. Explicit plans elsewhere
 in code generation are produced autoregressively, as outlines, typed sketches
 or searches over plans \citep{ning2024skeleton,jiang2023selfplanning,wang2024plansearch,islam2024mapcoder,ridnik2024alphacodium,zhang2023planning}, which the
 earlier subsections of Section~\ref{sec:planning} treat.
 
 The strongest positive result for planning comes from a single preprint, which
 reports large gains from prepending an externally generated plan to a diffusion
-decoder \citep{stsauver2026plan}. Its limits: the planner is a frontier
+decoder \citep{stsauver2026thinkfirst}. Its limits: the planner is a frontier
 autoregressive model that is never evaluated alone, shuffled and random-token
 prompts recover part of the gain, and the step count is stated inconsistently.
 It locates the benefit in an added autoregressive component rather than in
@@ -3002,7 +3002,7 @@ semi-autoregressive on GSM8K but pure diffusion on HumanEval, 49.4 against 46.3
 \passk{1} \citep{nie2025llada}, so its tables do not settle the question on code
 in either direction. Where revision or ordering demonstrably helps, an external
 checker is behind it, whether tests, a compiler or static analysis
-\citep{ouyang2026static}, which Section~\ref{sec:verification} treats. Two formal
+\citep{OuyangETAL2026StaticRewards}, which Section~\ref{sec:verification} treats. Two formal
 results bound what order flexibility can buy in principle: any-order generation at
 one position per step is simulable by an autoregressive model of comparable size and
 context \citep{yang2025generate}, and masked diffusion is a special case of a
@@ -3050,7 +3050,7 @@ would settle it is a realised-order statistic collected on a multi-file edit.
 Planned Diffusion \citep{israel2026planned} & tokenised plan in the output sequence: a topic label of at most three words, a predicted length, and synchronisation barriers & yes & no \\
 ME-DLM \citep{ren2026medlm} & a complete coarse draft in the output vocabulary, later edited in place, never scored or verified & yes & yes \\
 TreeDiff \citep{zeng2025treediff} & a natural-language reasoning region inside the same canvas as the code, never ablated & yes & yes \\
-Plan conditioning \citep{stsauver2026plan} & plan text written by a separate autoregressive model and prepended to the prompt, where prompt tokens are never masked & yes & yes \\
+Plan conditioning \citep{stsauver2026thinkfirst} & plan text written by a separate autoregressive model and prepended to the prompt, where prompt tokens are never masked & yes & yes \\
 ADLM \citep{rout2025anchored} & a per-position distribution over the vocabulary, projected into the denoiser embedding space so that it is never decoded & no & no \\
 DEMASK \citep{ringel2026demask} & a pairwise dependency matrix over masked positions, recomputed each pass and then discarded & no & yes \\
 FLUID \citep{ma2026fluid} & a scalar decoding horizon $k$ predicted by a two-layer head & no & yes \\
@@ -3099,7 +3099,7 @@ the incremental parser of \citet{scholak2021picard}. That construction assumes
 the partial output is a complete prefix, and diffusion decoders do not satisfy
 the assumption, because positions are committed out of order and intermediate
 states carry \texttt{[MASK]} at arbitrary positions. Three groups reach this
-conclusion independently \citep{muendler2025constrained,zhang2026lave,suresh2025dingo}, which makes it the most firmly supported claim in this
+conclusion independently \citep{muendler2025constrained,ZhangETAL2026LAVE,suresh2025dingo}, which makes it the most firmly supported claim in this
 section. What the paradigm offers in exchange is an intermediate state that
 remains revisable: \citet{Shao2026CDC} note that because each denoising step
 exposes a global program state, it provides an intervention point at which
@@ -3108,7 +3108,7 @@ these observations exploit the opening at three strengths---filtering against a
 formal language, steering that adjusts the denoising trajectory, and structural
 priors that bias generation without enforcing anything---of which only the first
 can support a claim of validity by construction, and then only where its check
-is exact rather than sampling-based \citep{muendler2025constrained,zhang2026lave}. That distinction,
+is exact rather than sampling-based \citep{muendler2025constrained,ZhangETAL2026LAVE}. That distinction,
 rather than the level a method targets, is what separates the guarantees
 reported in the subsections below.
 
@@ -3153,7 +3153,7 @@ is treated in the subsection covering its level.}
 1 & Lexical, formatting & Token well-formedness, lexer-checkable & none identified \\
 2 & Grammar, syntax & Membership in the target formal language & DINGO \citep{suresh2025dingo}, regular; \\
  & & & \citet{muendler2025constrained}, LAVE \\
- & & & \citep{zhang2026lave}, context-free \\
+ & & & \citep{ZhangETAL2026LAVE}, context-free \\
 3 & AST, structural & Constraints or priors over the syntax tree & AnCoder \citep{xue2026ancoder}, prior only \\
 4 & Type, scope & Declaration, resolution, visibility, typing & none identified \\
 5 & Static analysis & Data flow, abstract interpretation, lint & CDC \citep{Shao2026CDC}, steering \\
@@ -3214,7 +3214,7 @@ with HumanEval-style Python or C++ generation.
 \paragraph{Decoding and inference.}
 PICARD provides the autoregressive contrast. At each left-to-right step, the
 model proposes next tokens. An incremental parser rejects tokens that cannot
-extend the current prefix \citep{ScholakETAL2021PICARD}. This design works on a
+extend the current prefix \citep{scholak2021picard}. This design works on a
 complete prefix followed by an unknown suffix. A diffusion state can instead
 contain several unresolved regions, such as
 \texttt{KNOWN | [MASK] | KNOWN | [MASK] | KNOWN}. A prefix-only check does not
@@ -3268,7 +3268,7 @@ correctness. Sections 9.3--9.5 discuss stronger checks.
 \assignment{Kalkidan Mengistu}{Nazmus Sakib, Shema Boris Benimana}
 Syntactic validity does not guarantee usable code. Symbol-table, type, and static-analysis guidance sit above grammar-based constraints in the hierarchy, occupying the compiler-adjacent, pre-execution position on the structural-guidance axis.
 
-\paragraph{Symbol tables and scope.} No surveyed paper conditions on an explicit symbol table during denoising. AnCoder \citep{XueETAL2026AnCoder} comes closest, using AST structure to resolve identifiers and declarations earlier in the denoising order---an implicit, ordering-based proxy for scope tracking. SearchDiff \citep{TaETAL2026SearchDiff} embeds local search inside each reverse step, but only for molecular/combinatorial constraints.
+\paragraph{Symbol tables and scope.} No surveyed paper conditions on an explicit symbol table during denoising. AnCoder \citep{xue2026ancoder} comes closest, using AST structure to resolve identifiers and declarations earlier in the denoising order---an implicit, ordering-based proxy for scope tracking. SearchDiff \citep{TaETAL2026SearchDiff} embeds local search inside each reverse step, but only for molecular/combinatorial constraints.
 
 \paragraph{Type checkers.} Autoregressive work---prefix-automaton decoding \citep{MundlerETAL2025TypeConstrained} and TyFlow \citep{HuangETAL2026TyFlow}---shows enforcing type-system rules improves well-typedness beyond grammar-only decoding. No diffusion paper extends this. The narrower obstacle is partly solved: scattered-mask completability (``additive infilling'') is tractable for context-free constraints, per \citet{MundlerETAL2026CFG} and LAVE \citep{ZhangETAL2026LAVE}. Generalizing to type inhabitation is open---inhabitation is undecidable even autoregressively, so the gap may need solver-based machinery, not a grammar-membership extension.
 
@@ -3289,7 +3289,7 @@ Type-constrained decoding, prefix automata \citep{MundlerETAL2025TypeConstrained
 \addlinespace
 TyFlow \citep{HuangETAL2026TyFlow} & Autoregressive & Internalized type reasoning improves well-typedness over external rejection & Not evaluated on diffusion \\
 \addlinespace
-AnCoder, AnchorTree \citep{XueETAL2026AnCoder} & Discrete diffusion (code) & AST-guided early identifier/declaration resolution improves executability & Addresses ordering, not explicit scope/type tracking \\
+AnCoder, AnchorTree \citep{xue2026ancoder} & Discrete diffusion (code) & AST-guided early identifier/declaration resolution improves executability & Addresses ordering, not explicit scope/type tracking \\
 \addlinespace
 CFG-constrained decoding \citep{MundlerETAL2026CFG} & Discrete diffusion (general, incl.\ code) & Solves scattered-region completability for CFG membership & CFG only; not extended to types \\
 \addlinespace
@@ -3382,12 +3382,12 @@ with respect to its learned surrogate.
 \paragraph{After generation: selection, search, and repair.}
 Completed-candidate methods leave the generator unchanged and use verification to choose or
 revise outputs. AlphaCode filters and clusters candidates by behaviour on public tests
-\citep{LiETAL2022AlphaCode}. CodeT generates tests and ranks candidates through dual
+\citep{li2022alphacode}. CodeT generates tests and ranks candidates through dual
 execution agreement \citep{ChenETAL2023CodeT}. LEVER instead learns a soft verifier over the
 problem, candidate, and execution result \citep{NiETAL2023LEVER}, while Agentic Verifier
 searches for discriminative inputs that expose behavioural differences among candidates
 \citep{MaETAL2026AgenticVerifier}. PG-TD evaluates sampled completions on public tests and
-propagates their values to autoregressive prefixes \citep{ZhangETAL2023PGTD}. These methods
+propagates their values to autoregressive prefixes \citep{zhang2023planning}. These methods
 can also score completed diffusion samples, but they do not exploit revisable masked states.
 
 Repair after failure can use richer diagnostics. Chen et al. supply execution results or
@@ -3396,8 +3396,8 @@ iterates between localised compiler diagnostics and structured edits
 \citep{DeligiannisETAL2023RustAssistant}; and CoCoGen uses compiler feedback to retrieve
 project context \citep{BiETAL2024CoCoGen}. Test-centred systems likewise preserve or generate
 failures: ChatRepair distinguishes test-suite-plausible patches from manually assessed
-correct repairs \citep{XiaZhang2023ChatRepair}, and AlphaCodium bundles test generation,
-reflection, and revision \citep{RidnikETAL2024AlphaCodium}. Such bundles demonstrate system
+correct repairs \citep{xia2023chatrepair}, and AlphaCodium bundles test generation,
+reflection, and revision \citep{ridnik2024alphacodium}. Such bundles demonstrate system
 performance but do not by themselves isolate the contribution of verification from extra
 sampling, prompting, or model calls.
 
@@ -3419,7 +3419,7 @@ time, and hardware. Holding only the number of final candidates constant is insu
 when one method performs repeated compilation or hundreds of test executions. Cost-aware
 self-repair experiments show that apparent gains can shrink or disappear once additional
 inference is counted, and that stronger external feedback matters more than undirected
-self-feedback \citep{OlaussonETAL2024SelfRepair}. FeedbackEval further reports that effects
+self-feedback \citep{olausson2024selfrepair}. FeedbackEval further reports that effects
 depend on feedback structure and that marginal gains diminish after two or three repair
 rounds \citep{DaiETAL2025FeedbackEval}. Diffusion comparisons should analogously charge
 surrogate forward and backward passes, analyzer checkpoints, and final exact tests.
@@ -3454,9 +3454,9 @@ remain open problems, as discussed in Section~\ref{subsec:open-verifier-training
 
 Program checks establish different properties. Parsing checks grammatical structure; name resolution and type checking check bindings and type compatibility; static analysis examines properties such as data flow. Tests check behavior on selected inputs. A machine-checked proof establishes the stated specification under the verifier's assumptions, which does not by itself establish that the specification captures the intended task. Following the constraint hierarchy in Section~\ref{sec:verification}, we distinguish what a checker establishes from where its feedback enters generation.
 
-Incremental checks fit naturally into autoregressive decoding. PICARD~\citep{ScholakETAL21PICARD}, for example, rejects SQL tokens that violate parsing or schema constraints. Masked diffusion exposes positions throughout the output at each denoising step, and samplers with remasking can revise committed tokens. This permits interventions beyond the current prefix, but the intermediate state contains holes that ordinary compilers and many analyzers cannot process directly. A completed prediction, a grammar-completion test, or a representation that tolerates holes is therefore needed before these tools can supply useful feedback.
+Incremental checks fit naturally into autoregressive decoding. PICARD~\citep{scholak2021picard}, for example, rejects SQL tokens that violate parsing or schema constraints. Masked diffusion exposes positions throughout the output at each denoising step, and samplers with remasking can revise committed tokens. This permits interventions beyond the current prefix, but the intermediate state contains holes that ordinary compilers and many analyzers cannot process directly. A completed prediction, a grammar-completion test, or a representation that tolerates holes is therefore needed before these tools can supply useful feedback.
 
-CFG-CD~\citep{MundlerETAL25CFGCD} and LAVE~\citep{ZhangETAL26LAVE} impose grammar constraints during denoising. CDC~\citep{ShaoETAL26CDC} uses a learned predictor for functional correction and static analysis for security repair. Beyond Execution~\citep{OuyangETAL26BeyondExecution} instead scores completed training rollouts with reinforcement-learning rewards. Formal proof checking appears in VeriContest's evaluation of generated programs~\citep{XieETAL26VeriContest} and in Diffusion-Proof's repair of mathematical proofs~\citep{WangETAL26DiffusionProof}. These uses of verification provide different levels of assurance.
+CFG-CD~\citep{MundlerETAL25CFGCD} and LAVE~\citep{ZhangETAL2026LAVE} impose grammar constraints during denoising. CDC~\citep{ShaoETAL26CDC} uses a learned predictor for functional correction and static analysis for security repair. Beyond Execution~\citep{OuyangETAL2026StaticRewards} instead scores completed training rollouts with reinforcement-learning rewards. Formal proof checking appears in VeriContest's evaluation of generated programs~\citep{XieETAL26VeriContest} and in Diffusion-Proof's repair of mathematical proofs~\citep{WangETAL26DiffusionProof}. These uses of verification provide different levels of assurance.
 
 \begin{table}[htbp]
 \centering
@@ -3482,7 +3482,7 @@ Beyond Execution & Training & Pylint score & HumanEval & --- & $+13.2$ \\
 
 CFG-CD tests whether the language of completions of a partial output has a nonempty intersection with the target context-free grammar. This test does not bound the completion by the number of remaining mask positions, so feasibility need not imply completion within the generation budget. LAVE fills masked positions in the prefix ending at a proposed token with sampled lookahead assignments and checks whether any resulting prefix can be extended. Finite sampling can miss a valid assignment. In its feasibility experiment with Dream 7B, masking each prefix token of a reference solution independently with probability 0.2, ten lookahead samples give 98.1\% acceptance. CDC takes a different approach: GradGuide evaluates the denoiser's clean-state proposal through a differentiable surrogate, while MDFI replaces masks with placeholder identifiers before constructing a program graph with a tolerant parser.
 
-On HumanEval-X C++ at 32 steps, CFG-CD raises Dream 7B's grammar acceptance from 40.5\% to 99.4\% and its test-pass rate from 6.6\% to 9.5\%. Across four models, test-pass gains range from 1.5 to 2.9\,\ppt. The benefit depends on the step budget: for Dream 7B it is 3.5\,\ppt at 16 steps, $-0.4$ pp at 128, and 0.7\,\ppt at 256, when unconstrained grammar acceptance is already 98.2\%. LAVE reports C++ functional@1 gains of 0.9 to 7.9\,\ppt at 128 steps, including 25.6\% to 33.5\% for Dream 7B. Its revised evaluation also covers Java and Go, so its code evidence extends beyond C++. LAVE's Dream 7B ablation on JSON extraction likewise shows budget dependence: the functional@1 gain falls from 24.8\,\ppt at 32 steps to 4.6\,\ppt at 128 and zero at 256. This JSON result does not establish the same dependence for code~\citep[Tables 2 and 5]{ZhangETAL26LAVE}.
+On HumanEval-X C++ at 32 steps, CFG-CD raises Dream 7B's grammar acceptance from 40.5\% to 99.4\% and its test-pass rate from 6.6\% to 9.5\%. Across four models, test-pass gains range from 1.5 to 2.9\,\ppt. The benefit depends on the step budget: for Dream 7B it is 3.5\,\ppt at 16 steps, $-0.4$ pp at 128, and 0.7\,\ppt at 256, when unconstrained grammar acceptance is already 98.2\%. LAVE reports C++ functional@1 gains of 0.9 to 7.9\,\ppt at 128 steps, including 25.6\% to 33.5\% for Dream 7B. Its revised evaluation also covers Java and Go, so its code evidence extends beyond C++. LAVE's Dream 7B ablation on JSON extraction likewise shows budget dependence: the functional@1 gain falls from 24.8\,\ppt at 32 steps to 4.6\,\ppt at 128 and zero at 256. This JSON result does not establish the same dependence for code~\citep[Tables 2 and 5]{ZhangETAL2026LAVE}.
 
 The meaning of the syntactic metric limits these results. The released C++ evaluators for CFG-CD and LAVE use a shared grammar-checking implementation, with two production-rule changes in LAVE's grammar. They therefore provide evidence from closely related evaluation machinery, not independent compiler validation. High acceptance by this grammar does not establish name resolution, type correctness, or test success. Moreover, CFG-CD's reported Con.\ condition includes a grammar-sampled completion when decoding aborts, including after 100 rejected proposals or reaching a resource limit. Without that completion, its four models achieve only 19.0\% to 58.7\% grammar acceptance at 32 steps. The figures above 99\% describe the combined procedure~\citep[Section 4.1 and Table 2]{MundlerETAL25CFGCD}.
 
@@ -3520,7 +3520,7 @@ In CDC, the autoregressive re-prompting baseline, DeepSeek-Coder 6.7B, receives 
 
 Beyond Execution moves checking to completed training rollouts. It post-trains DiffuCoder 7B and Dream-Coder 7B with a GRPO-style procedure on AceCode-87K, comparing rewards for format, syntax, Pylint score, reference similarity, and test success. Its all-of-3 accuracy counts a task as solved only when all three sampled solutions pass the tests. On DiffuCoder, replacing the test reward with a Pylint reward raises this accuracy from 53.9\% to 67.1\% on HumanEval, 60.8\% to 61.7\% on MBPP, and 14.9\% to 15.5\% on LiveCodeBench. Reported rollout time falls from 29.3 to 26.5 seconds. Pylint rewards are gated on successful parsing; the authors attribute the improvement to a graded signal where test rewards are sparse. This explanation is consistent with their training curves, but the experiment does not isolate reward density from reward content.
 
-The reward comparison also depends on the checkpoint. On LiveCodeBench, a syntax-only reward scores 7.3\% versus 14.9\% for the test reward on DiffuCoder, but 7.7\% versus 3.6\% on Dream-Coder. The Pylint reward's HumanEval gain is 13.2\,\ppt on DiffuCoder and 1.8\,\ppt on Dream-Coder. The paper reports neither output parse rates nor variation across training seeds; all runs use seed 42. It therefore supports a checkpoint-dependent benefit from static-analysis rewards, without establishing that syntax rewards universally harm functionality or that the smaller differences are reproducible~\citep[Table 3 and Appendix B.2]{OuyangETAL26BeyondExecution}. Training rewards also impose no hard constraint on an individual inference-time output.
+The reward comparison also depends on the checkpoint. On LiveCodeBench, a syntax-only reward scores 7.3\% versus 14.9\% for the test reward on DiffuCoder, but 7.7\% versus 3.6\% on Dream-Coder. The Pylint reward's HumanEval gain is 13.2\,\ppt on DiffuCoder and 1.8\,\ppt on Dream-Coder. The paper reports neither output parse rates nor variation across training seeds; all runs use seed 42. It therefore supports a checkpoint-dependent benefit from static-analysis rewards, without establishing that syntax rewards universally harm functionality or that the smaller differences are reproducible~\citep[Table 3 and Appendix B.2]{OuyangETAL2026StaticRewards}. Training rewards also impose no hard constraint on an individual inference-time output.
 
 VeriContest~\citep[Table 3]{XieETAL26VeriContest} contains 1,006 Rust/Verus problems and evaluates ten models, none of them diffusion models. GPT-5.5 reaches 97.51\% on code generation from natural language, 57.16\% on specification generation, 13.82\% on proof generation given reference code and specifications, and 6.76\% end to end. On a separate stratified subset of 200 problems, proof repair with verifier feedback reaches 48.5\% after up to ten repair rounds for GPT-5.5, versus 20.5\% for ten independent samples. The advantage is not universal: GLM-4.7-Flash scores 2.5\% with repair versus 3.5\% with sampling. Specification fidelity remains a separate requirement from proof acceptance, since a proof can establish an inadequate specification.
 
@@ -3651,10 +3651,10 @@ about a diffusion advantage needs to specify which layer is at stake.
 
 The constraint techniques covered in Section~9 don't all work the same way,
 and they sit at different points in this hierarchy. Grammar- and CFG-based
-approaches \citep{scholak2021picard,mundler2025constraineddiffusion,zhang2026lave}
+approaches \citep{scholak2021picard,mundler2025constraineddiffusion,ZhangETAL2026LAVE}
 operate on generation order and structural guidance, targeting syntactic
 validity. Static-analysis and RL-reward methods, like
-\citet{ouyang2026beyondexecution}'s static-analysis rewards and
+\citet{OuyangETAL2026StaticRewards}'s static-analysis rewards and
 hint-conditioned diffusion sampling, work by shaping the training signal
 instead, targeting structural correctness and, indirectly, functional
 correctness. Security-focused work
@@ -3673,7 +3673,7 @@ checked for whether the whole thing can still resolve into something valid,
 since there is no fixed prefix to anchor the check.
 \citet{mundler2025constraineddiffusion} handle this by testing whether a
 partial output can still be completed into a valid string in the target
-grammar. \citet{zhang2026lave} do something similar with lookahead,
+grammar. \citet{ZhangETAL2026LAVE} do something similar with lookahead,
 preserving the possibility of a valid completion as denoising proceeds. This
 is best framed as a potential structural advantage rather than a
 settled one: iterative, non-monotonic revision means invalid partial states
@@ -3710,7 +3710,7 @@ repeated-validation cost is not yet established by the current evidence.
 \end{figure*}
 
 The training-based methods tell a less clean story.
-\citet{ouyang2026beyondexecution} find that static-analysis rewards do help,
+\citet{OuyangETAL2026StaticRewards} find that static-analysis rewards do help,
 but how much depends heavily on the task --- execution-free signals work well
 in some settings and fall flat in others. And for edit-based or RL-guided
 approaches more broadly, revisability doesn't buy much on its own. The model
@@ -3773,7 +3773,7 @@ Organize benchmarks by:
 \assignment{Arushi Waddepalli}{Grace Theresa, Sheikh Rahat Mahmud, Sumaiya Sinha}
 Correctness metrics for code generation should distinguish surface-level similarity from functional correctness. The measure of an exact match is the identical generation of a program or span in relation to a reference, and is most applicable to settings such as short-span completion and infilling, mechanical edit tasks, and other benchmark tasks that allow for a singular answer. The measure of an exact match is considered too rigid in most code generation tasks, as there are many lexically different programs or spans that may implement identical behavior. Lexical measures such as BLEU (originally designed to evaluate natural language, therefore limited in capturing important syntactic and semantic features of code), token edit distance, or token overlap may offer additional dimensions when assessing span similarity, though should not be considered as measures of correctness~\citep{PapineniETAL2002BLEU}. Structure-aware measures such as CodeBLEU extend lexical n-gram matching with syntax (AST) and data-flow comparisons~\citep{RenETAL2020CodeBLEU}. However, such measures remain proxy similarity scores rather than correctness judgments, and are best used in conjunction with execution-based evaluation~\citep{ChenETAL2021Codex}.
 
-For synthesis and completion tasks, assessing the functional correctness of generation is most commonly evaluated by determining if the generated code compiles, executes, and passes a given set of tests. Evaluation of the compilation rate offers a measure of basic syntactic and build-level correctness. Strong autoregressive models rarely produce code with syntax errors; rates stay at or below about 10\% across nine LLMs on HumanEval+/MBPP+/APPS+, near 0\% for GPT-4 and Claude-3~\citep{DouETAL2024WrongCode}. For diffusion models it matters much more: parallel and few-step decoding commits many tokens independently, so the output can look fine locally but fail to parse as a whole. Early diffusion work therefore reports syntactic validity as its own metric~\citep{SinghETAL2023CodeFusion}. Evaluation of execution accuracy and assessment of the test pass rate indicate if the generated program meets the specified input-output behavior. Benchmarks such as HumanEval~\citep{ChenETAL2021Codex}, MBPP~\citep{AustinETAL2021ProgramSynthesis}, and APPS~\citep{HendrycksETAL2021APPS} have popularized the execution-based correctness assessment of generated programs, in which the correctness of the generated program is evaluated by assessing its execution against a set of unit tests or a set of hidden tests. These measures are of utmost importance to code generation, as a small difference in task output may introduce a significant semantic error.
+For synthesis and completion tasks, assessing the functional correctness of generation is most commonly evaluated by determining if the generated code compiles, executes, and passes a given set of tests. Evaluation of the compilation rate offers a measure of basic syntactic and build-level correctness. Strong autoregressive models rarely produce code with syntax errors; rates stay at or below about 10\% across nine LLMs on HumanEval+/MBPP+/APPS+, near 0\% for GPT-4 and Claude-3~\citep{DouETAL2024WrongCode}. For diffusion models it matters much more: parallel and few-step decoding commits many tokens independently, so the output can look fine locally but fail to parse as a whole. Early diffusion work therefore reports syntactic validity as its own metric~\citep{SinghETAL2023CodeFusion}. Evaluation of execution accuracy and assessment of the test pass rate indicate if the generated program meets the specified input-output behavior. Benchmarks such as HumanEval~\citep{ChenETAL2021Codex}, MBPP~\citep{austin2021program}, and APPS~\citep{HendrycksETAL2021APPS} have popularized the execution-based correctness assessment of generated programs, in which the correctness of the generated program is evaluated by assessing its execution against a set of unit tests or a set of hidden tests. These measures are of utmost importance to code generation, as a small difference in task output may introduce a significant semantic error.
 
 When generating multiple candidates with identical prompts, the correctness of generated candidates can be measured with the metric \passk{k}. This metric estimates the probability that among the $k$ sampled candidates, at least one is correct~\citep{ChenETAL2021Codex}. In practice it is computed with the unbiased estimator of Chen et al.: generate $n \geq k$ samples, count the number $c$ that pass, and average $1 - \binom{n-c}{k}/\binom{n}{k}$ over all problems. Directly estimating \passk{k} by generating only $k$ candidates can have substantially higher variance~\citep{ChenETAL2021Codex}. This metric is particularly useful since many code generation systems are designed to be evaluated in a sampling-and-selection framework, rather than producing a single deterministic solution. However, \passk{k} is influenced heavily by the sampling budget, temperature, filtering, reranking, and the verification method. For these reasons, we only compare \passk{k} scores when the generation conditions are reported and are agreed upon to be sufficiently similar. For diffusion models, another condition applies: the generation budget depends not only on the number of samples but also on the number of denoising steps per sample, and quality depends strongly on the step count. Two models matched on sample count can therefore be far apart in compute. Comparisons should therefore state whether they match sample count, denoising compute, or both~\citep{ShihETAL2023ParallelSampling,MaETAL2025InferenceScaling}.
 
@@ -3972,7 +3972,7 @@ item generation stops a memorised answer from fitting without testing whether th
 item was seen \citep{lai2022ds1000,chou2025autocodebench,garg2025savingswebench,kumarappan2026devbench}.
 Benchmark identity compounds this: of the 35, one carries a version string a later
 paper could quote \citep{zhuo2024bigcodebench}, and frozen artefacts are revised
-without identifiers \citep{liu2023evalplus,ding2023crosscodeeval}, so one
+without identifiers \citep{LiuETAL2023EvalPlus,ding2023crosscodeeval}, so one
 benchmark name may not mean the same problems.
 
 Withholding tests from the prompt and withholding them from the public release are
@@ -4006,11 +4006,11 @@ and Dream-Coder from Qwen2.5-Coder \citep{gong2025diffucoder,xie2025dreamcoder}
 and DiffuLLaMA from GPT-2 and Llama-2 \citep{gong2025diffullama}, and no diffusion
 code model we reviewed measures overlap between a code benchmark it reports and
 either its own corpus or that of the checkpoint it was initialised from
-\citep{ye2025dream,nie2026illada,fan2026stablediffcoder,ren2026medlm,ma2026fluid,suresh2025dingo}. This is a count over our extraction and an argument
+\citep{ye2025dream,nie2026illada,FanETAL2026StableDiffCoder,ren2026medlm,ma2026fluid,suresh2025dingo}. This is a count over our extraction and an argument
 from absence: it establishes that the inherited exposure cannot be traced or
 bounded, not that it is large. The nearest case argues that a time-sliced
 benchmark in its evaluation set mitigates contamination, which is an argument from
-construction rather than a measurement \citep{fan2026stablediffcoder}.
+construction rather than a measurement \citep{FanETAL2026StableDiffCoder}.
 
 Reproducibility fails on a second axis that is specific to diffusion. Beyond
 temperature and sample count, which largely fix an autoregressive result, a
@@ -4112,7 +4112,7 @@ Systems reporting every field that applies to them & \multicolumn{7}{l}{0 of 10;
 The preceding subsections show that reported code-generation results are difficult to interpret when the evaluation task, correctness procedure, inference configuration, or comparison conditions are incompletely specified. We therefore recommend a minimum reporting protocol for future diffusion-based code-generation studies. The goal is not to prescribe a single benchmark or metric, but to ensure that reported results contain sufficient information to reproduce the evaluation and determine whether comparisons with other systems are meaningful. This protocol consolidates the task, correctness, efficiency, fairness, and reproducibility requirements discussed in Sections~10.1--10.6.
 
 \paragraph{Task and benchmark specification.}
-Every evaluation should identify the exact task, programming language, benchmark version or commit, evaluation split, and test visibility. The benchmark name alone is insufficient because commonly used code-generation benchmarks evaluate different tasks and expose different amounts of context. HumanEval evaluates function-level synthesis, MBPP evaluates short natural-language-to-code problems, and CodeXGLUE covers multiple code understanding and generation tasks \citep{chen2021evaluating,austin2021program,lu2021codexglue}. Repository-level evaluation introduces additional context and execution requirements, as illustrated by SWE-bench, where models modify real-world repositories in response to GitHub issues and are evaluated using tests that are hidden from the model \citep{jimenez2024swebench}. Studies should therefore report the task definition, language, benchmark version, split, available context, and whether tests are public, hidden, generated, or curated. Any filtering of instances, prompt modification, additional tests, or other benchmark changes should also be documented.
+Every evaluation should identify the exact task, programming language, benchmark version or commit, evaluation split, and test visibility. The benchmark name alone is insufficient because commonly used code-generation benchmarks evaluate different tasks and expose different amounts of context. HumanEval evaluates function-level synthesis, MBPP evaluates short natural-language-to-code problems, and CodeXGLUE covers multiple code understanding and generation tasks \citep{ChenETAL2021Codex,austin2021program,lu2021codexglue}. Repository-level evaluation introduces additional context and execution requirements, as illustrated by SWE-bench, where models modify real-world repositories in response to GitHub issues and are evaluated using tests that are hidden from the model \citep{jimenez2024swebench}. Studies should therefore report the task definition, language, benchmark version, split, available context, and whether tests are public, hidden, generated, or curated. Any filtering of instances, prompt modification, additional tests, or other benchmark changes should also be documented.
 
 \paragraph{Correctness and failure handling.}
 A paper should report both the primary correctness metric and the procedure used to obtain it. Depending on the evaluation task, this may include exact match, compilation success, execution accuracy, test-pass rate, or \passk{k}. For repair tasks, reporting only whether the generated patch passes the available tests is insufficient when the test suite does not completely characterize the intended behavior. Studies of program-repair benchmarks such as Defects4J and QuixBugs demonstrate the importance of distinguishing test-suite-adequate patches from patches that are actually correct \citep{just2014defects4j,lin2017quixbugs}. Consequently, repair evaluations should state how plausible patches are distinguished from correct repairs, including the use of additional tests, reference fixes, semantic equivalence, or manual assessment when applicable.
@@ -4227,7 +4227,7 @@ Controlled evidence is narrower and more informative.  At 809M parameters,
 AnCoder's AST-guided AnchorTree ordering increased HumanEval syntactic validity
 from $65.58\%$ to $74.72\%$ and \passk{1} from $3.29\%$ to $5.45\%$ relative to a
 matched masked-diffusion baseline at 2,048 denoising steps
-\citep{XueETAL2026AnCoder}.  Lookahead Unmasking instead searches alternative
+\citep{xue2026ancoder}.  Lookahead Unmasking instead searches alternative
 unmasking paths without retraining; with LLaDA-8B and output length 128, it
 raised HumanEval \passk{1} from $19.5\%$ under confidence ordering to $27.4\%$ at
 approximately two to three times the model-evaluation cost
@@ -4247,7 +4247,7 @@ top-$p$ $0.9$ \citep{WuETAL2026DreamOn}.  These gains show that bidirectional
 conditioning becomes practically useful when the generated span can also
 change length.  They do not make suffix access exclusive to diffusion:
 autoregressive systems such as InCoder learn fill-in-the-middle transformations
-that move a hole after its visible context \citep{FriedETAL2023InCoder}.  The
+that move a hole after its visible context \citep{fried2023incoder}.  The
 distinction is therefore whether multiple positions remain directly open to
 prediction and revision, rather than whether the model can observe code on both
 sides of a hole.
@@ -4258,7 +4258,7 @@ ME-DLM first constructs a parallel draft and then predicts minimal replacement,
 deletion, and insertion operations from the complete sequence.  At one eighth
 of the full diffusion-step budget, its edit stage improved HumanEval \passk{1} by
 $11.6$ points over the matched mask-diffusion stage
-\citep{RenETAL2026MeDLM}.  Broader editing results are mixed.  Relative to its
+\citep{ren2026medlm}.  Broader editing results are mixed.  Relative to its
 Seed-Coder-8B-Instruct autoregressive counterpart, Stable-DiffCoder reported
 $60.0\%$ versus $50.5\%$ \passk{1} on CanItEdit, but $54.9\%$ versus $57.1\%$ on
 the longer-context Aider benchmark \citep{FanETAL2026StableDiffCoder}.  Moreover,
@@ -4273,7 +4273,7 @@ dependency depth.  They also expose a code-specific failure mode: independently
 plausible token marginals may jointly violate syntax, identifier agreement, or
 control flow.  ME-DLM's increasing gains under aggressive low-step decoding
 make this consistency problem visible, while its edit stage shows one way to
-repair it \citep{RenETAL2026MeDLM}.  D2F instead pipelines overlapping, partially
+repair it \citep{ren2026medlm}.  D2F instead pipelines overlapping, partially
 resolved blocks.  In its reported A100 evaluation with Dream-Base-7B,
 HumanEval throughput increased from $20.2$ to $73.2$ tokens/s while \passk{1}
 moved from $54.3\%$ to $55.5\%$; MBPP throughput increased from $10.4$ to
@@ -4310,7 +4310,7 @@ Lookahead Unmasking reaches most of its gains with two to four candidate paths
 and then plateaus or degrades on some tasks \citep{LeeETAL2026LookUM}; in AnCoder,
 raising the budget from 256 to 2,048 steps improved AnchorTree's HumanEval
 \passk{1} from $3.14\%$ to $5.45\%$, whereas matched diffusion baselines remained
-nearly flat \citep{XueETAL2026AnCoder}.  Diffusion therefore provides a native
+nearly flat \citep{xue2026ancoder}.  Diffusion therefore provides a native
 quality--cost control surface, but useful scaling requires a structural,
 uncertainty, or verifier signal that determines where extra computation should
 act.  Overall, present evidence supports diffusion most clearly for
@@ -4447,7 +4447,7 @@ design space, including axes for which matched quantitative evidence is absent.
     nor arrow magnitudes are cross-panel comparable.  Length control and openness
     are omitted because the cited evidence does not provide a matched benefit--cost
     pair suitable for plotting
-    \citep{WangETAL2025D2F,GuptaETAL2026SpeculativeRefinement,ZhangETAL2026LAVE,OuyangETAL2026StaticAnalysisRewards}.}
+    \citep{WangETAL2025D2F,GuptaETAL2026SpeculativeRefinement,ZhangETAL2026LAVE,OuyangETAL2026StaticRewards}.}
     \label{fig:core-tradeoffs}
 \end{figure}
 
@@ -4455,7 +4455,7 @@ Parallelism reduces sequential dependency depth, but not necessarily the number
 or cost of model evaluations.  Committing several positions from token-wise
 marginals can combine individually plausible predictions into an invalid
 multi-token structure, a failure isolated for code by CoDiLA and ME-DLM
-\citep{HerscheETAL2026CoDiLa,RenETAL2026MeDLM}.  CoDiLA restores local joint dependence
+\citep{HerscheETAL2026CoDiLa,ren2026medlm}.  CoDiLA restores local joint dependence
 with a small autoregressive decoder; ME-DLM instead applies learned sequence-level
 edits after producing a parallel draft and reports HumanEval and GSM8K gains of
 $11.6$ and $33.6$ points, respectively, with one eighth of the baseline diffusion
@@ -4482,7 +4482,7 @@ evidence: after $64$ refinement steps, its HumanEval \passk{1} was $25.61$, belo
 the autoregressive draft's $44.51$, even though refinement improved over the
 standalone diffusion baseline \citep{GuptaETAL2026SpeculativeRefinement}.  Localized methods
 such as CDC and ME-DLM reduce this risk by editing constraint-relevant regions
-or minimal edit sets \citep{ShaoETAL2026CDC,RenETAL2026MeDLM}, but their localization
+or minimal edit sets \citep{ShaoETAL2026CDC,ren2026medlm}, but their localization
 signals, edit training, and external analyzers become new failure points.
 Revisability is consequently useful only when paired with detection, acceptance,
 and rollback policies that protect already-correct syntax and semantics.
@@ -4493,7 +4493,7 @@ space before the implementation is known; Section~\ref{sec:infilling} shows how
 both under- and over-allocation can damage code infilling.  DreamOn learns local
 expansion and deletion states, LR-DLLM performs training-free search over span
 length, and FlexMDM makes insertion part of the reverse process
-\citep{WuETAL2026DreamOn,ChengETAL2026LengthRegularization,KimETAL2026FlexMDM}.  These
+\citep{WuETAL2026DreamOn,cheng2026lrdllm,KimETAL2026FlexMDM}.  These
 methods remove different restrictions, not the same restriction at increasing
 levels of completeness: learned editing pays retraining cost, search pays extra
 forward calls and depends on confidence calibration, and native insertion still
@@ -4511,7 +4511,7 @@ grammar masking can distort the latter even when every output is grammatical;
 Grammar-Aligned Decoding formalizes this problem for autoregressive models
 \citep{ParkETAL2024GrammarAlignedDecoding}.  DINGO shows that regular constraints can be
 enforced in diffusion decoding while preserving the modeled distribution under
-its assumptions \citep{SureshETAL2025DINGO}, and CFG-constrained diffusion extends
+its assumptions \citep{suresh2025dingo}, and CFG-constrained diffusion extends
 syntactic control to arbitrary-order and multi-region infilling
 \citep{MuendlerETAL2025ConstrainedDLLM}.  Yet syntactic membership leaves types,
 behavior, security, and user intent unverified.  LAVE's controlled $32$-step
@@ -4533,7 +4533,7 @@ scaling, while spending compute on candidates, tests, and selection
 signals during denoising \citep{ShaoETAL2026CDC}.  The Beyond Execution study reports
 that a static-analysis reward reduced rollout time by $9.4\%$ while improving
 DiffuCoder's HumanEval \passk{1} from $53.9$ to $67.1$
-\citep{OuyangETAL2026StaticAnalysisRewards}.  Static analysis is not a substitute for execution:
+\citep{OuyangETAL2026StaticRewards}.  Static analysis is not a substitute for execution:
 cheaper signals can be incomplete, whereas sparse test rewards may under-guide
 difficult tasks.  A conditional cascade can escalate uncertain candidates from
 syntax to static analysis, execution, and stronger tools only when needed.
@@ -4559,7 +4559,7 @@ syntax to static analysis, execution, and stronger tools only when needed.
         \midrule
         Parallelism--iterations
         & Fewer serial commitments; adaptive compute
-        & D2F$^\dagger$, CoDiLA, ME-DLM \citep{WangETAL2025D2F,HerscheETAL2026CoDiLa,RenETAL2026MeDLM}
+        & D2F$^\dagger$, CoDiLA, ME-DLM \citep{WangETAL2025D2F,HerscheETAL2026CoDiLa,ren2026medlm}
         & Joint inconsistency, repeated full-model calls, auxiliary decoding
         & Strong within papers; systems results not cross-paper comparable \\
 
@@ -4571,19 +4571,19 @@ syntax to static analysis, execution, and stronger tools only when needed.
 
         Fixed--dynamic length
         & Fit unknown spans; support insertion or contraction
-        & DreamOn, LR-DLLM$^\dagger$, FlexMDM \citep{WuETAL2026DreamOn,ChengETAL2026LengthRegularization,KimETAL2026FlexMDM}
+        & DreamOn, LR-DLLM$^\dagger$, FlexMDM \citep{WuETAL2026DreamOn,cheng2026lrdllm,KimETAL2026FlexMDM}
         & Retraining, search calls, calibration, unstable topology
         & Controlled short-infill evidence; little multi-file evidence \\
 
         Constraints--diversity
         & Eliminate invalid regions of the output space
-        & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{SureshETAL2025DINGO,MuendlerETAL2025ConstrainedDLLM,ZhangETAL2026LAVE}
+        & DINGO, CFG-constrained diffusion, LAVE$^\dagger$ \citep{suresh2025dingo,MuendlerETAL2025ConstrainedDLLM,ZhangETAL2026LAVE}
         & Distribution distortion, false rejection, incomplete semantics
         & Strong validity evidence; limited support-coverage or semantic-diversity measurement \\
 
         Verification--cost
         & Stronger functional, security, or formal assurance
-        & S*, CDC$^\dagger$, Beyond Execution$^\dagger$ \citep{LiETAL2025SStar,ShaoETAL2026CDC,OuyangETAL2026StaticAnalysisRewards}
+        & S*, CDC$^\dagger$, Beyond Execution$^\dagger$ \citep{LiETAL2025SStar,ShaoETAL2026CDC,OuyangETAL2026StaticRewards}
         & Tool latency, sandboxing, sparse or unsound feedback
         & Mostly function-level code and paper-specific budgets \\
 
@@ -4693,7 +4693,7 @@ reviewed directly; a token-level noise rescheduling that assigns higher noise
 rates to harder-to-predict tokens, which \citet{xie2025dreamcoder} note can be
 designed on the structure of $x_t$; and a block-wise clipped noise schedule
 chosen to guarantee non-trivial supervision within each block
-\citep{fan2026stablediffcoder}. Third,
+\citep{FanETAL2026StableDiffCoder}. Third,
 structure can enter the training objective instead of the forward process:
 \citet{xue2026ancoder} leave corruption untouched and supervise an auxiliary
 prediction that prioritizes resolving keywords and identifiers by syntactic
@@ -4711,7 +4711,7 @@ delimiters, scope consistency, or type consistency.
 Doing so would carry a cost. Placing structure in the forward process changes
 the distribution of corrupted states a model is trained to denoise, whereas
 placing it in the objective or the decoder leaves that distribution general, and
-\citet{fan2026stablediffcoder} argue that training contexts should resemble
+\citet{FanETAL2026StableDiffCoder} argue that training contexts should resemble
 those met at inference (Section~\ref{sec:foundations}). A forward process restricted to deleting
 well-formed subtrees would not present the partially formed states that arise in
 multi-region infilling, which is the setting the constrained decoding methods of
@@ -4755,7 +4755,7 @@ dimensional sequences may still have finite context, memory, or inference caps.
 Existing canvas-control methods mainly relocate the bound.  Training-free
 LR-DLLM searches over candidate span lengths and corrects a length-dependent
 confidence bias, but pays additional forward evaluations and searches only
-within a configured range \citep{ChengETAL2026LengthRegularization}.  DreamOn learns
+within a configured range \citep{cheng2026lrdllm}.  DreamOn learns
 internal expansion and deletion states and provides direct code evidence that
 both operations matter, yet its HumanEval-Infilling and SantaCoder-FIM
 experiments cap expansion at $L_{\max}=128$ and use a 1024-token training context
@@ -4870,7 +4870,7 @@ supplies. In all four rows there are mechanisms, measurements, or both, and ever
 for a left-to-right decoder. The four are not independent, since a manifest edit is
 also a cross-file edit and an API that moved is a repository that changed, so a paper
 cited under one object often bears on another. Sixteen of
-the papers we reviewed concern diffusion models \citep{singh2023codefusion,nie2025llada,arriola2025block,xie2025dreamcoder,ye2025dream,wu2026dreamon,cheng2026lengthreg,zhang2025ddot,ma2026fluid,gong2025diffullama,ringel2026demask,li2025diffuspec,kim2025beyond,hu2025flashdlm,xi2026losa,xue2026ancoder}. None supplies cross-file context of
+the papers we reviewed concern diffusion models \citep{singh2023codefusion,nie2025llada,arriola2025block,xie2025dreamcoder,ye2025dream,wu2026dreamon,cheng2026lrdllm,ZhangETAL2025FlexibleInfilling,ma2026fluid,gong2025diffullama,ringel2026demask,li2025diffuspec,kim2025beyond,hu2025flashdlm,xi2026losa,xue2026ancoder}. None supplies cross-file context of
 any kind, none is evaluated on a unit larger than a single function or file, and four run no
 code experiment at all \citep{arriola2025block,hu2025flashdlm,xi2026losa,li2025diffuspec}.
 These are counts over our own extraction, and most of these papers were never examined against
@@ -4983,7 +4983,7 @@ place where the decoder could matter is revision after the fact, and it is untes
 Three directions follow, ordered by cost to attempt. Report forward passes per
 generated sequence and peak memory alongside accuracy, as Section~\ref{sec:evaluation}
 recommends, so that the price of denoising over a long canvas becomes visible; only one paper
-we reviewed normalises cost per generated token \citep{cheng2026lengthreg}. Evaluate a
+we reviewed normalises cost per generated token \citep{cheng2026lrdllm}. Evaluate a
 diffusion system on an existing repository-level benchmark even where the score will be poor,
 since a poor number is more informative than none, and the cheapest entry points are
 benchmarks that exercise library use without a repository \citep{zhuo2024bigcodebench} and the
@@ -5087,7 +5087,7 @@ Diffusion changes the interface but does not make intermediate checking unique t
 diffusion. CDC exploits an editable whole-sequence denoising state to impose global
 constraints before commitment \citep{ShaoETAL2026CDC}, whereas PICARD incrementally
 parses an autoregressive prefix and rejects inadmissible next tokens
-\citep{ScholakETAL2021PICARD}. Diffusion instead offers repeated revision of noncontiguous
+\citep{scholak2021picard}. Diffusion instead offers repeated revision of noncontiguous
 positions under program-level feedback, with the risk that step-wise verification
 multiplies cost.
 
@@ -5099,7 +5099,7 @@ compiler and runtime feedback, and co-locates rollout and execution containers t
 communication overhead \citep{QwenTeam2026Qwen3CoderNext}. SWE-Universe similarly treats
 environment construction, self-verification, and hacking detection as part of the training
 data pipeline, and reports 807,693 automatically constructed environments
-\citep{ChenETAL2026SWEUniverse}.
+\citep{chen2026sweuniverse}.
 
 The available measurements also show that verifier overhead is highly method-specific.
 Replacing a semantic execution reward with static checking reduces the reported
@@ -5152,12 +5152,12 @@ Signal & Training or data integration & Inference integration & Main unresolved 
 \midrule
 Grammar or parser & Parsing-gated static rewards (D)
 \citep{OuyangETAL2026StaticRewards} & Incremental prefix parsing (AR)
-\citep{ScholakETAL2021PICARD}; constrained denoising (D)
+\citep{scholak2021picard}; constrained denoising (D)
 \citep{MundlerETAL2025CFGDiffusion,ZhangETAL2026LAVE} & Cost under many masks and
 the gap from syntax to semantics \\
 Tests or execution & Sandbox rewards (D)
 \citep{GongETAL2025DiffuCoder,XieETAL2025DreamCoder}; executable environment
-construction for agentic training \citep{QwenTeam2026Qwen3CoderNext,ChenETAL2026SWEUniverse} &
+construction for agentic training \citep{QwenTeam2026Qwen3CoderNext,chen2026sweuniverse} &
 Generated-test candidate ranking (AR) \citep{ChenETAL2023CodeT} & Test adequacy,
 sandbox failures, and reward exploitation \\
 Static or learned analysis & Static rewards (D)
@@ -5205,7 +5205,7 @@ test-quality filter, not a guarantee against reward exploitation
 \citep{XieETAL2025DreamCoder}. Qwen3-Coder-Next filters nonfunctional verifiers and
 blocks observed attempts to recover hidden fixes, while SWE-Universe uses self-verification
 and in-loop hacking detection
-\citep{QwenTeam2026Qwen3CoderNext,ChenETAL2026SWEUniverse}. Verifier construction and
+\citep{QwenTeam2026Qwen3CoderNext,chen2026sweuniverse}. Verifier construction and
 adversarial validation must therefore be treated as part of the learning system.
 
 \paragraph{Takeaway.}
@@ -5234,7 +5234,7 @@ vulnerability, and only in part.
 
 \paragraph{Vulnerability reduction.}
 Methods to mitigate security defects in autoregressive models are divided into
-three types: training-time hardening (SVEN, \citealp{HeVechev2023SVEN};
+three types: training-time hardening (SVEN, \citealp{he2023sven};
 SafeCoder, \citealp{HeETAL2024SafeCoder}), decoding-time steering
 (\citealp{FuETAL2024ConstrainedDecoding}; CoSec, \citealp{LiETAL2024CoSec}), and
 post-hoc repair against scanner feedback (FDSP,
@@ -5459,7 +5459,7 @@ Taken together, these directions suggest a progression from descriptive analysis
 
 \subsection{Standardized Benchmarks and Reporting}
 \assignment{Arushi Waddepalli}{Naol Taye Dibaba, Sadif Ahmed, Daksh Kumar}
-To enable comparisons of the performance of different code models across code-generation model families, code models need standardized benchmarks and reporting. For diffusion-based code models, it is particularly important to report the results obtained using standardized benchmarks, since the outputs can depend not only on the model size and training data but also on the number of denoising steps, the schedule used to refine the outputs, denoising order, and verifier usage. In future work, the emphasis should be placed on reporting results obtained using the versioned benchmarks rather than ad hoc sets of tasks. At the very least, benchmark reports should specify the benchmark, its version or commit, the programming language, task structure, splits, prompt construction, visibility, and reference solutions or hidden tests. The success of HumanEval~\citep{ChenETAL2021Codex}, MBPP~\citep{AustinETAL2021ProgramSynthesis}, APPS~\citep{HendrycksETAL2021APPS}, EvalPlus~\citep{LiuETAL2023EvalPlus}, and SWE-bench~\citep{JimenezETAL2024SWEBench} demonstrates the value of tasks that can be used to evaluate code-models on small-scale programming problems and large-scale software engineering benchmarks that include files, tests, and context from repositories.
+To enable comparisons of the performance of different code models across code-generation model families, code models need standardized benchmarks and reporting. For diffusion-based code models, it is particularly important to report the results obtained using standardized benchmarks, since the outputs can depend not only on the model size and training data but also on the number of denoising steps, the schedule used to refine the outputs, denoising order, and verifier usage. In future work, the emphasis should be placed on reporting results obtained using the versioned benchmarks rather than ad hoc sets of tasks. At the very least, benchmark reports should specify the benchmark, its version or commit, the programming language, task structure, splits, prompt construction, visibility, and reference solutions or hidden tests. The success of HumanEval~\citep{ChenETAL2021Codex}, MBPP~\citep{austin2021program}, APPS~\citep{HendrycksETAL2021APPS}, EvalPlus~\citep{LiuETAL2023EvalPlus}, and SWE-bench~\citep{JimenezETAL2024SWEBench} demonstrates the value of tasks that can be used to evaluate code-models on small-scale programming problems and large-scale software engineering benchmarks that include files, tests, and context from repositories.
 
 Benchmark reports should also include metrics that evaluate contamination and leakage. As many code models are trained on large datasets containing publicly available code, it is likely that the test tasks, reference solutions, and even tests are present in the training data in some form. Authors should therefore report on how the data was collected, whether deduplication and filtering was applied, and whether the training data was tested for benchmark contamination. If this is not possible, the absence of contamination should be acknowledged rather than asserting that it has not been found. The proposed benchmarks align with emerging best practices for documentation of research data and models, where the data provenance, intended use, limitations, and the context within which the data was created can be found in the scientific record~\citep{GebruETAL2021Datasheets,MitchellETAL2019ModelCards}.
 
