@@ -15,6 +15,7 @@
 \usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{multirow}
 \usepackage{float}
 \usepackage{enumitem}
@@ -5039,7 +5040,160 @@ total computation fixed and report verifier fidelity with end-to-end utility.
 
 \subsection{Secure and Trustworthy Code Generation}
 \assignment{Laiba Atique}{Derya Atasoy, Tanishka Randive, Shema Boris Benimana}
-What methods can reduce vulnerabilities, malicious behavior, license risks, and unreliable dependencies?
+\label{sec:secure-trustworthy-code-generation}
+
+The security literature for code generation is built almost entirely on
+autoregressive models, and the tools do not transfer uniformly to diffusion
+models. Next-token methods that assume a monotonically growing left-to-right
+context must be redesigned, which so far has worked only for
+automaton-expressible properties. Methods defined over the whole program fall
+into three cases: already usable on diffusion outputs without modification,
+architecture-agnostic but never tried on a diffusion code backbone, or actively
+benefited by iterative denoising. Table~\ref{tab:security-transfer} shows this
+split across four risks and reveals two patterns around which the discussion
+below revolves: decoding-time defenses survive only in the restricted
+automaton-expressible case; and code-specific diffusion evidence exists only for
+vulnerability, and only in part.
+
+\paragraph{Vulnerability reduction.}
+Methods to mitigate security defects in autoregressive models are divided into
+three types: training-time hardening (SVEN, \citealp{HeVechev2023SVEN};
+SafeCoder, \citealp{HeETAL2024SafeCoder}), decoding-time steering
+(\citealp{FuETAL2024ConstrainedDecoding}; CoSec, \citealp{LiETAL2024CoSec}), and
+post-hoc repair against scanner feedback (FDSP,
+\citealp{AlrashedyETAL2025FDSP}). Standard decoding-time steering assumes
+growing left context that diffusion lacks. Constrained decoding has been used
+for context-free grammars \citep{MundlerETAL2026CFG} and finite automata
+\citep{DangErmon2026FiniteAutomata} in diffusion models, but taint reachability
+and missing bounds checks require tracking relationships across the whole
+program's structure and are not expressible as a finite automaton over the token
+sequence. Diffusion instead offers mid-generation verifier injection. A clean
+program draft is visible at every step, so an analyzer can find the problematic
+part which can be remasked and regenerated. The Mid-Diffusion Feedback Injection
+(MDFI) operator of \citet{ShaoETAL2026CDC}, with a Dream-Coder 7B backbone,
+improves CWEval joint functionality-security success from 12.04\% to 34.26\%. A
+critical open gap is that neither training-time hardening nor post-hoc repair to
+our knowledge has ever been evaluated on any diffusion model. MDFI can be
+considered as an in-trajectory guidance during intermediate reverse-denoising
+steps, true post-hoc repair and training time hardening remain untested on a
+diffusion backbone.
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Transfer of security mitigations from autoregressive to diffusion code
+generation, following the split set out above. In the two ``port'' columns, a
+parenthetical records whether the method has been applied to a diffusion code
+backbone: ``in use'' marks one already applied, ``untried'' one with no
+architectural obstacle that has not yet been tried. ``Diffusion-native method''
+records the third case of the split, methods that iterative denoising actively
+benefits, where ``proposed only'' marks a mechanism that follows from an
+existing operator but has not been implemented. ``Code evidence'' requires
+evaluation on code rather than general text; ``partial'' marks a risk where some
+but not all mitigation types have been tested on a diffusion backbone.}
+
+\label{tab:security-transfer}
+\vspace{0.5em}
+\begin{tabularx}{\textwidth}{@{}lLLLLl@{}}
+\toprule
+\textbf{Risk} & \textbf{AR mitigation locus} & \textbf{Next-token defenses port}
+& \textbf{Whole-program methods port} & \textbf{Diffusion-native method}
+& \textbf{Code evidence} \\
+\midrule
+Vulnerability & train, decode, repair & only if automaton-expressible & yes (untried) & yes (MDFI) & partial \\
+Malicious behavior & align, decode & no & only with token-level supervision & yes (DiffuGuard, A2D) & no \\
+License risk & post-hoc attribution & no (measurement, not defense) & yes (untried) & none (measurement gap open) & no \\
+Unreliable dependencies & train, decode, retrieve & yes (untried) & yes (untried) & proposed only & no \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Malicious behavior.}
+In autoregressive models, defenses for malicious behavior typically focus on two
+primary generation phase intervention points: safety alignment during training,
+and token-level filtering during decoding, where an unsafe fragment can be
+rejected as soon as it appears. Parallel masked decoding makes such filtering
+ineffective. DIJA \citep{WenETAL2026DIJA} exploits this by building prompts with
+harmful intent placed in unmasked tokens and forcing completion of the masked
+tokens. Training-time alignment does not port cleanly either. A2D
+\citep{JeungETAL2026A2D} finds response-level refusal decays after the initial
+denoising steps regardless of decoding order, leaving refusal-trained and SFT
+baselines above 80\% DIJA \citep{WenETAL2026DIJA} success; only token-level
+supervision restores robustness. Diffusion-native inference time defenses exist:
+DiffuGuard \citep{LiETAL2026DiffuGuard} traces this weakness back to two causes,
+greedy-remasking bias and denoising-path dependence. It fixes this problem using
+stochastic annealing remasking plus block-level audit and repair and reduces the
+attack success rate from 47.9\% to 27.8\% on its own, and to 14.7\% when
+combined with a self-reminder safety prompt. One important limitation is that
+all of this work evaluates on text generation rather than code generation, and
+so the risk of backdoor or injected-logic generation remains unmeasured.
+
+\paragraph{License risk.}
+Diffusion models are trained on the same open source code that autoregressive
+models are trained on, and therefore carry the same license exposure. If an
+output snippet matches a memorized piece of code, it remains subject to the
+originating license. After evaluating 14 LLMs, \citet{XuETAL2024LiCoEval} found
+that between 0.88\% and 2.01\% of the code being produced is strikingly similar
+to existing open-source implementations, and most do not provide accurate
+license information, particularly copyleft licenses. There are no autoregressive
+decode-time defenses for this risk as there is no way to guess if a partial
+token sequence will end up matching a licensed snippet. Similarity-based
+provenance tools such as HybridSourceTracker
+\citep{GurioliETAL2026HybridSourceTracker} operate on the finished snippet and
+are architecture-agnostic, so they transfer to diffusion outputs unchanged.
+However, memorization measurement cannot be transferred because
+prefix-conditioned extraction protocols assume that code is generated in a fixed
+left-to-right order, whereas the diffusion models do not follow any fixed order
+in code generation. Recent work demonstrates how diffusion models are different
+from autoregressive models in memorization and extraction dynamics
+\citep{LuoETAL2026Memorization}, though it evaluates general-text models rather
+than code-specialized backbones. To our knowledge, no study evaluates license
+violations in code generated by diffusion models.
+
+\paragraph{Unreliable dependencies.}
+When a model hallucinates a dependency, the defect is not in the code's logic,
+since the import can be valid and CWE-free. The harmful artifact is the package
+name, and the attack is exogenous: an attacker can use that name and register on
+a real package registry. \citet{SpracklenETAL2025PackageHallucinations} tested 16
+models and found that 19.7\% of recommended packages did not actually exist, and
+were persistent rather than random: on every re-run 43\% recurred, which is what
+makes slopsquatting farmable. They further report that mitigation techniques
+like retrieval augmentation, self-refinement, and fine-tuning each reduce but do
+not eliminate the problem. Once the name is registered, neither static analysis
+nor test suites catch this. In benchmark conditions, by contrast, the import
+fails and pass@$k$ drops to zero without distinguishing a hallucinated package
+from any other error. Detecting the hallucinated name needs an external registry
+oracle, a kind of checker not present in the hierarchy of Section~9.1.
+Decoding-time enforcement relies on next-token masks (PackMonitor,
+\citealp{LiuETAL2026PackMonitor}; MARIN, \citealp{ChenETAL2025MARIN}), neither of
+which has been ported to a diffusion backbone. Two things here are specific to
+diffusion models: the problem is measured in fill-in-the-middle, which diffusion
+supports natively (Section~7), while the benchmark for isolating non-existent
+imports evaluates only autoregressive models (Delulu,
+\citealp{ErfanianETAL2026Delulu}); and the intermediate clean draft can be
+checked with a registry lookup, making the MDFI pattern directly applicable.
+Alongside pass@$k$, package hallucination rate should also be reported,
+disaggregated by method used for generation.
+
+\paragraph{Synthesis.}
+The solution for three of the four risks is the same three-step method, realized
+or proposed: examine the intermediate program, remask the problematic part, and
+regenerate with injected feedback. MDFI for static-analysis violations,
+block-level audit and repair for harmful content, and registry-checks for
+package hallucinations differ only in the kind of checker plugged in. License
+risk is the opposite case: post-hoc attribution tools can be used for diffusion
+models without any modification but random-order token generation makes
+memorization risk harder to measure, since left-to-right fixed order generation
+cannot be assumed anymore. The real question is whether the denoising trajectory
+should be treated as an opening that attackers can exploit or as an opportunity
+to intervene. The current literature shows examples for both, and outside the
+vulnerability results of \citet{ShaoETAL2026CDC}, none of it has actually been
+tested on code.
+
+
+
 
 \subsection{Fair Scaling Laws and Systems Evaluation}
 \assignment{Gayatri Sharma}{Anika Islam, Yi Wei}

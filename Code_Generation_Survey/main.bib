@@ -4,6 +4,15 @@
 % ---------------------------------------------------------------------------
 % Section 12.8: Interpretability of Generation Order
 % ---------------------------------------------------------------------------
+% ---------------------------------------------------------------------------
+% Section 9.3: recovered from the generated main.bbl committed on
+% kalkidan-mengistu/9.3. These four were cited but never added to main.bib, so
+% they resolved only against that stale .bbl. Transcribed verbatim from it;
+% please verify venues before submission.
+% ---------------------------------------------------------------------------
+% NOTE: same paper as MundlerETAL2025CFGDiffusion / cfgcd2025 / MundlerETAL25CFGCD
+% / mundler2025constraineddiffusion (arXiv 2508.10111). Kept under this key so
+% Section 9.3 builds; the cluster should be consolidated to one key.
 
 @incollection{Bengio+chapter2007,
 author = {Bengio, Yoshua and LeCun, Yann},
@@ -13,14 +22,14 @@ title = {Scaling Learning Algorithms Towards {AI}},
 year = {2007}
 }
 
-@misc{ShaoETAL2026CDC,
-  title         = {Constrained Code Generation with Discrete Diffusion},
-  author        = {Shao, Lize and Cardei, Michael and Xie, Zichen and
-                   Fioretto, Ferdinando and Wang, Wenxi},
-  year          = {2026},
-  eprint        = {2605.16829},
+@article{ShaoETAL2026CDC,
+  author  = {Shao, Lize and Cardei, Michael and Xie, Zichen and Fioretto, Ferdinando and Wang, Wenxi},
+  title   = {Constrained Code Generation with Discrete Diffusion},
+  journal = {arXiv preprint arXiv:2605.16829},
+  year    = {2026},
+  eprint  = {2605.16829},
   archivePrefix = {arXiv},
-  doi           = {10.48550/arXiv.2605.16829}
+  primaryClass  = {cs.LG}
 }
 
 @misc{MundlerETAL2025CFGDiffusion,
@@ -1231,15 +1240,15 @@ year={2025}
 }
 
 @inproceedings{HeVechev2023SVEN,
-  title         = {Large Language Models for Code: Security Hardening and Adversarial
-                   Testing},
-  author        = {He, Jingxuan and Vechev, Martin},
-  booktitle     = {CCS},
-  LONGbooktitle = {ACM SIGSAC Conference on Computer and Communications Security},
-  year          = {2023},
-  doi           = {10.1145/3576915.3623175},
-  LONGpages     = {1865--1879},
-  LONGpublisher = {Association for Computing Machinery}
+  author    = {He, Jingxuan and Vechev, Martin},
+  title     = {Large Language Models for Code: Security Hardening and Adversarial Testing},
+  booktitle = {Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages     = {1865--1879},
+  year      = {2023},
+  doi       = {10.1145/3576915.3623175},
+  eprint    = {2302.05319},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
 }
 
 @inproceedings{ZhaoETAL2025D1,
@@ -3448,13 +3457,6 @@ url={https://openreview.net/forum?id=hQwb-lbM6EL}
   note={arXiv:2406.03736}
 }
 
-% ---------------------------------------------------------------------------
-% Section 9.3: recovered from the generated main.bbl committed on
-% kalkidan-mengistu/9.3. These four were cited but never added to main.bib, so
-% they resolved only against that stale .bbl. Transcribed verbatim from it;
-% please verify venues before submission.
-% ---------------------------------------------------------------------------
-
 @article{HuangETAL2026TyFlow,
   title   = {{TyFlow}: A Type-Aware Approach to Neural Code Models},
   author  = {Huang, Zhechong and Zhang, Zhao and Ji, Ruyi and Xia, Tingxuan and
@@ -3477,15 +3479,14 @@ url={https://openreview.net/forum?id=hQwb-lbM6EL}
   doi     = {10.1145/3729274}
 }
 
-% NOTE: same paper as MundlerETAL2025CFGDiffusion / cfgcd2025 / MundlerETAL25CFGCD
-% / mundler2025constraineddiffusion (arXiv 2508.10111). Kept under this key so
-% Section 9.3 builds; the cluster should be consolidated to one key.
 @inproceedings{MundlerETAL2026CFG,
-  title     = {Constrained Decoding of Diffusion {LLMs} with Context-Free Grammars},
   author    = {M{\"u}ndler, Niels and Dekoninck, Jasper and Vechev, Martin},
-  booktitle = {ICLR},
+  title     = {Constrained Decoding of Diffusion {LLMs} with Context-Free Grammars},
+  booktitle = {International Conference on Learning Representations (ICLR)},
   year      = {2026},
-  doi       = {10.48550/arXiv.2508.10111}
+  eprint    = {2508.10111},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
 }
 
 @misc{TaETAL2026SearchDiff,
@@ -3495,4 +3496,161 @@ url={https://openreview.net/forum?id=hQwb-lbM6EL}
   howpublished = {arXiv preprint arXiv:2602.02727},
   year         = {2026},
   doi          = {10.48550/arXiv.2602.02727}
+}
+
+@article{AlrashedyETAL2025FDSP,
+  author  = {Alrashedy, Kamel and Aljasser, Abdullah and Tambwekar, Pradyumna and Gombolay, Matthew},
+  title   = {Leveraging Static Analysis for Feedback-Driven Security Patching in {LLM}-Generated Code},
+  journal = {Journal of Cybersecurity and Privacy},
+  volume  = {5},
+  number  = {4},
+  pages   = {110},
+  year    = {2025},
+  doi     = {10.3390/jcp5040110}
+}
+
+@inproceedings{ChenETAL2025MARIN,
+  author    = {Chen, Yujia and Chen, Mingyu and Gao, Cuiyun and Jiang, Zhihan and Li, Zhongqi and Ma, Yuchi},
+  title     = {Towards Mitigating {API} Hallucination in Code Generated by {LLMs} with Hierarchical Dependency Aware},
+  booktitle = {Companion Proceedings of the 33rd ACM International Conference on the Foundations of Software Engineering (FSE Companion)},
+  pages     = {468--479},
+  year      = {2025},
+  doi       = {10.1145/3696630.3728569},
+  eprint    = {2505.05057},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
+}
+
+@article{DangErmon2026FiniteAutomata,
+  author  = {Dang, Meihua and Ermon, Stefano},
+  title   = {Constrained Decoding for Diffusion Language Models via Efficient Inference over Finite Automata},
+  journal = {arXiv preprint arXiv:2607.07026},
+  year    = {2026},
+  eprint  = {2607.07026},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@article{ErfanianETAL2026Delulu,
+  author  = {Erfanian, Mahdi and Troncoso, Nelson Daniel and Garg, Aashna and Gale, Amabel and Liu, Xiaoyu and Golnari, Pareesa Ameneh and Fu, Shengyu},
+  title   = {{Delulu}: A Verified Multi-Lingual Benchmark for Code Hallucination Detection in Fill-in-the-Middle Tasks},
+  journal = {arXiv preprint arXiv:2605.07024},
+  year    = {2026},
+  eprint  = {2605.07024},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
+}
+
+@article{FuETAL2024ConstrainedDecoding,
+  author  = {Fu, Yanjun and Baker, Ethan and Ding, Yu and Chen, Yizheng},
+  title   = {Constrained Decoding for Secure Code Generation},
+  journal = {arXiv preprint arXiv:2405.00218},
+  year    = {2024},
+  eprint  = {2405.00218},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+
+@article{GurioliETAL2026HybridSourceTracker,
+  author  = {Gurioli, Andrea and D'Ascenzo, Davide and Pennino, Federico and Gabbrielli, Maurizio and Zacchiroli, Stefano},
+  title   = {Efficient and Scalable Provenance Tracking for {LLM}-Generated Code Snippets},
+  journal = {arXiv preprint arXiv:2605.28510},
+  year    = {2026},
+  eprint  = {2605.28510},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
+}
+
+@inproceedings{HeETAL2024SafeCoder,
+  author    = {He, Jingxuan and Vero, Mark and Krasnopolska, Gabriela and Vechev, Martin},
+  title     = {Instruction Tuning for Secure Code Generation},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {18043--18062},
+  year      = {2024},
+  publisher = {PMLR},
+  eprint    = {2402.09497},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+
+@article{JeungETAL2026A2D,
+  author  = {Jeung, Wonje and Yoon, Sangyeon and Cho, Yoonjun and Jeon, Dongjae and Shin, Sangwoo and Hong, Hyesoo and No, Albert},
+  title   = {{A2D}: Any-Order, Any-Step Safety Alignment for Diffusion Language Models},
+  journal = {arXiv preprint arXiv:2509.23286},
+  year    = {2026},
+  eprint  = {2509.23286},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@inproceedings{LiETAL2024CoSec,
+  author    = {Li, Dong and Yan, Meng and Zhang, Yaosheng and Liu, Zhongxin and Liu, Chao and Zhang, Xiaohong and Chen, Ting and Lo, David},
+  title     = {{CoSec}: On-the-Fly Security Hardening of Code {LLMs} via Supervised Co-decoding},
+  booktitle = {Proceedings of the 33rd ACM SIGSOFT International Symposium on Software Testing and Analysis (ISSTA)},
+  pages     = {1428--1439},
+  year      = {2024},
+  doi       = {10.1145/3650212.3680371}
+}
+
+@inproceedings{LiETAL2026DiffuGuard,
+  author    = {Li, Zherui and Nie, Zheng and Zhou, Zhenhong and Liu, Yue and Zhang, Yitong and Cheng, Yu and Wen, Qingsong and Wang, Kun and Guo, Yufei and Zhang, Jiaheng},
+  title     = {{DiffuGuard}: How Intrinsic Safety is Lost and Found in Diffusion Large Language Models},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  eprint    = {2509.24296},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+
+@article{LiuETAL2026PackMonitor,
+  author  = {Liu, Xiting and Liu, Yuetong and Zhang, Yitong and Li, Jia and Hu, Shi-Min},
+  title   = {{PackMonitor}: Enabling Zero Package Hallucinations Through Decoding-Time Monitoring},
+  journal = {arXiv preprint arXiv:2602.20717},
+  year    = {2026},
+  eprint  = {2602.20717},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
+}
+
+@article{LuoETAL2026Memorization,
+  author  = {Luo, Xiaoyu and Yu, Wenrui and Li, Qiongxiu and Bjerva, Johannes},
+  title   = {Characterizing Memorization in Diffusion Language Models: Generalized Extraction and Sampling Effects},
+  journal = {arXiv preprint arXiv:2603.02333},
+  year    = {2026},
+  eprint  = {2603.02333},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@inproceedings{SpracklenETAL2025PackageHallucinations,
+  author    = {Spracklen, Joseph and Wijewickrama, Raveen and Sakib, A. H. M. Nazmus and Maiti, Anindya and Viswanath, Bimal and Jadliwala, Murtuza},
+  title     = {We Have a Package for You! {A} Comprehensive Analysis of Package Hallucinations by Code Generating {LLMs}},
+  booktitle = {34th USENIX Security Symposium (USENIX Security)},
+  year      = {2025},
+  publisher = {USENIX Association},
+  eprint    = {2406.10279},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+
+@inproceedings{WenETAL2026DIJA,
+  author    = {Wen, Zichen and Qu, Jiashu and Chen, Zhaorun and Lu, Xiaoya and Liu, Dongrui and Liu, Zhiyuan and Wu, Ruixi and Yang, Yicun and Jin, Xiangqi and Xu, Haoyun and Liu, Xuyang and Li, Weijia and Lu, Chaochao and Shao, Jing and He, Conghui and Zhang, Linfeng},
+  title     = {The Devil behind the Mask: An Emergent Safety Vulnerability of Diffusion {LLMs}},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  eprint    = {2507.11097},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+@article{XuETAL2024LiCoEval,
+  author  = {Xu, Weiwei and Gao, Kai and He, Hao and Zhou, Minghui},
+  title   = {{LiCoEval}: Evaluating {LLMs} on License Compliance in Code Generation},
+  journal = {arXiv preprint arXiv:2408.02487},
+  year    = {2024},
+  eprint  = {2408.02487},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE}
 }
