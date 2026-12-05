@@ -1,0 +1,8 @@
+Highlights
+(Elsevier: 3-5 bullets, each at most 85 characters including spaces.)
+
+- 152 papers reviewed and 46 reported diffusion-autoregressive comparisons audited
+- Across 8 directly comparable results the median accuracy gap is -1.0 points
+- Effect sign flips within single studies across benchmark and model scale
+- 10 of 17 reported margins fall inside their benchmark's sampling bound
+- A reporting protocol is given to make the next round of comparisons usable
