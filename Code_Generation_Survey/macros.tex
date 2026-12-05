@@ -1,0 +1,102 @@
+% ===========================================================================
+% macros.tex -- shared terminology and notation for the survey.
+%
+% Purpose: one definition per recurring term, so the same concept is always
+% typeset the same way. Before inventing a command, check whether one below
+% already covers the term; before writing a term by hand, check whether it
+% should be a command.
+%
+% House rules this file enforces:
+%   * Metric names follow the source literature: pass@k is lower case
+%     (Chen et al., 2021), not Pass@k.
+%   * Differences between percentages are "percentage points", never "pp".
+%   * An acronym is expanded on first use via its \x...First command, then
+%     used in short form.
+%
+% Loaded from main.tex after math_commands.tex.
+% ===========================================================================
+
+% --- correctness metrics ---------------------------------------------------
+% \passk{k}  -> pass@k      \passk{1} -> pass@1      \passk{10} -> pass@10
+\providecommand{\passk}[1]{\ensuremath{\mathrm{pass}@#1}}
+\providecommand{\passkgen}{\passk{k}}
+
+% \passplus{k} -> pass@k on the EvalPlus-augmented test suites
+\providecommand{\passplus}[1]{\ensuremath{\mathrm{pass}@#1^{+}}}
+
+% --- quantities and units --------------------------------------------------
+% Differences between two percentages are percentage points. Use \ppt after
+% the number: "a gain of 31.1\,\ppt".
+\providecommand{\ppt}{percentage points}
+\providecommand{\ppts}{percentage point}
+
+% Denoiser forward evaluations. \NFE on first use expands itself.
+\providecommand{\NFE}{NFE}
+\providecommand{\NFEFirst}{number of function evaluations (\NFE)}
+
+% Throughput and latency units
+\providecommand{\tokpersec}{tokens/s}
+
+% --- model families and paradigms -----------------------------------------
+\providecommand{\AR}{AR}
+\providecommand{\ARFirst}{autoregressive (\AR)}
+
+\providecommand{\MDM}{MDM}
+\providecommand{\MDMFirst}{masked diffusion model (\MDM)}
+
+\providecommand{\dLLM}{dLLM}
+\providecommand{\dLLMFirst}{diffusion large language model (\dLLM)}
+
+\providecommand{\FIM}{FIM}
+\providecommand{\FIMFirst}{fill-in-the-middle (\FIM)}
+
+\providecommand{\SLR}{SLR}
+\providecommand{\SLRFirst}{systematic literature review (\SLR)}
+
+% --- taxonomy axes --------------------------------------------------------
+% The eight axes of Section 4. Use these so the axis names stay identical
+% wherever they are referenced.
+\providecommand{\axisRepresentation}{representation}
+\providecommand{\axisCorruption}{corruption process}
+\providecommand{\axisDenoising}{denoising target}
+\providecommand{\axisOrder}{generation order}
+\providecommand{\axisLength}{length mechanism}
+\providecommand{\axisConditioning}{conditioning}
+\providecommand{\axisStructure}{structural guidance}
+\providecommand{\axisCorrectness}{correctness guidance and verification}
+
+% --- comparability vocabulary ---------------------------------------------
+% Section 10.4/10.7 classify every reported comparison into exactly one of
+% these three levels. Use the commands so the wording never drifts.
+\providecommand{\compDirect}{directly comparable}
+\providecommand{\compPartial}{partially comparable}
+\providecommand{\compNon}{non-comparable}
+
+% --- recurring benchmark names --------------------------------------------
+% Written as commands so capitalisation and hyphenation stay fixed.
+\providecommand{\HumanEval}{HumanEval}
+\providecommand{\HumanEvalX}{HumanEval-X}
+\providecommand{\HumanEvalInfill}{HumanEval-Infilling}
+\providecommand{\MBPP}{MBPP}
+\providecommand{\EvalPlus}{EvalPlus}
+\providecommand{\SWEbench}{SWE-bench}
+\providecommand{\CodeXGLUE}{CodeXGLUE}
+\providecommand{\DefectsFJ}{Defects4J}
+\providecommand{\QuixBugs}{QuixBugs}
+\providecommand{\BigCodeBench}{BigCodeBench}
+
+% --- editorial aids -------------------------------------------------------
+% \unreported marks a value the source paper does not state. Section 2.4
+% commits the survey to distinguishing "absent" from "zero", so use this
+% rather than a dash or a blank cell.
+\providecommand{\unreported}{\textit{unreported}}
+
+% \notcomparable{text} flags an inline caveat on a borrowed number.
+\providecommand{\notcomparable}[1]{#1\footnote{Reported under conditions that
+are \compNon{} with the other values in this comparison.}}
+
+% --- placeholders that MUST be filled before submission -------------------
+% Number of primary studies after screening. Comes from Section 2.2 and
+% Appendix A, which are not yet written; it is deliberately loud so it cannot
+% reach a referee unnoticed. Do not guess it.
+\providecommand{\nstudies}{\textcolor{red}{\textbf{[N]}}}
