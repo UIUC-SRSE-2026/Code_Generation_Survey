@@ -1,17 +1,41 @@
-\documentclass[10pt]{article}
-\usepackage{tmlr}
-% If accepted, instead use the following line for the camera-ready submission:
-%\usepackage[accepted]{tmlr}
-% To de-anonymize and remove mentions to TMLR (for example for posting to preprint servers), instead use the following:
-%\usepackage[preprint]{tmlr}
+% ===========================================================================
+% Discrete Diffusion Models for Code Generation -- a survey
+%
+% Target venue: Information and Software Technology (Elsevier; INFSOF),
+% submitted through Editorial Manager at
+%   https://www.editorialmanager.com/infsof/Default.aspx
+%
+% Class options in use:
+%   review   double spacing and line numbers for referees. Drop this and use
+%            `final' for the camera-ready version.
+%   3p       the single-column Elsevier layout INFSOF uses.
+%   times    Times text font.
+%   numbers  numeric in-text citations, e.g. [3,6], which is INFSOF's style.
+%
+% Editorial Manager cannot process submissions that contain subfolders: every
+% .tex, .bib, .bst, .cls and figure must sit at one directory level before
+% upload. The figures/ subdirectory must therefore be flattened at submission
+% time (see INTEGRATION_NOTES.md).
+% ===========================================================================
+\documentclass[review,3p,times,numbers]{elsarticle}
+
+\journal{Information and Software Technology}
 
 % Optional math commands from https://github.com/goodfeli/dlbook_notation.
 \input{math_commands.tex}
 
+% Shared terminology and notation. Read the house rules at the top of the file
+% before introducing a new term, and prefer an existing command to a hand-typed
+% phrase so the same concept is always typeset the same way.
+\input{macros.tex}
+
 \usepackage{url}
 \usepackage{graphicx}
+% Resolve figures whether or not figures/ has been flattened for Editorial
+% Manager, which cannot process submissions containing subfolders.
+\graphicspath{{./}{figures/}}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
 \usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{array}
@@ -20,16 +44,7 @@
 \usepackage{float}
 \usepackage{enumitem}
 \usepackage{xcolor}
-\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
 \usepackage{hyperref}
-
-\title{Discrete Diffusion Models for Code Generation:\\
-A Survey of Foundations, Capabilities, Verification, and Evaluation}
-
-% Authors must not appear in the submitted version. They should be hidden
-% as long as the tmlr package is used without the [accepted] or [preprint] options.
-% Non-anonymous submissions will be rejected without review.
-\author{Anonymous Authors}
 
 \newcommand{\fix}{\marginpar{FIX}}
 \newcommand{\new}{\marginpar{NEW}}
@@ -54,18 +69,128 @@ A Survey of Foundations, Capabilities, Verification, and Evaluation}
   \fi
 }
 
-
-\def\month{MM}  % Insert correct month for camera-ready version
-\def\year{YYYY} % Insert correct year for camera-ready version
-\def\openreview{\url{https://openreview.net/forum?id=XXXX}} % Insert correct link to OpenReview for camera-ready version
-
 \begin{document}
 
-\maketitle
+\begin{frontmatter}
 
+\title{Discrete Diffusion Models for Code Generation:
+A Survey of Foundations, Capabilities, Verification, and Evaluation}
+
+% ---------------------------------------------------------------------------
+% AUTHOR LIST
+%
+% Order below is by measured contribution to the current manuscript: surviving
+% prose in main.tex attributed by `git blame', plus authored tables, figures
+% and equations, bibliography entries, and the number of sections led. The
+% ranking and its inputs are recorded in AUTHOR_CONTRIBUTIONS.md. Author order
+% is ultimately an editorial decision for the team, not an output of that
+% measurement; treat this as a defensible starting point.
+%
+% AFFILIATIONS ARE NOT YET KNOWN and must be supplied before submission. Only
+% a few could be inferred from commit email domains, and none is verified:
+%   Tanishka Randive  -- iitrpr.ac.in   (IIT Ropar?)
+%   Umang Gupta       -- iiitd.ac.in    (IIIT Delhi?)
+%   Lize Shao         -- virginia.edu   (University of Virginia?)
+% Everyone else committed from a personal address. Replace the single
+% placeholder affiliation below with one \affiliation per institution and
+% point each \author at the right label.
+% ---------------------------------------------------------------------------
+\author[aff1]{Jisan Ahmed}
+\author[aff1]{Amirkia Rafiei Oskooei}
+\author[aff1]{Akib Laam}
+\author[aff1]{Nazmus Sakib}
+\author[aff1]{Anika Islam}
+\author[aff1]{Devansh Upadhyay}
+\author[aff1]{Rahul Bharti}
+\author[aff1]{Tanishka Randive}
+\author[aff1]{Sachi Rao}
+\author[aff1]{Gayatri Sharma}
+\author[aff1]{Arushi Waddepalli}
+\author[aff1]{Pierre Ramez Francis}
+\author[aff1]{Laiba Atique}
+\author[aff1]{Sheikh Mostofa Amir Foisol}
+\author[aff1]{Shema Boris Benimana}
+\author[aff1]{Biruk Abza}
+\author[aff1]{Kalkidan Mengistu}
+\author[aff1]{Neevan Redkar}
+\author[aff1]{Shifa Yousaf}
+\author[aff1]{Evani Menon}
+\author[aff1]{Umang Gupta}
+% Section leads who have not yet contributed text to the manuscript. Restore
+% each line once their section lands; see AUTHOR_CONTRIBUTIONS.md.
+% \author[aff1]{Sumaiya Sinha}
+% \author[aff1]{Daksh Kumar}
+% \author[aff1]{Yi Wei}
+% \author[aff1]{Muhammad Hassan}
+% \author[aff1]{Asif Zubayer Palak}
+% \author[aff1]{Moaz Akram Khan}
+\author[aff1]{Lize Shao\corref{cor1}}
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[aff1]{organization={AFFILIATION TO BE SUPPLIED},
+                   city={},
+                   country={}}
+
+% ---------------------------------------------------------------------------
+% INFSOF requires a structured abstract; manuscripts without one are not
+% handled. The five required dimensions are Context, Objective, Method,
+% Results and Conclusion.
+%
+% \nstudies is deliberately a placeholder: the search and screening counts
+% come from Section 2.2 and Appendix A, which are not yet written. Do not
+% guess them.
+% ---------------------------------------------------------------------------
 \begin{abstract}
-Discrete diffusion language models have emerged as a promising alternative to strictly left-to-right autoregressive generation, offering iterative refinement, flexible generation order, and opportunities for parallel decoding. These properties are especially relevant to source code, where correctness depends on non-local syntax, type consistency, identifier usage, program structure, and executable semantics. This survey provides a code-specific synthesis of discrete diffusion methods for program generation. We organize the literature along six connected themes: foundational formulations, code-specialized models, infilling and variable-length generation, planning and autoregressive--diffusion hybrids, constrained and verified generation, and evaluation against autoregressive code models. Beyond cataloguing existing work, we develop a unified taxonomy of corruption processes, denoising parameterizations, generation order, length control, structural guidance, and verification mechanisms. We further examine the comparability of reported results, identify recurring empirical trade-offs, and propose a standardized evaluation protocol for correctness, efficiency, robustness, and controllability. The survey concludes with open problems in repository-level generation, structure-preserving diffusion, verifier integration, secure code synthesis, and fair scaling comparisons.
+\textbf{Context.}
+Discrete diffusion language models generate token sequences by iterative
+denoising rather than by strictly left-to-right decoding. They therefore offer
+bidirectional conditioning, intermediate states that remain revisable, and
+parallel updates across positions. These properties appear well matched to
+source code, whose correctness depends on non-local syntax, type and scope
+constraints, project context, and executable semantics rather than on surface
+fluency.
+
+\textbf{Objective.}
+We synthesise the literature on discrete diffusion for code generation; we
+establish a code-specific taxonomy of the design choices these models make;
+and we determine which of their reported advantages over \ARFirst{} generation
+are actually supported by comparable evidence.
+
+\textbf{Method.}
+We carried out a \SLRFirst{} over \nstudies{} primary studies, extracting each
+along a common schema covering model design, training configuration,
+evaluation, efficiency and reproducibility. Every reported
+diffusion--autoregressive comparison was then classified as \compDirect{},
+\compPartial{} or \compNon{} against explicit criteria for model scale,
+training data, context length, decoding budget and system conditions.
+
+\textbf{Results.}
+Diffusion's clearest benefits are concentrated where generation is
+bidirectionally constrained, where output is revised rather than produced once,
+and where a verifier can act during rather than after generation. Several
+widely repeated advantages do not survive scrutiny: the fixed generation canvas
+is a genuine liability for code, bidirectional conditioning is attainable
+through autoregressive training alone, and reported throughput gains are
+measured under system conditions that are not matched to their baselines. A
+substantial fraction of the published comparisons we examined cannot be used to
+isolate the effect of the decoding paradigm.
+
+\textbf{Conclusion.}
+Discrete diffusion is best understood not as a faster replacement for
+autoregressive code generation but as a different allocation of computation,
+one that pays off when program structure or a correctness signal can direct
+where that computation acts. Progress is currently limited less by modelling
+ideas than by evaluation practice, and we set out a reporting protocol intended
+to make the next round of comparisons interpretable.
 \end{abstract}
+
+\begin{keyword}
+discrete diffusion \sep code generation \sep large language models \sep
+program synthesis \sep code infilling \sep constrained decoding \sep
+program verification \sep empirical evaluation \sep systematic literature review
+\end{keyword}
+
+\end{frontmatter}
 
 \section{Introduction}
 \label{sec:introduction}
@@ -110,7 +235,7 @@ DreamOn addresses the fixed-length limitation of diffusion-based code infilling
 and reports an average absolute improvement of 26.4 percentage points over
 diffusion baselines across its infilling benchmarks \citep{wu2026dreamon}.
 Similarly, Constrained Diffusion for Code (CDC) improves Dream-Coder 7B from
-34.1\% to 65.2\% pass@1 on HumanEval-X C++, a 31.1 percentage-point gain, by
+34.1\% to 65.2\% \passk{1} on HumanEval-X C++, a 31.1 percentage-point gain, by
 incorporating constraint feedback during denoising \citep{Shao2026CDC}. On the
 efficiency side, Mercury Coder Mini reports throughput of 1{,}109 tokens per
 second on NVIDIA H100 GPUs, illustrating the potential speed advantages of
@@ -324,8 +449,7 @@ extended or directly compared by diffusion-based systems.
 Benchmark papers were included when they defined or analyzed an evaluation used
 in the survey, including HumanEval~\citep{chen2021evaluating},
 MBPP~\citep{austin2021program}, MultiPL-E~\citep{cassano2022multiple} and
-SWE-bench and its variants~\citep{JimenezETAL2024SWEBench,
-chowdhury2024swebenchverified}. Work addressing contamination or evaluation
+SWE-bench and its variants~\citep{JimenezETAL2024SWEBench,chowdhury2024swebenchverified}. Work addressing contamination or evaluation
 validity was also included when it affected the interpretation of reported
 results~\citep{riddell2024quantifying}.
 
@@ -784,7 +908,7 @@ treating different tasks and decoding budgets as a common ranking.}
 \textbf{Axes and evidence} & \textbf{Task and observation} & \textbf{Comparison and limitation} \\
 \midrule
 Length and training: DreamOn \citep{wu2026dreamon} &
-Python single-line HumanEval-Infilling, pass@1: the Dream-Coder-7B variant is less sensitive to initial mask length. &
+Python single-line HumanEval-Infilling, \passk{1}: the Dream-Coder-7B variant is less sensitive to initial mask length. &
 Partially comparable: same backbone family and task, but additional infilling training and variable decoding work; Table~2 does not give row-wise uncertainty or matched model-call budgets. \\
 \addlinespace
 Order and grammar: LAVE \citep{zhang2026lave} &
@@ -823,7 +947,7 @@ Figure~\ref{fig:taxonomy_overview} places the eight taxonomy axes listed above o
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{Code_Generation_Survey/fig_4_3_taxonomy_overview.png}
+    \includegraphics[width=\linewidth]{fig_4_3_taxonomy_overview.png}
     \caption{Taxonomy of discrete diffusion models for code. A clean program $\vx_0$ is corrupted by a forward process $q$ toward a fully masked state $\vx_T$, and a denoiser $p_{\theta}$ reverses it. Axes A1--A5 characterize the generative process: representation, corruption, denoising target, generation order, and length mechanism. Axes A6--A8 characterize external control: conditioning, structural guidance, and verification. Verification can act during denoising, in training, or at selection time.}
     \label{fig:taxonomy_overview}
 \end{figure}
@@ -1066,15 +1190,15 @@ HumanEval, variable-length blocks & & \\
 
 The reverse process of a discrete diffusion model can be trained to predict clean tokens, transition probabilities, density ratios, or edits---a choice on the denoising target axis that interacts with the corruption process, since several simplifications below apply only to absorbing-state (masking) corruption. For code, this choice matters because a single wrong token can break compilation, so the tightness of the training signal bears directly on whether a model recovers valid programs rather than plausible-looking sequences.
 
-\paragraph{Variational objectives.} Austin et al.\ (2021, D3PM)~\cite{AustinETAL2021D3PM} generalize DDPM to categorical data via transition-matrix forward processes and a discrete-time ELBO. The transition-matrix choice (uniform, absorbing, nearest-neighbor, embedding-proximal) matters: absorbing corruption performs best for text, and under deterministic masking orders the bound recovers autoregressive or masked-language-modeling losses as special cases.
+\paragraph{Variational objectives.} Austin et al.\ (2021, D3PM)~\citep{AustinETAL2021D3PM} generalize DDPM to categorical data via transition-matrix forward processes and a discrete-time ELBO. The transition-matrix choice (uniform, absorbing, nearest-neighbor, embedding-proximal) matters: absorbing corruption performs best for text, and under deterministic masking orders the bound recovers autoregressive or masked-language-modeling losses as special cases.
 
-\paragraph{Denoising cross-entropy.} For absorbing corruption, this bound simplifies further. Sahoo et al.\ (2024, MDLM)~\cite{SahooETAL2024MDLM} introduce a substitution (SUBS) parameterization forbidding re-masking of revealed tokens, reducing the ELBO to a weighted masked-language-modeling cross-entropy that is easier to optimize and empirically tighter; Shi et al.\ (2024)~\cite{ShiETAL2024SimplifiedMasked} and Schiff et al.~\cite{SchiffETAL2025Guidance} extend this to related and uniform-noise settings. The cost is generality---these bounds hold only for absorbing (or uniform) corruption.
+\paragraph{Denoising cross-entropy.} For absorbing corruption, this bound simplifies further. Sahoo et al.\ (2024, MDLM)~\citep{SahooETAL2024MDLM} introduce a substitution (SUBS) parameterization forbidding re-masking of revealed tokens, reducing the ELBO to a weighted masked-language-modeling cross-entropy that is easier to optimize and empirically tighter; Shi et al.\ (2024)~\citep{ShiETAL2024SimplifiedMasked} and Schiff et al.~\citep{SchiffETAL2025Guidance} extend this to related and uniform-noise settings. The cost is generality---these bounds hold only for absorbing (or uniform) corruption.
 
-\paragraph{Score-based formulations.} Lou et al.\ (2023/2024, SEDD)~\cite{LouETAL2024SEDD} instead learn the concrete score---ratios between neighboring discrete-state probabilities---via a score-entropy loss, reported to cut perplexity 25--75\% versus prior baselines and approach or exceed GPT-2 at matched scale, though its outputs are unnormalized ratios rather than a calibrated distribution.
+\paragraph{Score-based formulations.} Lou et al.\ (2023/2024, SEDD)~\citep{LouETAL2024SEDD} instead learn the concrete score---ratios between neighboring discrete-state probabilities---via a score-entropy loss, reported to cut perplexity 25--75\% versus prior baselines and approach or exceed GPT-2 at matched scale, though its outputs are unnormalized ratios rather than a calibrated distribution.
 
-\paragraph{Continuous-time limits.} Campbell et al.\ (2022)~\cite{CampbellETAL2022ContinuousTime} cast the forward and reverse processes as continuous-time Markov chains with a time-dependent rate matrix, deriving a continuous-time ELBO and tau-leaping/predictor-corrector samplers that remove D3PM's fixed step count; this underlies SEDD and MDLM's continuous-time bound.
+\paragraph{Continuous-time limits.} Campbell et al.\ (2022)~\citep{CampbellETAL2022ContinuousTime} cast the forward and reverse processes as continuous-time Markov chains with a time-dependent rate matrix, deriving a continuous-time ELBO and tau-leaping/predictor-corrector samplers that remove D3PM's fixed step count; this underlies SEDD and MDLM's continuous-time bound.
 
-\paragraph{Practical simplifications.} Zheng et al.\ (2023, RDM)~\cite{ZhengETAL2024RDM} reparameterize sampling with Bernoulli routing indicators, reducing training to ordinary cross-entropy while reporting better sample quality and decoding flexibility than D3PM-style samplers. More generally, the strictly derived objective is rarely the best-performing one: reweighting the same bound---as in continuous-space diffusion---tends to outperform the nominal ELBO weighting, leaving a persistent gap between principled bounds and what state-of-the-art systems train on.
+\paragraph{Practical simplifications.} Zheng et al.\ (2023, RDM)~\citep{ZhengETAL2024RDM} reparameterize sampling with Bernoulli routing indicators, reducing training to ordinary cross-entropy while reporting better sample quality and decoding flexibility than D3PM-style samplers. More generally, the strictly derived objective is rarely the best-performing one: reweighting the same bound---as in continuous-space diffusion---tends to outperform the nominal ELBO weighting, leaving a persistent gap between principled bounds and what state-of-the-art systems train on.
 
 \begin{table}[h]
 \centering
@@ -1118,12 +1242,12 @@ $\mathbf{x}_t$ according to $q_t(\mathbf{x}_t\mid\mathbf{x}_0)$, and the denoise
 \end{equation}
 Unlike AR pretraining, this objective exposes the model to partially observed sequences and allows predictions to depend on both left and right context.
 
-LLaDA represents a large-scale example of this strategy, training an $8$B diffusion language model from scratch with a masking-based diffusion objective rather than converting an existing AR checkpoint \cite{NieETAL2025LLaDA}. CodeFusion similarly develops a diffusion model specifically for code generation rather than framing diffusion as a conversion of an existing AR code model \cite{SinghETAL2023CodeFusion}. The principal advantage of this strategy is objective consistency: the architecture and parameters are optimized for diffusion throughout training. Its main limitation is computational cost, since both general language knowledge and programming knowledge must be learned from the beginning.
+LLaDA represents a large-scale example of this strategy, training an $8$B diffusion language model from scratch with a masking-based diffusion objective rather than converting an existing AR checkpoint \citep{NieETAL2025LLaDA}. CodeFusion similarly develops a diffusion model specifically for code generation rather than framing diffusion as a conversion of an existing AR code model \citep{SinghETAL2023CodeFusion}. The principal advantage of this strategy is objective consistency: the architecture and parameters are optimized for diffusion throughout training. Its main limitation is computational cost, since both general language knowledge and programming knowledge must be learned from the beginning.
 
 \paragraph{Warm-starting from masked or diffusion checkpoints.}
 A second strategy initializes the target model from a checkpoint that has already been trained with masked or diffusion-style prediction. This reduces the mismatch between initialization and the target denoising objective because the model has already learned to predict tokens under partially observed contexts. Warm-starting is particularly useful when adapting an existing diffusion model to a different corruption process, block structure, or domain.
 
-Block Diffusion illustrates the broader design space in which diffusion is combined with blockwise generation: the model performs diffusion within blocks while retaining autoregressive structure across blocks \cite{ArriolaETAL2025BlockDiffusion}. Such approaches highlight that a diffusion-compatible initialization can be advantageous when the target model changes the granularity of denoising rather than completely replacing the underlying representation. Nevertheless, warm-starting does not eliminate adaptation costs. Changes in the corruption schedule, block size, attention pattern, or generation order can still create a mismatch between the pretrained checkpoint and the target diffusion process.
+Block Diffusion illustrates the broader design space in which diffusion is combined with blockwise generation: the model performs diffusion within blocks while retaining autoregressive structure across blocks \citep{ArriolaETAL2025BlockDiffusion}. Such approaches highlight that a diffusion-compatible initialization can be advantageous when the target model changes the granularity of denoising rather than completely replacing the underlying representation. Nevertheless, warm-starting does not eliminate adaptation costs. Changes in the corruption schedule, block size, attention pattern, or generation order can still create a mismatch between the pretrained checkpoint and the target diffusion process.
 
 \paragraph{Conversion from pretrained autoregressive checkpoints.}
 The third strategy reuses a pretrained AR checkpoint and continues training it with a diffusion objective. An AR model is initially trained according to
@@ -1142,12 +1266,12 @@ and conversion initializes the diffusion parameters as
 \end{equation}
 after which the model is continually pretrained using $\mathcal{L}_{\mathrm{diff}}$. The main benefit is that lexical, semantic, and programming representations acquired during AR pretraining are retained rather than relearned from random initialization.
 
-DiffuLLaMA demonstrates the general feasibility of this strategy by adapting pretrained GPT-2 and LLaMA checkpoints into diffusion language models through continual pretraining. The authors report conversion of models ranging from $127$M to $7$B parameters using less than $200$B additional training tokens \cite{GongETAL2025DiffuLLaMA}. This approach therefore provides a practical alternative to training large diffusion models entirely from scratch.
+DiffuLLaMA demonstrates the general feasibility of this strategy by adapting pretrained GPT-2 and LLaMA checkpoints into diffusion language models through continual pretraining. The authors report conversion of models ranging from $127$M to $7$B parameters using less than $200$B additional training tokens \citep{GongETAL2025DiffuLLaMA}. This approach therefore provides a practical alternative to training large diffusion models entirely from scratch.
 
-The same principle is relevant to code-specialized diffusion models. Stable-DiffCoder explicitly starts from a pre-annealing AR Seed-Coder checkpoint and performs block-diffusion continual pretraining while retaining the Seed-Coder architecture and data pipeline \cite{FanETAL2026StableDiffCoder}. The model uses a block size of $4$ and a tailored warmup and block-wise clipped noise schedule to stabilize the transition from AR training to diffusion training \cite{FanETAL2026StableDiffCoder}. Importantly, the controlled setup keeps the architecture and data pipeline aligned with the AR baseline, making the resulting comparison more informative about the effect of diffusion-based training itself \cite{FanETAL2026StableDiffCoder}.
+The same principle is relevant to code-specialized diffusion models. Stable-DiffCoder explicitly starts from a pre-annealing AR Seed-Coder checkpoint and performs block-diffusion continual pretraining while retaining the Seed-Coder architecture and data pipeline \citep{FanETAL2026StableDiffCoder}. The model uses a block size of $4$ and a tailored warmup and block-wise clipped noise schedule to stabilize the transition from AR training to diffusion training \citep{FanETAL2026StableDiffCoder}. Importantly, the controlled setup keeps the architecture and data pipeline aligned with the AR baseline, making the resulting comparison more informative about the effect of diffusion-based training itself \citep{FanETAL2026StableDiffCoder}.
 
 The principal difficulty of AR conversion is the mismatch between the conditioning structures of the two objectives. An AR model learns
-$p(x_i\mid x_{<i})$, whereas diffusion training requires prediction from a corrupted sequence whose visible context may occur on either side of the target position. Consequently, parameter reuse alone does not guarantee an effective diffusion model. Stable-DiffCoder addresses this transition through a warmup procedure that gradually increases mask-pattern difficulty and a block-wise noise schedule designed to provide non-trivial supervision within each diffusion block \cite{FanETAL2026StableDiffCoder}. This suggests that the conversion procedure and subsequent diffusion-training schedule are important components of the initialization strategy rather than implementation details.
+$p(x_i\mid x_{<i})$, whereas diffusion training requires prediction from a corrupted sequence whose visible context may occur on either side of the target position. Consequently, parameter reuse alone does not guarantee an effective diffusion model. Stable-DiffCoder addresses this transition through a warmup procedure that gradually increases mask-pattern difficulty and a block-wise noise schedule designed to provide non-trivial supervision within each diffusion block \citep{FanETAL2026StableDiffCoder}. This suggests that the conversion procedure and subsequent diffusion-training schedule are important components of the initialization strategy rather than implementation details.
 
 \begin{table}[t]
 \centering
@@ -1199,7 +1323,7 @@ Requires transition from causal to bidirectional or blockwise conditioning
 
 The three strategies can therefore be viewed as a spectrum of objective compatibility. Training from scratch provides the cleanest diffusion-native optimization but gives up pretrained knowledge. Warm-starting retains representations that are already compatible with denoising, while AR conversion maximizes reuse of existing large-scale language and code knowledge at the cost of a larger objective mismatch. For code generation, this distinction is consequential because pretrained representations may encode useful regularities involving syntax, identifiers, APIs, and common program structures, while diffusion training must additionally teach the model to revise such structures under non-monotonic generation.
 
-Overall, existing evidence does not establish a universal ranking among the three strategies. From-scratch training is conceptually clean but computationally expensive; warm-starting reduces the mismatch when a diffusion-compatible checkpoint is available; and AR conversion offers an efficient route for reusing mature code-model representations. Results such as those of Stable-DiffCoder show that carefully designed AR-to-diffusion continual pretraining can be effective under controlled architecture and data conditions \cite{FanETAL2026StableDiffCoder}. However, the effect of initialization cannot be isolated unless model scale, training data, additional training tokens, compute, corruption schedule, and post-training are controlled. Thus, initialization should be treated as one component of the complete diffusion training recipe rather than as an independent explanation for differences in code-generation performance.
+Overall, existing evidence does not establish a universal ranking among the three strategies. From-scratch training is conceptually clean but computationally expensive; warm-starting reduces the mismatch when a diffusion-compatible checkpoint is available; and AR conversion offers an efficient route for reusing mature code-model representations. Results such as those of Stable-DiffCoder show that carefully designed AR-to-diffusion continual pretraining can be effective under controlled architecture and data conditions \citep{FanETAL2026StableDiffCoder}. However, the effect of initialization cannot be isolated unless model scale, training data, additional training tokens, compute, corruption schedule, and post-training are controlled. Thus, initialization should be treated as one component of the complete diffusion training recipe rather than as an independent explanation for differences in code-generation performance.
 
 \subsection{Sampling Schedules and Test-Time Compute}
 \assignment{Gayatri Sharma}{Akib Laam, Jisan Ahmed, Rahul Bharti}
@@ -1224,7 +1348,7 @@ regardless of context. This uniform allocation fails to capture the non-uniform
 predictability of code tokens. Static polynomial and cosine schedules partially
 alleviate this failure mode by delaying commitment to intermediate states. On
 standard unit-level synthesis benchmarks such as MBPP and HumanEval, cosine
-schedules improve $\text{Pass@1}$ by $6.4\%$ over linear baselines at a
+schedules improve \passk{1} by $6.4\%$ over linear baselines at a
 constrained budget of $\text{NFE} = 32$ \citep{sahoo2024simple}. By skewing
 token resolution toward the final timesteps, the model leverages richer
 bidirectional context before generating critical algorithmic logic. However,
@@ -1240,7 +1364,7 @@ evaluate confidence using three primary metrics: token entropy $H(x_i) =
 -\sum_{v \in \mathcal{V}} p_\theta(x_i = v) \log p_\theta(x_i = v)$, marginal
 probability $\max_{v} p_\theta(x_i = v \mid x_t) \ge \tau$, or auxiliary
 verifier scores. Dynamic confidence unmasking, exemplified by FlexMDM
-\citep{nie2025flexmdm}, retains over $95\%$ of autoregressive $\text{Pass@1}$
+\citep{nie2025flexmdm}, retains over $95\%$ of autoregressive \passk{1}
 accuracy on HumanEval-Plus and MBPP-Plus while operating at $\text{NFE} = 12$,
 achieving up to a $3.2\times$ wall-clock speedup during batched inference using
 token-entropy exit thresholds. Nonetheless, this design introduces a critical
@@ -1413,7 +1537,7 @@ Bidirectional context is an important architectural property of diffusion-based 
 
 The scope of bidirectional attention can also be controlled. Block Diffusion applies bidirectional attention within the active block while maintaining causal dependencies across blocks, balancing local parallel refinement with sequential program structure~\citep{ArriolaETAL2025BlockDiffusion}. Fast-dLLM v2 follows a similar blockwise approach and combines bidirectional context within blocks with hierarchical caching for efficient decoding~\citep{WuETAL2025FastDLLMv2}. Thus, recent architectures increasingly treat bidirectionality as a controllable design choice: broader attention provides greater flexibility for refinement, while restricting it to selected regions can improve efficiency and preserve useful causal structure.
 \paragraph{Hybrid architectures:}
-Hybrid architectures combine diffusion with autoregressive computation to balance parallel generation with the sequential dependencies important for code. Rather than choosing between fully autoregressive and fully parallel diffusion generation, these approaches assign different roles to the two mechanisms. ReFusion \citep{LiETAL2026ReFusion} performs diffusion-based selection of weakly dependent code slots and then uses autoregressive decoding to generate the tokens within the selected slots in parallel. This slot-level design preserves causal dependencies within each local code region while allowing multiple regions to be generated concurrently. Think First, Diffuse Fast \citep{stsauver2026thinkfirst} explores a different form of hybridization by using an autoregressive model to generate a short plan that is provided as fixed context to a diffusion model during code generation. On HumanEval, this plan conditioning improves LLaDA-8B-Instruct from 37.2\% to 50.0\% pass@1, providing direct evidence that autoregressive planning can help diffusion-based code generation~\citep{stsauver2026thinkfirst}.
+Hybrid architectures combine diffusion with autoregressive computation to balance parallel generation with the sequential dependencies important for code. Rather than choosing between fully autoregressive and fully parallel diffusion generation, these approaches assign different roles to the two mechanisms. ReFusion \citep{LiETAL2026ReFusion} performs diffusion-based selection of weakly dependent code slots and then uses autoregressive decoding to generate the tokens within the selected slots in parallel. This slot-level design preserves causal dependencies within each local code region while allowing multiple regions to be generated concurrently. Think First, Diffuse Fast \citep{stsauver2026thinkfirst} explores a different form of hybridization by using an autoregressive model to generate a short plan that is provided as fixed context to a diffusion model during code generation. On HumanEval, this plan conditioning improves LLaDA-8B-Instruct from 37.2\% to 50.0\% \passk{1}, providing direct evidence that autoregressive planning can help diffusion-based code generation~\citep{stsauver2026thinkfirst}.
 
 The main advantage of hybrid designs is that they can preserve sequential structure where it is most useful while retaining diffusion-based parallelism elsewhere. ReFusion achieves this at the level of code slots, whereas Think First, Diffuse Fast introduces autoregressive structure before denoising through an external plan. These designs therefore represent different ways of controlling the trade-off between code coherence and parallel generation. The additional autoregressive component, however, introduces extra computation and design choices such as slot selection or plan generation, which can reduce some of the efficiency gains of pure diffusion.
 \paragraph{Cross-architecture comparison.}
@@ -1553,7 +1677,7 @@ final base and instruct checkpoints but does not provide a matched SFT-only vers
 comparison \citep{XieETAL2025DreamCoder}. Stable-DiffCoder omits RL altogether and still
 reports results competitive with similarly sized autoregressive and diffusion instruction
 models \citep{FanETAL2026StableDiffCoder}. AnCoder also omits it, but its best configuration
-reaches $5.45$ HumanEval pass@1 at $809$M parameters against $26.83$ for the $494$M
+reaches $5.45$ HumanEval \passk{1} at $809$M parameters against $26.83$ for the $494$M
 autoregressive model used to initialise it, so its omission carries little evidential weight
 \citep{XueETAL2026AnCoder}. The available evidence therefore supports RL as one viable
 post-training stage, not as a necessary component or as the sole cause of the gains reported
@@ -1575,7 +1699,7 @@ checking does not prove functional correctness.
 Denser execution feedback is also not necessarily better aligned. A controlled study of
 autoregressive models compares binary all-tests rewards with the fraction of tests passed
 under GRPO and RLOO. Pass-rate rewards accelerate some early training but do not reliably
-improve final pass@$k$; the analysis attributes this to partial solutions producing weak or
+improve final \passk{k}; the analysis attributes this to partial solutions producing weak or
 conflicting update directions toward complete correctness
 \citep{LiETAL2026PassRate}. This is transfer evidence rather than a diffusion experiment,
 but it rules out treating reward density as a sufficient design criterion. Reward
@@ -1651,7 +1775,7 @@ post-training alignment acts as a crucial test-time compute multiplier:
 verifiable reward alignment methods---such as coupled-GRPO in DiffuCoder
 \citep{gong2025diffucoder}, which yields a $+4.4\%$ gain on EvalPlus, and
 execution-guided reinforcement learning in Dream-Coder 7B
-\citep{xie2025dreamcoder}, which achieves $21.4\%$ pass@1 on LiveCodeBench---significantly
+\citep{xie2025dreamcoder}, which achieves $21.4\%$ \passk{1} on LiveCodeBench---significantly
 compress the required sampling budget by biasing early reverse trajectories
 toward syntactically valid and type-consistent subgraphs.
 
@@ -1664,7 +1788,7 @@ exhibits a higher instantaneous peak VRAM footprint than monotonic AR
 decoding. However, on enterprise-grade high-bandwidth hardware (such as NVIDIA
 H100 GPUs), parallel token generation yields substantial throughput
 advantages. For example, Mercury Coder \citep{inception2025mercury} reaches
-$90.0\%$ pass@1 on HumanEval while delivering 737 to 1,109 tokens per second
+$90.0\%$ \passk{1} on HumanEval while delivering 737 to 1,109 tokens per second
 by executing aggressive parallel non-causal updates across the sequence canvas.
 
 Code diffusion research currently spans a three-tier openness spectrum that
@@ -1809,8 +1933,8 @@ padding is removed.
     (a) Reverse denoising changes token identities within a canvas fixed at
     $\vx_T$: an undersized canvas truncates required code, whereas an oversized
     canvas can induce unnecessary, behavior-changing content.  (b) DreamOn's
-    Dream-Coder-7B sweep on HumanEval-Infilling shows single-line pass@1 peaking
-    at $L=16$ and declining thereafter; multi-line pass@1 continues to rise but
+    Dream-Coder-7B sweep on HumanEval-Infilling shows single-line \passk{1} peaking
+    at $L=16$ and declining thereafter; multi-line \passk{1} continues to rise but
     remains below its reference-length oracle.  Enlarging the canvas is
     therefore not a sufficient remedy \citep{WuETAL2026DreamOn}.}
     \label{fig:fixed-canvas}
@@ -1885,8 +2009,8 @@ mechanisms compared below; they do not imply a chronology or dominance ordering.
     not measured data; cf. Table~\ref{tab:length-control}). (b) DreamOn's
     controlled ablation on Dream-Coder-7B shows insertion and deletion are
     complementary: removing either operation degrades single- and multi-line
-    HumanEval-Infilling pass@1 \citep{WuETAL2026DreamOn}. (c) FlexMDM's native
-    variable-length modeling improves zero-shot single-line pass@1 over its
+    HumanEval-Infilling \passk{1} \citep{WuETAL2026DreamOn}. (c) FlexMDM's native
+    variable-length modeling improves zero-shot single-line \passk{1} over its
     LLaDA-8B comparison under matched decoding settings
     \citep{KimETAL2026FlexMDM}. Panels (b) and (c) are within-paper results, not a
     cross-paper ranking.}
@@ -1917,7 +2041,7 @@ avoids retraining but costs additional forward evaluations
 cost into training.  DreamOn implements both operations through
 \texttt{[EXPAND]} and \texttt{[DELETE]} states, and its ablation in
 Figure~\ref{fig:length-control}(b) shows that removing either reduces infilling
-pass@1 \citep{WuETAL2026DreamOn}.  FlexMDM, by contrast, grows a sequence from empty
+\passk{1} \citep{WuETAL2026DreamOn}.  FlexMDM, by contrast, grows a sequence from empty
 through native insertion, removing a preset maximum but providing no deletion
 transition; it also requires substantial adaptation \citep{KimETAL2026FlexMDM}.
 Its matched within-paper result is shown in
@@ -1930,7 +2054,7 @@ recovers length without retraining but adds inference; and learned edits provide
 the most local control while requiring adaptation and, depending on the model,
 may still omit contraction.  Reported evidence is concentrated on short Python
 infilling and uses incompatible metrics---DDOT reports CodeBLEU and prompt
-preservation, whereas DreamOn and FlexMDM report HumanEval-Infilling pass@1---so
+preservation, whereas DreamOn and FlexMDM report HumanEval-Infilling \passk{1}---so
 it does not establish a cross-paper winner for repository-scale editing.
 
 \subsection{Evaluation of Infilling and Editing}
@@ -1953,9 +2077,9 @@ Diffusion language models can denoise masked positions while conditioning on bot
 
 Bidirectional conditioning by itself is not unique to diffusion. InCoder demonstrates that a purely autoregressive model, retrained with a causal-masking objective that moves a span to the end of the document, gains large improvements from right-side context: single-line HumanEval infilling pass rate rises from 48.2 (left-to-right only) to 69.0, and return-type prediction accuracy jumps from about 12 to 58~\citep{fried2023incoder}. FIM provides the same idea as a training-time transformation, showing that this technique does not degrade left-to-right generation~\citep{bavarian2022fim}. These results show that bidirectional infilling gains do not require diffusion: an autoregressive model can obtain substantial gains when trained to condition on both sides of the infill region.
 
-A substantial weakness appears when the target length is unknown. DreamOn reports that fixed-canvas diffusion baselines lag strong AR infilling models on HumanEval-Infilling: DreamCoder-7B~\citep{xie2025dreamcoder} obtains 55.5\% Pass@1 on the single-line setting compared with 92.6\% for Qwen2.5-Coder-7B~\citep{hui2024qwen25coder}, as reported in DreamOn's evaluation~\citep{wu2026dreamon}. This cross-model gap should not be attributed entirely to the fixed canvas, since the two models also differ in training data and architecture. The cleaner evidence comes from DreamOn's own intervention: adding expand/delete states to the same base model raises DreamCoder-7B from 55.5\% to 92.1\% on the identical single-line benchmark, close to the reported oracle-length performance, and yields an average absolute improvement of 26.4 points across DreamOn's diffusion baselines~\citep{wu2026dreamon}. LR-DLLM reaches a similar conclusion through a training-free route, treating length as an inference-time variable rather than retraining the model, reporting 51.3\% Pass@1 under fully unknown lengths~\citep{cheng2026lrdllm}. Together these same-model comparisons make a stronger case than the cross-model one: the main obstacle is not diffusion itself, but the assumption that the target length is known in advance.
+A substantial weakness appears when the target length is unknown. DreamOn reports that fixed-canvas diffusion baselines lag strong AR infilling models on HumanEval-Infilling: DreamCoder-7B~\citep{xie2025dreamcoder} obtains 55.5\% \passk{1} on the single-line setting compared with 92.6\% for Qwen2.5-Coder-7B~\citep{hui2024qwen25coder}, as reported in DreamOn's evaluation~\citep{wu2026dreamon}. This cross-model gap should not be attributed entirely to the fixed canvas, since the two models also differ in training data and architecture. The cleaner evidence comes from DreamOn's own intervention: adding expand/delete states to the same base model raises DreamCoder-7B from 55.5\% to 92.1\% on the identical single-line benchmark, close to the reported oracle-length performance, and yields an average absolute improvement of 26.4 points across DreamOn's diffusion baselines~\citep{wu2026dreamon}. LR-DLLM reaches a similar conclusion through a training-free route, treating length as an inference-time variable rather than retraining the model, reporting 51.3\% \passk{1} under fully unknown lengths~\citep{cheng2026lrdllm}. Together these same-model comparisons make a stronger case than the cross-model one: the main obstacle is not diffusion itself, but the assumption that the target length is known in advance.
 
-Table~\ref{tab:infilling-comparability} places DreamOn's and LR-DLLM's own reported results side by side. It excludes InCoder and FIM: neither reports a score on the same benchmark family under a comparable protocol, and FIM reports no single Pass@1 headline at all, so including them would add non-comparable or scoreless rows rather than support the comparison the table is meant to make. Each row is instead flagged as directly or partially comparable to the others, following the comparability standard used throughout this survey.
+Table~\ref{tab:infilling-comparability} places DreamOn's and LR-DLLM's own reported results side by side. It excludes InCoder and FIM: neither reports a score on the same benchmark family under a comparable protocol, and FIM reports no single \passk{1} headline at all, so including them would add non-comparable or scoreless rows rather than support the comparison the table is meant to make. Each row is instead flagged as directly or partially comparable to the others, following the comparability standard used throughout this survey.
 
 \begin{table}[t]
 \centering
@@ -1976,9 +2100,9 @@ DreamCoder-7B + LR-DLLM & 2026 & 7B (diffusion) & same benchmark/protocol~\citep
 \end{tabular}
 \end{table}
 
-Editing raises a different problem. ME-DLM shows that parallel diffusion decoding creates its own consistency issue, since generating many tokens at once with a token-level objective can break joint sequence quality~\citep{ren2026medlm}. A lightweight post-hoc edit pass recovers 11.6 points on HumanEval and 33.6 on GSM8K over LLaDA~\citep{nie2025llada}, though these gains are reported on code generation and math reasoning benchmarks respectively, not on an editing task directly, so they should be read as evidence about parallel-decoding consistency rather than about editability itself~\citep{ren2026medlm}. Non-diffusion comparators still set a useful bar: Coeditor, an AR model trained for multi-round code editing, automates 46.7\% of changed lines and reports 60.4\% exact match versus 30.5\% for text-davinci-003 on its single-round setting, without any diffusion machinery~\citep{wei2023coeditor}. A diffusion comparator exists on a separate instructional editing benchmark and clears that bar directly: Stable-DiffCoder-8B-Instruct, which reuses the same architecture, data, and training pipeline as its AR counterpart Seed-Coder-8B-Instruct except for an added diffusion continual-pretraining stage, reaches 60.0\% Pass@1 on CanItEdit versus 50.5\% for that same-pipeline AR counterpart and 49.5\% for Qwen2.5-Coder-7B-Instruct~\citep{fan2026stablediffcoder}. Because architecture and data are held fixed between the diffusion model and its AR counterpart, this is one of the more tightly controlled comparisons available in this survey and suggests the editing gain traces to denoising-style pretraining rather than to decoding order alone; it is not, however, on the same benchmark as Coeditor's numbers above, so the two editing results should be read side by side rather than combined. Self-repair results offer a broader caution: even iterative, feedback-driven revision in AR models yields only modest gains once repair cost is counted, and depends heavily on feedback quality~\citep{olausson2024selfrepair} -- a risk that plausibly extends to diffusion's own iterative denoising, though this has not been directly tested.
+Editing raises a different problem. ME-DLM shows that parallel diffusion decoding creates its own consistency issue, since generating many tokens at once with a token-level objective can break joint sequence quality~\citep{ren2026medlm}. A lightweight post-hoc edit pass recovers 11.6 points on HumanEval and 33.6 on GSM8K over LLaDA~\citep{nie2025llada}, though these gains are reported on code generation and math reasoning benchmarks respectively, not on an editing task directly, so they should be read as evidence about parallel-decoding consistency rather than about editability itself~\citep{ren2026medlm}. Non-diffusion comparators still set a useful bar: Coeditor, an AR model trained for multi-round code editing, automates 46.7\% of changed lines and reports 60.4\% exact match versus 30.5\% for text-davinci-003 on its single-round setting, without any diffusion machinery~\citep{wei2023coeditor}. A diffusion comparator exists on a separate instructional editing benchmark and clears that bar directly: Stable-DiffCoder-8B-Instruct, which reuses the same architecture, data, and training pipeline as its AR counterpart Seed-Coder-8B-Instruct except for an added diffusion continual-pretraining stage, reaches 60.0\% \passk{1} on CanItEdit versus 50.5\% for that same-pipeline AR counterpart and 49.5\% for Qwen2.5-Coder-7B-Instruct~\citep{fan2026stablediffcoder}. Because architecture and data are held fixed between the diffusion model and its AR counterpart, this is one of the more tightly controlled comparisons available in this survey and suggests the editing gain traces to denoising-style pretraining rather than to decoding order alone; it is not, however, on the same benchmark as Coeditor's numbers above, so the two editing results should be read side by side rather than combined. Self-repair results offer a broader caution: even iterative, feedback-driven revision in AR models yields only modest gains once repair cost is counted, and depends heavily on feedback quality~\citep{olausson2024selfrepair} -- a risk that plausibly extends to diffusion's own iterative denoising, though this has not been directly tested.
 
-Taken together, the evidence does not show diffusion is inherently better at infilling. Its fixed-length canvas is a real liability, and bidirectional conditioning alone is achievable through AR training. What diffusion offers, once length is decoupled from the canvas and parallel-decoding consistency is patched, is infilling accuracy competitive with AR fill-in-the-middle: DreamCoder-7B with expand/delete states reaches 92.1\% single-line Pass@1 against Qwen2.5-Coder-7B's 92.6\%~\citep{wu2026dreamon}, a gap closed rather than reversed. On instructional code editing, where the comparison is more tightly controlled by holding architecture and data fixed, diffusion has been shown to exceed a matched AR counterpart: Stable-DiffCoder's 60.0\% versus Seed-Coder's 50.5\% on CanItEdit~\citep{fan2026stablediffcoder}. Whether these fixes and gains generalize from single-function infilling and instructional editing to repository-scale, multi-round editing remains open.
+Taken together, the evidence does not show diffusion is inherently better at infilling. Its fixed-length canvas is a real liability, and bidirectional conditioning alone is achievable through AR training. What diffusion offers, once length is decoupled from the canvas and parallel-decoding consistency is patched, is infilling accuracy competitive with AR fill-in-the-middle: DreamCoder-7B with expand/delete states reaches 92.1\% single-line \passk{1} against Qwen2.5-Coder-7B's 92.6\%~\citep{wu2026dreamon}, a gap closed rather than reversed. On instructional code editing, where the comparison is more tightly controlled by holding architecture and data fixed, diffusion has been shown to exceed a matched AR counterpart: Stable-DiffCoder's 60.0\% versus Seed-Coder's 50.5\% on CanItEdit~\citep{fan2026stablediffcoder}. Whether these fixes and gains generalize from single-function infilling and instructional editing to repository-scale, multi-round editing remains open.
 
 \section{Planning, Reasoning, and Hybrid Autoregressive--Diffusion Generation}
 \label{sec:planning}
@@ -2258,9 +2382,9 @@ Discuss chain-of-thought-like reasoning, latent planning, self-refinement, searc
 
 A central challenge in discrete diffusion for code generation is balancing execution accuracy against inference latency. Unlike natural language, source code features rigid formal syntax and non-local semantics, where errors in high-entropy decision points---such as variable scoping, control flow, and API invocations---directly compromise program compilation and execution. Consequently, uniform sampling schedules and static unmasking trajectories introduce substantial compute inefficiencies. Allocating test-time computation dynamically through non-linear schedules, confidence-guided token selection, and speculative verification establishes a Pareto-optimal trade-off between execution pass rates and wall-clock execution speed.
 
-Standard discrete masked diffusion models typically apply fixed, global unmasking schedules indexed by timestep $t$. In simplified ELBO code adaptations of discrete diffusion models, non-linear schedules demonstrate the limitations of uniform step allocation \citep{sahoo2024simple}. On unit-level synthesis benchmarks (MBPP and HumanEval), cosine and polynomial schedules outperform linear unmasking schedules by $6.4\%$ Pass@1 at $\text{NFE} = 32$ by delaying commitment to core algorithmic logic \citep{sahoo2024simple}. The primary failure mode of linear schedules stems from forcing premature commitment to algorithmic logic simultaneously with deterministic boilerplate syntax, wasting up to $60\%$ of test-time compute on low-entropy tokens. Moreover, because global timestep schedules lack token-level or Abstract Syntax Tree (AST) awareness, they remain susceptible to scope mismatches and binding errors in multi-branch functions \citep{sahoo2024simple}.
+Standard discrete masked diffusion models typically apply fixed, global unmasking schedules indexed by timestep $t$. In simplified ELBO code adaptations of discrete diffusion models, non-linear schedules demonstrate the limitations of uniform step allocation \citep{sahoo2024simple}. On unit-level synthesis benchmarks (MBPP and HumanEval), cosine and polynomial schedules outperform linear unmasking schedules by $6.4\%$ \passk{1} at $\text{NFE} = 32$ by delaying commitment to core algorithmic logic \citep{sahoo2024simple}. The primary failure mode of linear schedules stems from forcing premature commitment to algorithmic logic simultaneously with deterministic boilerplate syntax, wasting up to $60\%$ of test-time compute on low-entropy tokens. Moreover, because global timestep schedules lack token-level or Abstract Syntax Tree (AST) awareness, they remain susceptible to scope mismatches and binding errors in multi-branch functions \citep{sahoo2024simple}.
 
-To mitigate the rigidity of static timesteps, adaptive token-selection mechanisms govern unmasking orders via local uncertainty metrics. Dynamic entropy-based selection unmasks tokens based on per-token entropy thresholds rather than fixed step budgets \citep{flexmdm2024}. On Python synthesis benchmarks (HumanEval-Plus and MBPP-Plus), this approach retains over $95\%$ of autoregressive baseline Pass@1 accuracy at $\text{NFE} = 12$, achieving a $3.2\times$ wall-clock speedup during batched inference \citep{flexmdm2024}. Despite these step reductions, confidence-guided unmasking incurs a systems trade-off: computing Shannon entropy across full code vocabularies ($|V| = 32\text{k}\text{--}128\text{k}$) introduces a $15\%\text{--}22\%$ per-step GPU compute overhead, which dampens the theoretical speedups achieved by reducing the Number of Function Evaluations (NFE) \citep{flexmdm2024}.
+To mitigate the rigidity of static timesteps, adaptive token-selection mechanisms govern unmasking orders via local uncertainty metrics. Dynamic entropy-based selection unmasks tokens based on per-token entropy thresholds rather than fixed step budgets \citep{flexmdm2024}. On Python synthesis benchmarks (HumanEval-Plus and MBPP-Plus), this approach retains over $95\%$ of autoregressive baseline \passk{1} accuracy at $\text{NFE} = 12$, achieving a $3.2\times$ wall-clock speedup during batched inference \citep{flexmdm2024}. Despite these step reductions, confidence-guided unmasking incurs a systems trade-off: computing Shannon entropy across full code vocabularies ($|V| = 32\text{k}\text{--}128\text{k}$) introduces a $15\%\text{--}22\%$ per-step GPU compute overhead, which dampens the theoretical speedups achieved by reducing the Number of Function Evaluations (NFE) \citep{flexmdm2024}.
 
 Extending dynamic computation to multi-scale programs requires pairing confidence estimation with external verification. Speculative and score-driven architectures combine discrete score matching with lightweight speculative draft verification \citep{s2d2code2024}. On function- and repository-level benchmarks (HumanEval and ClassEval), S2D2 achieves a $4.1\times$ wall-clock speedup over standard autoregressive decoding by early-stopping iterative refinement once draft tokens satisfy structural test constraints \citep{s2d2code2024}. Nonetheless, dynamic exit criteria introduce batching constraints: because variable-length code blocks denoise at non-uniform rates across sequences, per-sample early exit points result in high latency variance, exacerbating tail-latency bottlenecks in synchronous GPU serving pipelines \citep{s2d2code2024}.
 
@@ -2341,7 +2465,7 @@ reasoning.  CoDiLA keeps a bidirectional code DLM as the global scheduler but
 soft-conditions a small AR model on its token marginals to generate a locally
 joint block \citep{HerscheETAL2026CoDiLa}.  This directly targets a code-specific
 failure of parallel marginal sampling: individually plausible tokens may form
-an invalid joint phrase.  At four tokens per step, CoDiLA increased pass@1 over
+an invalid joint phrase.  At four tokens per step, CoDiLA increased \passk{1} over
 Dream-Coder from 24.4 to 51.8 on HumanEval and from 33.9 to 55.6 on MBPP, with
 moderate throughput reductions; at eight tokens per step, code-extraction
 failures on HumanEval fell from 70\% to 16\%.  The gain is strongest evidence
@@ -2633,7 +2757,7 @@ Dense partial credit is not automatically better. A controlled autoregressive pr
 binary and pass-rate rewards across three base models with GRPO and RLOO and finds no
 consistent final benefit from pass rate \citep{LiETAL2026PassRate}. In its primary
 DeepSeek-R1-Distill-Qwen-7B plus GRPO configuration on LiveCodeBench, pass rate changes
-pass@1 only from $33.5\%$ to $33.8\%$ while reducing pass@16 from $48.6\%$ to $46.3\%$;
+\passk{1} only from $33.5\%$ to $33.8\%$ while reducing \passk{16} from $48.6\%$ to $46.3\%$;
 the two policies agree on $97\%$ of training tasks \citep{LiETAL2026PassRate}. The study
 attributes this result to partial solutions producing conflicting rather than consistently
 useful gradients. This is
@@ -2732,7 +2856,7 @@ preprint further shows that a competitive
 code diffusion model can be trained with continued pretraining and supervised fine-tuning,
 without RL, although this is not a counterfactual evaluation of RL
 \citep{FanETAL2026StableDiffCoder}. Existing RL evaluations are also dominated by Python
-function synthesis, short fixed completions, and incompatible metrics such as pass@1 and an
+function synthesis, short fixed completions, and incompatible metrics such as \passk{1} and an
 all-of-three criterion. The reviewed studies do not report repository-level, multilingual,
 long-context, or agentic diffusion code RL. These limitations preclude claims that RL is more
 effective for diffusion than for autoregressive code generation.
@@ -2826,7 +2950,7 @@ parameters, 20 samples per prompt, temperature 0.8 and 2,048 denoising steps,
 with the two arms run at different remask rates and no variance reported, so
 the comparison is not matched on the quantity that would separate structural
 anchoring from remasking \citep{xue2026ancoder}. TreeDiff changes only the
-training-time masking distribution and reports HumanEval pass@1 at 256 steps of
+training-time masking distribution and reports HumanEval \passk{1} at 256 steps of
 42.1 against 39.6 for its backbone, single runs at temperature 0 with no seeds,
 while its own ablation has span-level syntax-tree masking below plain random
 masking on MBPP \citep{zeng2025treediff}. Both are partially comparable at best
@@ -2875,7 +2999,7 @@ and 0.712 against 0.534, and that paper publishes no comparable HumanEval
 figure, so the result does not transfer to code without assumption
 \citep{israel2025adaptive}. LLaDA's own strongest schedule is
 semi-autoregressive on GSM8K but pure diffusion on HumanEval, 49.4 against 46.3
-pass@1 \citep{nie2025llada}, so its tables do not settle the question on code
+\passk{1} \citep{nie2025llada}, so its tables do not settle the question on code
 in either direction. Where revision or ordering demonstrably helps, an external
 checker is behind it, whether tests, a compiler or static analysis
 \citep{ouyang2026static}, which Section~\ref{sec:verification} treats. Two formal
@@ -3063,9 +3187,9 @@ trees.
 TreeDiff also tests a separate span-based variant. This variant maps complete
 AST subtrees to contiguous token spans and corrupts each selected span as one
 unit. The results show a limit of coarse subtree corruption. At 512 denoising
-steps, TreeDiff raises HumanEval+ pass@1 from 32.3\% with random masking to
+steps, TreeDiff raises HumanEval+ \passk{1} from 32.3\% with random masking to
 36.6\%, which is a 13.3\% relative gain. However, the span variant lowers MBPP
-pass@1 from 41.5\% to 39.7\% in the same setting
+\passk{1} from 41.5\% to 39.7\% in the same setting
 \citep{zeng2025treediff}. AST guidance can therefore help select meaningful
 content, but the paper does not show that masking whole subtrees always helps.
 
@@ -3248,7 +3372,7 @@ localises a violation, then modifies or remasks implicated positions before deno
 continues \citep{ShaoETAL2026CDC}. Its GradGuide operator uses a separately trained execution
 surrogate, which is soft feedback, whereas MDFI applies analyzer reports at selected
 checkpoints. Thus, CDC does not execute a masked program at every reverse step. Under the
-paper's deterministic pass@1 setting of temperature zero, seed zero, 256 steps, and a
+paper's deterministic \passk{1} setting of temperature zero, seed zero, 256 steps, and a
 512-token limit, CDC raises Dream-Coder 7B from $34.1\%$ to $65.2\%$ on 164 HumanEval-X C++
 tasks and from $27.7\%$ to $59.2\%$ on 397 MBPP-C++ tasks. These are within-paper results for
 one backbone and do not establish an equal-cost advantage over additional sampling or
@@ -3308,7 +3432,7 @@ guidance tests, model-generated tests, and hidden or independently augmented eva
 tests, and should report whether generated tests were produced by the same model family as
 the candidate. This separation is necessary because generated-test quality controls
 selection quality in CodeT \citep{ChenETAL2023CodeT}. EvalPlus expands HumanEval by roughly
-$80\times$, reduces reported pass@$k$ by up to $19.3$--$28.9\%$, and changes some system
+$80\times$, reduces reported \passk{k} by up to $19.3$--$28.9\%$, and changes some system
 rankings \citep{LiuETAL2023EvalPlus}, demonstrating that success on a weak visible suite can
 overstate functional correctness.
 
@@ -3336,7 +3460,7 @@ CFG-CD~\citep{MundlerETAL25CFGCD} and LAVE~\citep{ZhangETAL26LAVE} impose gramma
 
 \begin{table}[htbp]
 \centering
-\caption{Selected within-study changes in percentage points (pp). Baselines are unconstrained decoding of the same model, except for Beyond Execution, whose baseline uses a test-based training reward. Syn.\ means C++ grammar acceptance for CFG-CD and LAVE, compile success for GradGuide, and the share of usable SQL predictions for PICARD. Func.\ means pass@1 for CFG-CD and GradGuide, functional@1 for LAVE, joint functionality and security (fs@1) for MDFI, execution accuracy for PICARD, and all-of-3 accuracy for Beyond Execution. Models are Dream 7B (CFG-CD, 32 steps; LAVE, 128), Dream-Coder 7B (CDC), T5-3B (PICARD), and DiffuCoder 7B (Beyond Execution). PICARD's execution result uses Spider development data with database contents. CFG-CD includes grammar-sampled completion of aborted outputs. The rows do not form a controlled comparison.}
+\caption{Selected within-study changes in percentage points (pp). Baselines are unconstrained decoding of the same model, except for Beyond Execution, whose baseline uses a test-based training reward. Syn.\ means C++ grammar acceptance for CFG-CD and LAVE, compile success for GradGuide, and the share of usable SQL predictions for PICARD. Func.\ means \passk{1} for CFG-CD and GradGuide, functional@1 for LAVE, joint functionality and security (fs@1) for MDFI, execution accuracy for PICARD, and all-of-3 accuracy for Beyond Execution. Models are Dream 7B (CFG-CD, 32 steps; LAVE, 128), Dream-Coder 7B (CDC), T5-3B (PICARD), and DiffuCoder 7B (Beyond Execution). PICARD's execution result uses Spider development data with database contents. CFG-CD includes grammar-sampled completion of aborted outputs. The rows do not form a controlled comparison.}
 \label{tab:verification_methods}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -3358,11 +3482,11 @@ Beyond Execution & Training & Pylint score & HumanEval & --- & $+13.2$ \\
 
 CFG-CD tests whether the language of completions of a partial output has a nonempty intersection with the target context-free grammar. This test does not bound the completion by the number of remaining mask positions, so feasibility need not imply completion within the generation budget. LAVE fills masked positions in the prefix ending at a proposed token with sampled lookahead assignments and checks whether any resulting prefix can be extended. Finite sampling can miss a valid assignment. In its feasibility experiment with Dream 7B, masking each prefix token of a reference solution independently with probability 0.2, ten lookahead samples give 98.1\% acceptance. CDC takes a different approach: GradGuide evaluates the denoiser's clean-state proposal through a differentiable surrogate, while MDFI replaces masks with placeholder identifiers before constructing a program graph with a tolerant parser.
 
-On HumanEval-X C++ at 32 steps, CFG-CD raises Dream 7B's grammar acceptance from 40.5\% to 99.4\% and its test-pass rate from 6.6\% to 9.5\%. Across four models, test-pass gains range from 1.5 to 2.9 pp. The benefit depends on the step budget: for Dream 7B it is 3.5 pp at 16 steps, $-0.4$ pp at 128, and 0.7 pp at 256, when unconstrained grammar acceptance is already 98.2\%. LAVE reports C++ functional@1 gains of 0.9 to 7.9 pp at 128 steps, including 25.6\% to 33.5\% for Dream 7B. Its revised evaluation also covers Java and Go, so its code evidence extends beyond C++. LAVE's Dream 7B ablation on JSON extraction likewise shows budget dependence: the functional@1 gain falls from 24.8 pp at 32 steps to 4.6 pp at 128 and zero at 256. This JSON result does not establish the same dependence for code~\citep[Tables 2 and 5]{ZhangETAL26LAVE}.
+On HumanEval-X C++ at 32 steps, CFG-CD raises Dream 7B's grammar acceptance from 40.5\% to 99.4\% and its test-pass rate from 6.6\% to 9.5\%. Across four models, test-pass gains range from 1.5 to 2.9\,\ppt. The benefit depends on the step budget: for Dream 7B it is 3.5\,\ppt at 16 steps, $-0.4$ pp at 128, and 0.7\,\ppt at 256, when unconstrained grammar acceptance is already 98.2\%. LAVE reports C++ functional@1 gains of 0.9 to 7.9\,\ppt at 128 steps, including 25.6\% to 33.5\% for Dream 7B. Its revised evaluation also covers Java and Go, so its code evidence extends beyond C++. LAVE's Dream 7B ablation on JSON extraction likewise shows budget dependence: the functional@1 gain falls from 24.8\,\ppt at 32 steps to 4.6\,\ppt at 128 and zero at 256. This JSON result does not establish the same dependence for code~\citep[Tables 2 and 5]{ZhangETAL26LAVE}.
 
 The meaning of the syntactic metric limits these results. The released C++ evaluators for CFG-CD and LAVE use a shared grammar-checking implementation, with two production-rule changes in LAVE's grammar. They therefore provide evidence from closely related evaluation machinery, not independent compiler validation. High acceptance by this grammar does not establish name resolution, type correctness, or test success. Moreover, CFG-CD's reported Con.\ condition includes a grammar-sampled completion when decoding aborts, including after 100 rejected proposals or reaching a resource limit. Without that completion, its four models achieve only 19.0\% to 58.7\% grammar acceptance at 32 steps. The figures above 99\% describe the combined procedure~\citep[Section 4.1 and Table 2]{MundlerETAL25CFGCD}.
 
-To measure the gap to compilation, we re-analyzed CFG-CD's released HumanEval-X C++ generations. The release contains 47 model--step--seed configurations: four models at 32 steps and additional budgets from 16 to 256 steps for Dream 7B and Dream-Coder 7B. Seeds are 0 to 3, with one Dream-Coder run missing at 64 steps. We retain only problem IDs present in both decoding conditions; some runs contain fewer than 164 problems. Across these configurations and the conditions with and without grammar completion, there are 7,916 distinct extracted programs. We compiled and linked each program with its supplied tests using GCC 16.2.1 and \texttt{g++ -std=c++17}; test outcomes remain the released labels and were not re-executed. All released passing outputs compile in this check. The 48 grammar and test-pass percentages checked against Tables~2 and~5 of CFG-CD's released preprint agree within 0.1 pp. The script, aggregate results, and reproduction instructions are provided in \texttt{reproducibility/section\_9\_5/}.
+To measure the gap to compilation, we re-analyzed CFG-CD's released HumanEval-X C++ generations. The release contains 47 model--step--seed configurations: four models at 32 steps and additional budgets from 16 to 256 steps for Dream 7B and Dream-Coder 7B. Seeds are 0 to 3, with one Dream-Coder run missing at 64 steps. We retain only problem IDs present in both decoding conditions; some runs contain fewer than 164 problems. Across these configurations and the conditions with and without grammar completion, there are 7,916 distinct extracted programs. We compiled and linked each program with its supplied tests using GCC 16.2.1 and \texttt{g++ -std=c++17}; test outcomes remain the released labels and were not re-executed. All released passing outputs compile in this check. The 48 grammar and test-pass percentages checked against Tables~2 and~5 of CFG-CD's released preprint agree within 0.1\,\ppt. The script, aggregate results, and reproduction instructions are provided in \texttt{reproducibility/section\_9\_5/}.
 
 \begin{table}[htbp]
 \centering
@@ -3384,19 +3508,19 @@ DiffuCoder 7B & 656 & 39.2 & 24.5 & 12.5 & 99.7 & 36.7 & 14.8 \\
 \end{tabular}
 \end{table}
 
-At 32 steps, more than 99\% of constrained outputs are grammar-valid, but only 16.8\% to 38.2\% compile and 5.2\% to 14.8\% pass their tests (Table~\ref{tab:cfgcd_recompile}). As a sensitivity check, prepending GCC's \texttt{bits/stdc++.h} raises constrained compile rates by at most 2.0 pp at 32 steps and 8.5 pp at 256 steps; missing standard-library includes therefore explain only part of the gap. For Dream 7B, the 95\% percentile bootstrap interval for the paired pass-rate change includes zero at 64, 128, and 256 steps. We average paired differences over available seeds for each problem and resample problems 10,000 times. These intervals describe variation across benchmark problems conditional on the observed generation seeds.
+At 32 steps, more than 99\% of constrained outputs are grammar-valid, but only 16.8\% to 38.2\% compile and 5.2\% to 14.8\% pass their tests (Table~\ref{tab:cfgcd_recompile}). As a sensitivity check, prepending GCC's \texttt{bits/stdc++.h} raises constrained compile rates by at most 2.0\,\ppt at 32 steps and 8.5\,\ppt at 256 steps; missing standard-library includes therefore explain only part of the gap. For Dream 7B, the 95\% percentile bootstrap interval for the paired pass-rate change includes zero at 64, 128, and 256 steps. We average paired differences over available seeds for each problem and resample problems 10,000 times. These intervals describe variation across benchmark problems conditional on the observed generation seeds.
 
 Inspection of 30 randomly selected grammar-valid, non-compiling constrained outputs reveals both semantic errors and malformed constructions admitted by the grammar. Examples include the undeclared identifier in \texttt{return returntrue;}, returning an iterator from a function declared to return a scalar, and closing a function early before placing remaining text in comments or spurious definitions. These examples explain ways grammar acceptance can fail to imply compilation; they do not estimate the prevalence of each error type. The inspection does not isolate the contribution of grammar-sampled completion to these failures.
 
-CDC's re-evaluation of CFG-CD further limits claims of preserved functional correctness. Its main results show pass@1 gains of 0.6 to 3.7 pp on HumanEval-X C++ but losses of 1.0 to 2.0 pp on MBPP-C++ across three models. Compile success falls in four of the six settings. The protocols differ: CDC uses greedy decoding with 256 steps and up to 512 tokens, whereas CFG-CD's main experiment uses temperature 0.2, 32 steps, and 256 tokens. Even at 256 steps, the reported unconstrained Dream 7B pass rates on HumanEval-X differ substantially (34.1\% in CFG-CD and 10.4\% in CDC). These results do not isolate the effect of the grammar from the decoding and evaluation protocol. CDC's Table~5 lists 14 fixes and 16 regressions for CFG-CD on a HumanEval-X subset, whereas Table~1 reports a 3.7 pp aggregate gain for the same backbone. The subset is not specified sufficiently to reconcile these results, so we do not infer statistical significance from those counts~\citep[Tables 1 and 5]{ShaoETAL26CDC}. In CFG-CD's released Con.\ runs, pairing outputs by problem and seed finds no passing-to-failing changes at 16 or 32 steps and at most two per seed at larger budgets; this is an empirical observation, not a preservation guarantee.
+CDC's re-evaluation of CFG-CD further limits claims of preserved functional correctness. Its main results show \passk{1} gains of 0.6 to 3.7\,\ppt on HumanEval-X C++ but losses of 1.0 to 2.0\,\ppt on MBPP-C++ across three models. Compile success falls in four of the six settings. The protocols differ: CDC uses greedy decoding with 256 steps and up to 512 tokens, whereas CFG-CD's main experiment uses temperature 0.2, 32 steps, and 256 tokens. Even at 256 steps, the reported unconstrained Dream 7B pass rates on HumanEval-X differ substantially (34.1\% in CFG-CD and 10.4\% in CDC). These results do not isolate the effect of the grammar from the decoding and evaluation protocol. CDC's Table~5 lists 14 fixes and 16 regressions for CFG-CD on a HumanEval-X subset, whereas Table~1 reports a 3.7\,\ppt aggregate gain for the same backbone. The subset is not specified sufficiently to reconcile these results, so we do not infer statistical significance from those counts~\citep[Tables 1 and 5]{ShaoETAL26CDC}. In CFG-CD's released Con.\ runs, pairing outputs by problem and seed finds no passing-to-failing changes at 16 or 32 steps and at most two per seed at larger budgets; this is an empirical observation, not a preservation guarantee.
 
-CDC's GradGuide uses a 1.5B-parameter surrogate trained on execution-derived labels to score clean-state proposals and identify token regions for revision. It adjusts proposal distributions and can remask committed tokens when few masks remain. The remasking predicate may use an exact oracle, such as compilation or tests, or the surrogate score; the paper does not specify which predicate its reported runs use~\citep[Appendix C.4]{ShaoETAL26CDC}. MDFI applies static analysis at checkpoints in the second half of denoising, remasks flagged regions or inserts new mask positions, and places remediation feedback in a reserved prompt buffer. With Dream-Coder 7B, GradGuide raises pass@1 from 34.1\% to 65.2\% on HumanEval-X C++ and from 27.7\% to 59.2\% on MBPP-C++. MDFI raises CWEval fs@1 from 12.04\% to 34.26\%.
+CDC's GradGuide uses a 1.5B-parameter surrogate trained on execution-derived labels to score clean-state proposals and identify token regions for revision. It adjusts proposal distributions and can remask committed tokens when few masks remain. The remasking predicate may use an exact oracle, such as compilation or tests, or the surrogate score; the paper does not specify which predicate its reported runs use~\citep[Appendix C.4]{ShaoETAL26CDC}. MDFI applies static analysis at checkpoints in the second half of denoising, remasks flagged regions or inserts new mask positions, and places remediation feedback in a reserved prompt buffer. With Dream-Coder 7B, GradGuide raises \passk{1} from 34.1\% to 65.2\% on HumanEval-X C++ and from 27.7\% to 59.2\% on MBPP-C++. MDFI raises CWEval fs@1 from 12.04\% to 34.26\%.
 
 In CDC, the autoregressive re-prompting baseline, DeepSeek-Coder 6.7B, receives one additional generation attempt after a failed check and reaches 64.0\%, 60.7\%, and 39.8\% on those three measures. Neither approach wins on every benchmark, and their different base models prevent attributing the differences to the generation paradigm. CDC reports generated-token counts of 0.75 and 0.43 times re-prompting on the two functional benchmarks, and a median of 32 edited tokens versus 123 on failed HumanEval-X instances. Token counts omit surrogate evaluation and other checking costs, so these figures alone do not establish lower inference time or compute. GradGuide's learned score supplies guidance; it is not a proof of functional correctness.
 
 Beyond Execution moves checking to completed training rollouts. It post-trains DiffuCoder 7B and Dream-Coder 7B with a GRPO-style procedure on AceCode-87K, comparing rewards for format, syntax, Pylint score, reference similarity, and test success. Its all-of-3 accuracy counts a task as solved only when all three sampled solutions pass the tests. On DiffuCoder, replacing the test reward with a Pylint reward raises this accuracy from 53.9\% to 67.1\% on HumanEval, 60.8\% to 61.7\% on MBPP, and 14.9\% to 15.5\% on LiveCodeBench. Reported rollout time falls from 29.3 to 26.5 seconds. Pylint rewards are gated on successful parsing; the authors attribute the improvement to a graded signal where test rewards are sparse. This explanation is consistent with their training curves, but the experiment does not isolate reward density from reward content.
 
-The reward comparison also depends on the checkpoint. On LiveCodeBench, a syntax-only reward scores 7.3\% versus 14.9\% for the test reward on DiffuCoder, but 7.7\% versus 3.6\% on Dream-Coder. The Pylint reward's HumanEval gain is 13.2 pp on DiffuCoder and 1.8 pp on Dream-Coder. The paper reports neither output parse rates nor variation across training seeds; all runs use seed 42. It therefore supports a checkpoint-dependent benefit from static-analysis rewards, without establishing that syntax rewards universally harm functionality or that the smaller differences are reproducible~\citep[Table 3 and Appendix B.2]{OuyangETAL26BeyondExecution}. Training rewards also impose no hard constraint on an individual inference-time output.
+The reward comparison also depends on the checkpoint. On LiveCodeBench, a syntax-only reward scores 7.3\% versus 14.9\% for the test reward on DiffuCoder, but 7.7\% versus 3.6\% on Dream-Coder. The Pylint reward's HumanEval gain is 13.2\,\ppt on DiffuCoder and 1.8\,\ppt on Dream-Coder. The paper reports neither output parse rates nor variation across training seeds; all runs use seed 42. It therefore supports a checkpoint-dependent benefit from static-analysis rewards, without establishing that syntax rewards universally harm functionality or that the smaller differences are reproducible~\citep[Table 3 and Appendix B.2]{OuyangETAL26BeyondExecution}. Training rewards also impose no hard constraint on an individual inference-time output.
 
 VeriContest~\citep[Table 3]{XieETAL26VeriContest} contains 1,006 Rust/Verus problems and evaluates ten models, none of them diffusion models. GPT-5.5 reaches 97.51\% on code generation from natural language, 57.16\% on specification generation, 13.82\% on proof generation given reference code and specifications, and 6.76\% end to end. On a separate stratified subset of 200 problems, proof repair with verifier feedback reaches 48.5\% after up to ten repair rounds for GPT-5.5, versus 20.5\% for ten independent samples. The advantage is not universal: GLM-4.7-Flash scores 2.5\% with repair versus 3.5\% with sampling. Specification fidelity remains a separate requirement from proof acceptance, since a proof can establish an inadequate specification.
 
@@ -3440,7 +3564,7 @@ autoregressive DeepSeek-Coder-Instruct baseline. This is particularly important
 because security alone can be misleading: a non-functional program may satisfy
 a security oracle without providing a usable implementation. Joint
 functionality--security metrics therefore provide substantially stronger
-evidence than reporting vulnerability rates in isolation \citep{peng2025cweval}.
+evidence than reporting vulnerability rates in isolation \citep{PengETAL2025CWEval}.
 The available comparison should nevertheless be interpreted cautiously because
 the models differ in architecture, training history, and post-training, so it
 does not isolate the effect of the generative paradigm alone.
@@ -3474,7 +3598,7 @@ not generalize to real-world vulnerabilities. More broadly, security studies of
 code-generating systems show that models can produce insecure code while users
 overestimate the security of AI-assisted solutions, reinforcing the need for
 independent validation rather than relying on model confidence
-\citep{perry2023insecure}.
+\citep{PerryETAL2023InsecureCode}.
 
 Several limitations also remain specific to the current diffusion evidence.
 Most diffusion code models have not yet received the breadth of security
@@ -3651,7 +3775,7 @@ Correctness metrics for code generation should distinguish surface-level similar
 
 For synthesis and completion tasks, assessing the functional correctness of generation is most commonly evaluated by determining if the generated code compiles, executes, and passes a given set of tests. Evaluation of the compilation rate offers a measure of basic syntactic and build-level correctness. Strong autoregressive models rarely produce code with syntax errors; rates stay at or below about 10\% across nine LLMs on HumanEval+/MBPP+/APPS+, near 0\% for GPT-4 and Claude-3~\citep{DouETAL2024WrongCode}. For diffusion models it matters much more: parallel and few-step decoding commits many tokens independently, so the output can look fine locally but fail to parse as a whole. Early diffusion work therefore reports syntactic validity as its own metric~\citep{SinghETAL2023CodeFusion}. Evaluation of execution accuracy and assessment of the test pass rate indicate if the generated program meets the specified input-output behavior. Benchmarks such as HumanEval~\citep{ChenETAL2021Codex}, MBPP~\citep{AustinETAL2021ProgramSynthesis}, and APPS~\citep{HendrycksETAL2021APPS} have popularized the execution-based correctness assessment of generated programs, in which the correctness of the generated program is evaluated by assessing its execution against a set of unit tests or a set of hidden tests. These measures are of utmost importance to code generation, as a small difference in task output may introduce a significant semantic error.
 
-When generating multiple candidates with identical prompts, the correctness of generated candidates can be measured with the metric pass@$k$. This metric estimates the probability that among the $k$ sampled candidates, at least one is correct~\citep{ChenETAL2021Codex}. In practice it is computed with the unbiased estimator of Chen et al.: generate $n \geq k$ samples, count the number $c$ that pass, and average $1 - \binom{n-c}{k}/\binom{n}{k}$ over all problems. Directly estimating pass@$k$ by generating only $k$ candidates can have substantially higher variance~\citep{ChenETAL2021Codex}. This metric is particularly useful since many code generation systems are designed to be evaluated in a sampling-and-selection framework, rather than producing a single deterministic solution. However, pass@$k$ is influenced heavily by the sampling budget, temperature, filtering, reranking, and the verification method. For these reasons, we only compare pass@$k$ scores when the generation conditions are reported and are agreed upon to be sufficiently similar. For diffusion models, another condition applies: the generation budget depends not only on the number of samples but also on the number of denoising steps per sample, and quality depends strongly on the step count. Two models matched on sample count can therefore be far apart in compute. Comparisons should therefore state whether they match sample count, denoising compute, or both~\citep{ShihETAL2023ParallelSampling,MaETAL2025InferenceScaling}.
+When generating multiple candidates with identical prompts, the correctness of generated candidates can be measured with the metric \passk{k}. This metric estimates the probability that among the $k$ sampled candidates, at least one is correct~\citep{ChenETAL2021Codex}. In practice it is computed with the unbiased estimator of Chen et al.: generate $n \geq k$ samples, count the number $c$ that pass, and average $1 - \binom{n-c}{k}/\binom{n}{k}$ over all problems. Directly estimating \passk{k} by generating only $k$ candidates can have substantially higher variance~\citep{ChenETAL2021Codex}. This metric is particularly useful since many code generation systems are designed to be evaluated in a sampling-and-selection framework, rather than producing a single deterministic solution. However, \passk{k} is influenced heavily by the sampling budget, temperature, filtering, reranking, and the verification method. For these reasons, we only compare \passk{k} scores when the generation conditions are reported and are agreed upon to be sufficiently similar. For diffusion models, another condition applies: the generation budget depends not only on the number of samples but also on the number of denoising steps per sample, and quality depends strongly on the step count. Two models matched on sample count can therefore be far apart in compute. Comparisons should therefore state whether they match sample count, denoising compute, or both~\citep{ShihETAL2023ParallelSampling,MaETAL2025InferenceScaling}.
 
 For editing and repair tasks, correctness also requires preserving behavior that is meant to remain unchanged. A patch may compile and pass the visible tests, but it may still be incorrect if it overfits the test suite, removes intended functionality, or changes unrelated behavior. This distinction between plausible and correct repairs is important because test-suite-based repair can produce patches that pass available tests while still being semantically incorrect~\citep{QiETAL2015PatchCorrectness,SmithETAL2015RepairOverfitting}. Test coverage is therefore a key part of correctness evaluation because a passing result is only meaningful to the extent that the tests exercise the relevant control paths, edge cases, error states, and expected program invariants. Semantic equivalence provides a stronger but harder-to-obtain form of evidence, since it asks whether the generated program or patch preserves the intended behavior of the reference implementation rather than merely matching its surface form or passing a limited test suite. For these reasons, we record repair success, compilation rate, visible and hidden test pass rates, and, where applicable, semantic equivalence or manual validation against developer-supplied fixes.
 
@@ -3917,7 +4041,7 @@ the other three it reports no forward-pass count, the quantity its own protocol
 requires. The fourfold spread behind one budget label is the firm result, and it
 makes step-matched speed and quality comparisons, including those in
 Section~\ref{sec:planning}, uninterpretable as compute comparisons. Its accuracy pair is weaker than its spread. On 100 HumanEval
-problems over three seeds, pass@1 for LLaDA-8B-Base is 32.0 plus or minus 0.6
+problems over three seeds, \passk{1} for LLaDA-8B-Base is 32.0 plus or minus 0.6
 without remasking against 31.7 plus or minus 0.3 with entropy-guided remasking
 once both sides run at 437 forward passes, a difference far inside the paper's
 stated binomial standard error of about 4.7 points at 100 problems, so at matched
@@ -3991,7 +4115,7 @@ The preceding subsections show that reported code-generation results are difficu
 Every evaluation should identify the exact task, programming language, benchmark version or commit, evaluation split, and test visibility. The benchmark name alone is insufficient because commonly used code-generation benchmarks evaluate different tasks and expose different amounts of context. HumanEval evaluates function-level synthesis, MBPP evaluates short natural-language-to-code problems, and CodeXGLUE covers multiple code understanding and generation tasks \citep{chen2021evaluating,austin2021program,lu2021codexglue}. Repository-level evaluation introduces additional context and execution requirements, as illustrated by SWE-bench, where models modify real-world repositories in response to GitHub issues and are evaluated using tests that are hidden from the model \citep{jimenez2024swebench}. Studies should therefore report the task definition, language, benchmark version, split, available context, and whether tests are public, hidden, generated, or curated. Any filtering of instances, prompt modification, additional tests, or other benchmark changes should also be documented.
 
 \paragraph{Correctness and failure handling.}
-A paper should report both the primary correctness metric and the procedure used to obtain it. Depending on the evaluation task, this may include exact match, compilation success, execution accuracy, test-pass rate, or $\mathrm{pass}@k$. For repair tasks, reporting only whether the generated patch passes the available tests is insufficient when the test suite does not completely characterize the intended behavior. Studies of program-repair benchmarks such as Defects4J and QuixBugs demonstrate the importance of distinguishing test-suite-adequate patches from patches that are actually correct \citep{just2014defects4j,lin2017quixbugs}. Consequently, repair evaluations should state how plausible patches are distinguished from correct repairs, including the use of additional tests, reference fixes, semantic equivalence, or manual assessment when applicable.
+A paper should report both the primary correctness metric and the procedure used to obtain it. Depending on the evaluation task, this may include exact match, compilation success, execution accuracy, test-pass rate, or \passk{k}. For repair tasks, reporting only whether the generated patch passes the available tests is insufficient when the test suite does not completely characterize the intended behavior. Studies of program-repair benchmarks such as Defects4J and QuixBugs demonstrate the importance of distinguishing test-suite-adequate patches from patches that are actually correct \citep{just2014defects4j,lin2017quixbugs}. Consequently, repair evaluations should state how plausible patches are distinguished from correct repairs, including the use of additional tests, reference fixes, semantic equivalence, or manual assessment when applicable.
 
 Failure handling should also be explicit. Evaluation protocols should state whether syntax errors, compilation failures, runtime failures, timeouts, empty outputs, failed hidden tests, and localization failures are counted as unsuccessful generations. In sampling-based evaluation, invalid candidates should not be silently removed from the denominator. This is particularly important for diffusion and iterative generation because resampling, reranking, repair, or candidate filtering can otherwise produce the same reported score under different evaluation procedures. The evaluation should therefore specify both the number of attempted candidates and the rule used to determine a successful candidate.
 
@@ -4101,11 +4225,11 @@ tasks, but these visualizations do not isolate the contribution of ordering
 from its training data and post-training recipe \citep{XieETAL2025DreamCoder}.
 Controlled evidence is narrower and more informative.  At 809M parameters,
 AnCoder's AST-guided AnchorTree ordering increased HumanEval syntactic validity
-from $65.58\%$ to $74.72\%$ and pass@1 from $3.29\%$ to $5.45\%$ relative to a
+from $65.58\%$ to $74.72\%$ and \passk{1} from $3.29\%$ to $5.45\%$ relative to a
 matched masked-diffusion baseline at 2,048 denoising steps
 \citep{XueETAL2026AnCoder}.  Lookahead Unmasking instead searches alternative
 unmasking paths without retraining; with LLaDA-8B and output length 128, it
-raised HumanEval pass@1 from $19.5\%$ under confidence ordering to $27.4\%$ at
+raised HumanEval \passk{1} from $19.5\%$ under confidence ordering to $27.4\%$ at
 approximately two to three times the model-evaluation cost
 \citep{LeeETAL2026LookUM}.  Together, these results support choosing \emph{where}
 to commit as a meaningful inference variable, while their low or
@@ -4117,7 +4241,7 @@ span can condition simultaneously on its prefix, suffix, and other completed
 regions.  DreamOn supplies the clearest code-specific evidence after also
 removing the fixed-length confound.  On HumanEval-Infilling, adding its learned
 expansion and deletion states to DreamCoder-7B raised single-line and multi-line
-pass@1 from $55.5\%$ and $43.2\%$ to $92.1\%$ and $63.8\%$, respectively;
+\passk{1} from $55.5\%$ and $43.2\%$ to $92.1\%$ and $63.8\%$, respectively;
 the models used the official evaluation scripts, temperature $0.2$, and
 top-$p$ $0.9$ \citep{WuETAL2026DreamOn}.  These gains show that bidirectional
 conditioning becomes practically useful when the generated span can also
@@ -4132,13 +4256,13 @@ Revision extends infilling from an input format to an inference operation, but
 its value depends on preserving correct code while localizing mistakes.
 ME-DLM first constructs a parallel draft and then predicts minimal replacement,
 deletion, and insertion operations from the complete sequence.  At one eighth
-of the full diffusion-step budget, its edit stage improved HumanEval pass@1 by
+of the full diffusion-step budget, its edit stage improved HumanEval \passk{1} by
 $11.6$ points over the matched mask-diffusion stage
 \citep{RenETAL2026MeDLM}.  Broader editing results are mixed.  Relative to its
 Seed-Coder-8B-Instruct autoregressive counterpart, Stable-DiffCoder reported
-$60.0\%$ versus $50.5\%$ pass@1 on CanItEdit, but $54.9\%$ versus $57.1\%$ on
+$60.0\%$ versus $50.5\%$ \passk{1} on CanItEdit, but $54.9\%$ versus $57.1\%$ on
 the longer-context Aider benchmark \citep{FanETAL2026StableDiffCoder}.  Moreover,
-Speculative Refinement reduced HumanEval pass@1 from $44.51\%$ for its
+Speculative Refinement reduced HumanEval \passk{1} from $44.51\%$ for its
 autoregressive draft to $25.61\%$ after 64 diffusion refinement steps
 \citep{GuptaETAL2026SpeculativeRefinement}.  Iterative editability thus helps when coupled to
 localization, acceptance, and rollback; repeated global revision alone can
@@ -4151,9 +4275,9 @@ control flow.  ME-DLM's increasing gains under aggressive low-step decoding
 make this consistency problem visible, while its edit stage shows one way to
 repair it \citep{RenETAL2026MeDLM}.  D2F instead pipelines overlapping, partially
 resolved blocks.  In its reported A100 evaluation with Dream-Base-7B,
-HumanEval throughput increased from $20.2$ to $73.2$ tokens/s while pass@1
+HumanEval throughput increased from $20.2$ to $73.2$ tokens/s while \passk{1}
 moved from $54.3\%$ to $55.5\%$; MBPP throughput increased from $10.4$ to
-$105$ tokens/s while pass@1 moved from $56.2\%$ to $56.4\%$
+$105$ tokens/s while \passk{1} moved from $56.2\%$ to $56.4\%$
 \citep{WangETAL2025D2F}.  This is strong within-system evidence that parallel
 updates can translate into wall-clock gains, but D2F obtains them through
 asymmetric distillation, blockwise autoregression, confidence thresholds, and
@@ -4185,7 +4309,7 @@ changing \emph{how} computation is allocated, not merely increasing it.
 Lookahead Unmasking reaches most of its gains with two to four candidate paths
 and then plateaus or degrades on some tasks \citep{LeeETAL2026LookUM}; in AnCoder,
 raising the budget from 256 to 2,048 steps improved AnchorTree's HumanEval
-pass@1 from $3.14\%$ to $5.45\%$, whereas matched diffusion baselines remained
+\passk{1} from $3.14\%$ to $5.45\%$, whereas matched diffusion baselines remained
 nearly flat \citep{XueETAL2026AnCoder}.  Diffusion therefore provides a native
 quality--cost control surface, but useful scaling requires a structural,
 uncertainty, or verifier signal that determines where extra computation should
@@ -4228,13 +4352,13 @@ design space, including axes for which matched quantitative evidence is absent.
         tick/.style={font=\tiny},
         panel/.style={font=\footnotesize\bfseries,align=center}
     ]
-    % Panel (a): D2F---throughput versus pass@1.
+    % Panel (a): D2F---throughput versus \passk{1}.
     \begin{scope}[shift={(0,0)}]
         \node[panel] at (2.7,4.1) {(a) D2F: overlapped decoding\\Dream-Base-7B};
         \draw[axis] (0,0) -- (5.65,0);
         \draw[axis] (0,0) -- (0,3.65);
         \node at (2.7,-0.55) {throughput (tokens/s)};
-        \node[rotate=90] at (-0.75,1.75) {pass@1 (\%)};
+        \node[rotate=90] at (-0.75,1.75) {\passk{1} (\%)};
         \foreach \x/\lbl in {0/0,20/20,40/40,60/60,80/80,100/100}
             \draw (\x*5.4/105,0.06) -- (\x*5.4/105,-0.06)
                 node[tick,below] {\lbl};
@@ -4253,13 +4377,13 @@ design space, including axes for which matched quantitative evidence is absent.
         \node[below=2pt,teal!80!black] at (m1) {MBPP};
     \end{scope}
 
-    % Panel (b): Speculative Refinement---configuration versus pass@1.
+    % Panel (b): Speculative Refinement---configuration versus \passk{1}.
     \begin{scope}[shift={(8.2,0)}]
         \node[panel] at (2.7,4.1) {(b) Speculative Refinement\\revision degrades quality};
         \draw[axis] (0,0) -- (5.65,0);
         \draw[axis] (0,0) -- (0,3.65);
         \node at (2.7,-0.55) {configuration / refinement budget};
-        \node[rotate=90] at (-0.75,1.75) {HumanEval pass@1 (\%)};
+        \node[rotate=90] at (-0.75,1.75) {HumanEval \passk{1} (\%)};
         \foreach \y/\lbl in {0/0,20/20,40/40,60/60}
             \draw (0.06,\y*3.5/70) -- (-0.06,\y*3.5/70)
                 node[tick,left] {\lbl};
@@ -4292,13 +4416,13 @@ design space, including axes for which matched quantitative evidence is absent.
         \node[above=2pt,align=center] at (l1) {CFG-constrained\\32.2};
     \end{scope}
 
-    % Panel (d): Beyond Execution---relative rollout time versus pass@1.
+    % Panel (d): Beyond Execution---relative rollout time versus \passk{1}.
     \begin{scope}[shift={(8.2,-6.2)}]
         \node[panel] at (2.7,4.1) {(d) Beyond Execution\\both reported axes improve};
         \draw[axis] (0,0) -- (5.65,0);
         \draw[axis] (0,0) -- (0,3.65);
         \node at (2.7,-0.55) {rollout time (relative \%)};
-        \node[rotate=90] at (-0.75,1.75) {HumanEval pass@1 (\%)};
+        \node[rotate=90] at (-0.75,1.75) {HumanEval \passk{1} (\%)};
         \foreach \x/\lbl in {85/85,90/90,95/95,100/100,105/105}
             \draw ({(\x-85)*5.4/20},0.06) -- ({(\x-85)*5.4/20},-0.06)
                 node[tick,below] {\lbl};
@@ -4340,7 +4464,7 @@ adds causal computation inside each update, whereas the other reserves compute
 for post-generation correction.  D2F exposes a third option by overlapping
 partially resolved blocks.  On its reported Dream-Base-7B setup, HumanEval
 throughput rose from $20.2$ to $73.2$ tokens/s and MBPP throughput from $10.4$
-to $105$ tokens/s, while pass@1 moved from $54.3$ to $55.5$ and from $56.2$ to
+to $105$ tokens/s, while \passk{1} moved from $54.3$ to $55.5$ and from $56.2$ to
 $56.4$, respectively \citep{WangETAL2025D2F}.  This within-paper comparison adds
 distillation, confidence thresholds, and dependence on an unsettled prefix.
 The relevant efficiency object is therefore a
@@ -4354,7 +4478,7 @@ changes the sampling process to permit remasking and shows on mostly non-code
 generation and control tasks that additional inference steps can improve quality
 \citep{WangETAL2025ReMDM}.  A larger revision radius, however, increases the chance
 of disturbing correct code.  Speculative Refinement provides direct negative
-evidence: after $64$ refinement steps, its HumanEval pass@1 was $25.61$, below
+evidence: after $64$ refinement steps, its HumanEval \passk{1} was $25.61$, below
 the autoregressive draft's $44.51$, even though refinement improved over the
 standalone diffusion baseline \citep{GuptaETAL2026SpeculativeRefinement}.  Localized methods
 such as CDC and ME-DLM reduce this risk by editing constraint-relevant regions
@@ -4408,7 +4532,7 @@ scaling, while spending compute on candidates, tests, and selection
 \citep{LiETAL2025SStar}.  CDC instead injects localized surrogate or static-analysis
 signals during denoising \citep{ShaoETAL2026CDC}.  The Beyond Execution study reports
 that a static-analysis reward reduced rollout time by $9.4\%$ while improving
-DiffuCoder's HumanEval pass@1 from $53.9$ to $67.1$
+DiffuCoder's HumanEval \passk{1} from $53.9$ to $67.1$
 \citep{OuyangETAL2026StaticAnalysisRewards}.  Static analysis is not a substitute for execution:
 cheaper signals can be incomplete, whereas sparse test rewards may under-guide
 difficult tasks.  A conditional cascade can escalate uncertain candidates from
@@ -4511,9 +4635,9 @@ Task structure is the first and most basic determinant. Beyond Autoregression \c
 
 Repository-level tasks expose a real asymmetry that bounds how far this task-fit argument extends. SWE-bench \citep{swebench2023} defines 2,294 real software-engineering tasks drawn from GitHub issues and pull requests across twelve Python repositories, each requiring coordinated edits across functions, classes, and sometimes multiple files, with correctness verified by execution against fail-to-pass tests recovered from the original pull request rather than by textual similarity; in the original benchmark, even strong proprietary AR models resolved only a small fraction of instances, which already establishes that repository-scale, execution-verified generation is a materially harder target than the function-level synthesis benchmarks most diffusion code papers report on. Beyond Autoregression \citep{beyondautoregression2025} names repository-level and long-context understanding as an open challenge specifically for diffusion LLMs, and no system in this survey's evidence base demonstrates diffusion closing this gap; Block Diffusion \citep{blockdiffusion2025} is relevant here only as the reference point for how far a given hybrid sits from strict AR generation, which governs how much of AR's long-context handling it retains. For bounded, single-function synthesis or bidirectional-context tasks, either AR or a decoding-order-tuned diffusion model is a reasonable choice; for repository-level tasks verified by execution at SWE-bench scale, current evidence favors AR or an AR-heavy hybrid, with Beyond Autoregression's adaptive-routing and AR-verifies-diffusion proposals as the more defensible way to bring diffusion into such a pipeline.
 
-Even where task fit favors diffusion, latency and throughput constrain whether that fit survives contact with deployment scale. Parallel decoding is the reason diffusion is expected to be faster, and at deployment scale it usually is not. The systematic efficiency study of this question \citep{howefficientdlms2025} benchmarks open diffusion models against autoregressive ones and finds that autoregressive models generally achieve higher throughput and diffusion models consistently lag, and that the standard accelerations, dual caching and parallel decoding, help mainly at small batch sizes with the benefit shrinking as batch size grows. An independent performance characterisation \citep{kim2025performance} reaches the same place from a roofline analysis: block-wise decoding with an approximate key-value cache cuts latency by roughly two to three times against naive diffusion decoding at a 1,024-token prompt, yet the diffusion model remains slower than the autoregressive one at matched prompt and output lengths whenever the step count scales with output length, its throughput plateaus around batch size 8 where the autoregressive model keeps scaling to 16, and peak memory grows with batch size multiplied by the full sequence because bidirectional attention keeps the whole cache resident. The reason the advantage does not appear is partly behavioural rather than architectural: fast diffusion decoders tend to converge to left-to-right, autoregressive-like dynamics in practice, which a data-centric fix \citep{whydiffusionparallel2026} improves on math-reasoning benchmarks with gains growing in parallelism, though transfer to code is not yet demonstrated. Two headline speed results are real but narrower than they read. Saber \citep{saber2025} reports an average 251.4 percent inference speedup with a 1.9-point average Pass@1 gain on code benchmarks, and both are measured against other diffusion sampling methods rather than against an autoregressive model, so it moves diffusion's own speed-quality frontier and is not evidence about the paradigm comparison. Mercury \citep{mercury2025} reports 1,109 tokens per second for Mercury Coder Mini and 737 for Small on H100 GPUs, up to roughly ten times faster than speed-optimised autoregressive coding models, but the measurement comes from a third party on unreleased prompts of about 1,000 input and output tokens, with batch size, concurrency, quantisation, and GPU count unreported and no weights released, so it is partially comparable at best. The hybrid branch is where the comparison is currently cleanest, and even there the framing matters: ReFusion \citep{refusion2025} reports a 2.33 times average speedup against Qwen3-8B at comparable accuracy on its own benchmark set, which is the number to quote, while its headline of more than 18 times against prior masked diffusion models is not reconstructible from its own table, where the ratio of average throughput is 5.85 times against LLaDA-8B-Instruct and 8.21 times against Dream-7B-Instruct and the larger figure is only reachable by averaging per-benchmark ratios dominated by two baseline cells at 0.03 and 0.06 tokens per second. One caveat governs all of the above: a speed claim expressed in denoising steps is not a compute claim, since under one nominal 256-step budget the forward passes actually consumed by different remasking rules on the same checkpoint ranged from 128 to 513, a fourfold spread behind a single label, so step-matched comparisons across papers do not compose. For a single interactive request with a short output, diffusion or a hybrid decoder is reasonable; for serving at batch sizes above roughly eight, or for outputs long enough that step count scales with length, autoregressive decoding is where throughput and memory both favour it; and any deployment decision here should rest on forward passes per generated sequence at the intended batch size rather than on a reported multiplier alone.
+Even where task fit favors diffusion, latency and throughput constrain whether that fit survives contact with deployment scale. Parallel decoding is the reason diffusion is expected to be faster, and at deployment scale it usually is not. The systematic efficiency study of this question \citep{howefficientdlms2025} benchmarks open diffusion models against autoregressive ones and finds that autoregressive models generally achieve higher throughput and diffusion models consistently lag, and that the standard accelerations, dual caching and parallel decoding, help mainly at small batch sizes with the benefit shrinking as batch size grows. An independent performance characterisation \citep{kim2025performance} reaches the same place from a roofline analysis: block-wise decoding with an approximate key-value cache cuts latency by roughly two to three times against naive diffusion decoding at a 1,024-token prompt, yet the diffusion model remains slower than the autoregressive one at matched prompt and output lengths whenever the step count scales with output length, its throughput plateaus around batch size 8 where the autoregressive model keeps scaling to 16, and peak memory grows with batch size multiplied by the full sequence because bidirectional attention keeps the whole cache resident. The reason the advantage does not appear is partly behavioural rather than architectural: fast diffusion decoders tend to converge to left-to-right, autoregressive-like dynamics in practice, which a data-centric fix \citep{whydiffusionparallel2026} improves on math-reasoning benchmarks with gains growing in parallelism, though transfer to code is not yet demonstrated. Two headline speed results are real but narrower than they read. Saber \citep{saber2025} reports an average 251.4 percent inference speedup with a 1.9-point average \passk{1} gain on code benchmarks, and both are measured against other diffusion sampling methods rather than against an autoregressive model, so it moves diffusion's own speed-quality frontier and is not evidence about the paradigm comparison. Mercury \citep{mercury2025} reports 1,109 tokens per second for Mercury Coder Mini and 737 for Small on H100 GPUs, up to roughly ten times faster than speed-optimised autoregressive coding models, but the measurement comes from a third party on unreleased prompts of about 1,000 input and output tokens, with batch size, concurrency, quantisation, and GPU count unreported and no weights released, so it is partially comparable at best. The hybrid branch is where the comparison is currently cleanest, and even there the framing matters: ReFusion \citep{refusion2025} reports a 2.33 times average speedup against Qwen3-8B at comparable accuracy on its own benchmark set, which is the number to quote, while its headline of more than 18 times against prior masked diffusion models is not reconstructible from its own table, where the ratio of average throughput is 5.85 times against LLaDA-8B-Instruct and 8.21 times against Dream-7B-Instruct and the larger figure is only reachable by averaging per-benchmark ratios dominated by two baseline cells at 0.03 and 0.06 tokens per second. One caveat governs all of the above: a speed claim expressed in denoising steps is not a compute claim, since under one nominal 256-step budget the forward passes actually consumed by different remasking rules on the same checkpoint ranged from 128 to 513, a fourfold spread behind a single label, so step-matched comparisons across papers do not compose. For a single interactive request with a short output, diffusion or a hybrid decoder is reasonable; for serving at batch sizes above roughly eight, or for outputs long enough that step count scales with length, autoregressive decoding is where throughput and memory both favour it; and any deployment decision here should rest on forward passes per generated sequence at the intended batch size rather than on a reported multiplier alone.
 
-Where a task calls for revising or extending output rather than generating it once, editability becomes the operative axis, and it is governed by the taxonomy's length mechanism: fixed-canvas generation requires committing to an output span before decoding begins, while dynamic-length and blockwise mechanisms allow that span to change during generation. CodeFusion \citep{codefusion2023} provides an early, small-scale illustration of why this matters: because a complete candidate program is available at every denoising step, correcting an early mistake does not require restarting generation from the first token, unlike strict left-to-right AR decoding, though this observation comes from a 75M-parameter model on short single-function targets and has not been shown to hold at repository scale. The fixed-canvas limitation itself is addressed directly by DreamOn \citep{dreamon2026}, which augments the diffusion process with two special states, expand and delete, that let the model lengthen or shorten the masked span during denoising based solely on its own predictions. Built on top of Dream-Coder-7B and DiffuCoder-7B without architectural changes, DreamOn yields an average absolute gain of 26.4 percentage points over diffusion baselines that lack length control, evaluated on HumanEval-Infilling and SantaCoder-FIM; with DreamOn, Dream-Coder-7B reaches 92.1 pass@1 on HumanEval-Infilling single-line completion and 79.0 exact match on SantaCoder-FIM, closely matching the infilling-trained AR baseline Qwen2.5-Coder-7B (92.6 and 79.8, respectively), and reaches 63.8 pass@1 on the harder multi-line subset, which exceeds Qwen2.5-Coder-7B's 58.7  the clearest evidence in this survey's fact base that a length-controlled diffusion model can match, and on multi-line infilling specifically exceed, a matched AR baseline on a code-editing task.
+Where a task calls for revising or extending output rather than generating it once, editability becomes the operative axis, and it is governed by the taxonomy's length mechanism: fixed-canvas generation requires committing to an output span before decoding begins, while dynamic-length and blockwise mechanisms allow that span to change during generation. CodeFusion \citep{codefusion2023} provides an early, small-scale illustration of why this matters: because a complete candidate program is available at every denoising step, correcting an early mistake does not require restarting generation from the first token, unlike strict left-to-right AR decoding, though this observation comes from a 75M-parameter model on short single-function targets and has not been shown to hold at repository scale. The fixed-canvas limitation itself is addressed directly by DreamOn \citep{dreamon2026}, which augments the diffusion process with two special states, expand and delete, that let the model lengthen or shorten the masked span during denoising based solely on its own predictions. Built on top of Dream-Coder-7B and DiffuCoder-7B without architectural changes, DreamOn yields an average absolute gain of 26.4 percentage points over diffusion baselines that lack length control, evaluated on HumanEval-Infilling and SantaCoder-FIM; with DreamOn, Dream-Coder-7B reaches 92.1 \passk{1} on HumanEval-Infilling single-line completion and 79.0 exact match on SantaCoder-FIM, closely matching the infilling-trained AR baseline Qwen2.5-Coder-7B (92.6 and 79.8, respectively), and reaches 63.8 \passk{1} on the harder multi-line subset, which exceeds Qwen2.5-Coder-7B's 58.7  the clearest evidence in this survey's fact base that a length-controlled diffusion model can match, and on multi-line infilling specifically exceed, a matched AR baseline on a code-editing task.
 
 A second editability lever operates at the block boundary rather than the token level. CtrlDiff \citep{ctrldiff2025} trains a reinforcement-learning policy that adaptively sets each generation block's size according to local semantic complexity, rather than using one fixed block length throughout, and separately introduces a classifier-guided control mechanism that supports post-hoc conditioning on a deployed model without retraining it, lowering the cost of adapting a model to a new constraint after deployment; it also reports narrowing the perplexity and bits-per-character gap to strong AR baselines while remaining a hybrid semi-AR design. This is directly relevant to editability as an operational property, since post-hoc conditioning without a fine-tuning cycle is itself a form of adaptability, but the reported gains are measured on general-domain corpora and controllable-generation tasks (Text8, LM1B, OWT, WikiText, Amazon Polarity), not on code, so its relevance to code editing specifically is a structural inference from the mechanism rather than direct code-benchmark evidence. For deployments where output length or the region requiring revision cannot be fixed in advance, a length-controlled diffusion model such as DreamOn-equipped Dream-Coder-7B is currently the strongest evidenced choice; for editing limited to appending or rewriting a region of known length, this advantage narrows and the choice should instead follow the throughput considerations above, since none of these systems report the inference-time cost of the length-control or block-adaptation machinery itself.
 
@@ -4560,7 +4684,7 @@ exact, would follow the image case.
 Existing work introduces structure at three points. Outside diffusion, \citet{gong2024astt5} align a T5
 span-corruption objective with abstract syntax tree subtrees rather than
 arbitrary spans; in an ablation holding architecture, data and compute fixed,
-AST-aware segmentation and subtree corruption together raise HumanEval pass@1
+AST-aware segmentation and subtree corruption together raise HumanEval \passk{1}
 from $5.2$ to $9.6$, though a further increase in the mask rate contributes more
 than subtree corruption alone does. Within diffusion, the modifications reported are
 weaker: an AST-depth-dependent noising schedule that leaves denoising unchanged
@@ -4790,7 +4914,7 @@ repository-level completion, accuracy declines as the retrieved context grows
 \citep{liu2024repobench}, and the benchmarks that expose the largest cross-file
 contexts report no result stratified by context length
 \citep{yang2024execrepobench,liu2026racebench}. Against these,
-extending an agent from 32k to 128k tokens gives a small gain, 25.8 to 27.1 percent pass@1
+extending an agent from 32k to 128k tokens gives a small gain, 25.8 to 27.1 percent \passk{1}
 \citep{badertdinov2026swerebenchv2}. Added context
 therefore helps when it adds evidence the model needs, and budget is not separable from
 retrieval quality in these papers. What a long canvas costs under an iterative decoder
@@ -4848,7 +4972,7 @@ such a repair would use.
 Repositories that change are where the training corpus itself is the failure. One benchmark is
 built for it: 588 executable single-function Rust tasks mined from releases 1.71.0 to 1.84.0,
 reporting 72.2 against 54.6 percent on stable against evolving APIs, at temperature 0.7 with
-single-sample pass@1 and no repeated runs \citep{liang2025rustevo}; the comparison is
+single-sample \passk{1} and no repeated runs \citep{liang2025rustevo}; the comparison is
 correlational, since the two groups contain different APIs with different change-type mixes.
 Standard practice pins a commit and removes the axis by construction
 \citep{jimenez2024swebench}. For diffusion the honest statement is that any-order generation
@@ -5071,7 +5195,7 @@ Surrogates should be calibrated against held-out tool outcomes and evaluated for
 speed and correctness.
 
 The verifier itself must also be audited. EvalPlus expands HumanEval's tests by a factor of
-80 and reports pass@k reductions of up to 19.3\% and 28.9\% in its augmented evaluations,
+80 and reports \passk{k} reductions of up to 19.3\% and 28.9\% in its augmented evaluations,
 including changes in model ranking \citep{LiuETAL2023EvalPlus}. This establishes that a
 thin test suite can label incorrect programs as correct. For security, an adversarial audit
 reports that static analyzers overestimate security by factors of 7 to 21 in its evaluated
@@ -5216,7 +5340,7 @@ makes slopsquatting farmable. They further report that mitigation techniques
 like retrieval augmentation, self-refinement, and fine-tuning each reduce but do
 not eliminate the problem. Once the name is registered, neither static analysis
 nor test suites catch this. In benchmark conditions, by contrast, the import
-fails and pass@$k$ drops to zero without distinguishing a hallucinated package
+fails and \passk{k} drops to zero without distinguishing a hallucinated package
 from any other error. Detecting the hallucinated name needs an external registry
 oracle, a kind of checker not present in the hierarchy of Section~9.1.
 Decoding-time enforcement relies on next-token masks (PackMonitor,
@@ -5227,7 +5351,7 @@ supports natively (Section~7), while the benchmark for isolating non-existent
 imports evaluates only autoregressive models (Delulu,
 \citealp{ErfanianETAL2026Delulu}); and the intermediate clean draft can be
 checked with a registry lookup, making the MDFI pattern directly applicable.
-Alongside pass@$k$, package hallucination rate should also be reported,
+Alongside \passk{k}, package hallucination rate should also be reported,
 disaggregated by method used for generation.
 
 \paragraph{Synthesis.}
@@ -5399,7 +5523,7 @@ not included in the generation loop remain potential sources of failure.
 A separate concern is over-reliance on generated code. Automation bias occurs
 when users place excessive trust in automated recommendations and reduce
 independent checking, potentially accepting incorrect or unsafe outputs despite
-available evidence to the contrary \citep{Parasuraman1997,Skitka1999,Parasuraman2010}. This concern is particularly relevant to code generation
+available evidence to the contrary \citep{ParasuramanRileyETAL1997Automation,SkitkaETAL1999AutomationBias,ParasuramanManzeyETAL2010Complacency}. This concern is particularly relevant to code generation
 because generated programs can appear syntactically plausible, compile
 successfully, and pass limited tests while still containing security or
 semantic errors.
@@ -5408,7 +5532,7 @@ Evidence from studies of AI-assisted programming suggests that developers may
 not always calibrate their confidence to the reliability of generated output.
 For example, studies have found that access to AI code assistants can affect both
 security outcomes and users' confidence in those outcomes
-\citep{Perry2023InsecureCode}. The precise magnitude of this effect depends on
+\citep{PerryETAL2023InsecureCode}. The precise magnitude of this effect depends on
 the task, developer expertise, and evaluation setting, but the broader lesson is
 that improved generation fluency should not be interpreted as a substitute for
 review.
@@ -5534,8 +5658,8 @@ Summarize the central thesis: discrete diffusion is not a single uniform replace
 \subsubsection*{Acknowledgments}
 % Add only after acceptance and de-anonymization.
 
+\bibliographystyle{elsarticle-num}
 \bibliography{main}
-\bibliographystyle{tmlr}
 
 \appendix
 
