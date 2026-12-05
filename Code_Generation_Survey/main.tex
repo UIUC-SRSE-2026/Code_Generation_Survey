@@ -816,9 +816,17 @@ accuracy and computational cost.
 \assignment{Sumaiya Sinha}{Asif Zubayer Palak, Naman Jha, Shema Boris Benimana}
 Present a timeline from general discrete diffusion language models to code-specialized and verifier-guided systems.
 
+
 \subsection{Recommended Overview Figure}
-\assignment{Xiangyu Peng}{Ahtashamul Haque, Anika Islam}
-\todo{Create a taxonomy figure showing the forward corruption process, reverse generation process, and the eight taxonomy axes.}
+\assignment{Shifa Yousaf}{Ahtashamul Haque, Anika Islam}
+Figure~\ref{fig:taxonomy_overview} places the eight taxonomy axes listed above on a single discrete-diffusion pipeline: a clean program $\vx_0$ is corrupted by the forward process $q(\vx_t \mid \vx_{t-1})$ toward a fully masked state $\vx_T$, and the denoiser $p_{\theta}(\vx_{t-1} \mid \vx_t)$ reverses it. Each axis is drawn where it acts on this pipeline.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Code_Generation_Survey/fig_4_3_taxonomy_overview.png}
+    \caption{Taxonomy of discrete diffusion models for code. A clean program $\vx_0$ is corrupted by a forward process $q$ toward a fully masked state $\vx_T$, and a denoiser $p_{\theta}$ reverses it. Axes A1--A5 characterize the generative process: representation, corruption, denoising target, generation order, and length mechanism. Axes A6--A8 characterize external control: conditioning, structural guidance, and verification. Verification can act during denoising, in training, or at selection time.}
+    \label{fig:taxonomy_overview}
+\end{figure}
 
 \subsection{Recommended Master Table}
 \assignment{Daksh Kumar}{Yi Wei, Arushi Waddepalli, Sadif Ahmed}
