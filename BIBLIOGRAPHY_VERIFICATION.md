@@ -1,345 +1,187 @@
-# Bibliography: references still needing a source check
-
-`main.bib` holds 357 entries. 35 papers are still entered under more
-than one key, accounting for 67 redundant references in the printed
-reference list.
-
-These were **not** merged automatically. In every case below the duplicate
-entries disagree on the year, the venue, or both -- typically because one
-entry cites the arXiv preprint and another the published version. Picking one
-is an editorial decision about citation convention plus a factual claim about
-where the work appeared, and neither can be settled without checking the
-source. Merging them blind would put unverified publication data into the
-manuscript.
-
-## What to decide first
-
-Agree one convention for the whole bibliography, then apply it:
-
-- **Cite the published version** where one exists, falling back to arXiv
-  otherwise. This is conventional for Information and Software Technology and
-  is what most referees expect.
-- **Cite the preprint** uniformly. Simpler, but loses venue information and
-  looks careless in a journal submission.
-
-The first option is recommended. Note that it requires checking each paper
-below, because the repository's own entries disagree about where several of
-them appeared.
-
-## Worklist
-
-For each group: keep one key, delete the rest, and repoint its citations.
-`cites` is how many times each key is currently used, so the cheapest merge
-target is usually the most-cited key.
-
-### DiffuCoder: Understanding and Improving Masked Diffusion Models for Code Generation
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `gong2025diffucoder` | 29 | 2025 | arXiv preprint | 2506.20639 |
-| `GongETAL2025DiffuCoder` | 23 | 2025 |  | 2506.20639 |
-| `diffucoder2025` | 4 |  | arXiv preprint arXiv:2506.20639, year= |  |
-
-### Dream-Coder 7B: An Open Diffusion Language Model for Code
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `xie2025dreamcoder` | 23 | 2025 | arXiv preprint | 2509.01142 |
-| `XieETAL2025DreamCoder` | 20 | 2025 | arXiv |  |
-| `dreamcoder2025` | 4 |  | arXiv preprint arXiv:2509.01142, year= |  |
-
-### Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `arriola2025block` | 22 | 2025 | ICLR | 2503.09573 |
-| `ArriolaETAL2025BlockDiffusion` | 8 | 2025 | ICLR |  |
-| `blockdiffusion2025` | 4 |  | arXiv preprint, year=2025 |  |
-| `arriola2025bd3lm` | 2 | 2025 | arXiv preprint arXiv:2503.09573 |  |
-
-### Large Language Diffusion Models
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `nie2025llada` | 20 | 2025 | Advances in Neural Information Process | 2502.09992 |
-| `NieETAL2025LLaDA` | 6 | 2025 | NeurIPS |  |
-| `llada2025` | 2 |  | arXiv preprint arXiv:2502.09992, year= |  |
-| `nie2026large` | 2 | 2026 | Advances in Neural Information Process |  |
-
-### Constrained Code Generation with Discrete Diffusion
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `ShaoETAL2026CDC` | 13 | 2026 | arXiv preprint arXiv:2605.16829 | 2605.16829 |
-| `Shao2026CDC` | 5 | 2026 | arXiv preprint arXiv:2605.16829 |  |
-| `cdc2026` | 3 |  | arXiv preprint arXiv:2605.16829, year= |  |
-| `ShaoETAL26CDC` | 3 | 2026 | arXiv:2605.16829v1 |  |
-| `shao2026constrained` | 2 | 2026 | arXiv preprint | 2605.16829 |
-
-### Constrained Decoding of Diffusion LLMs with Context-Free Grammars
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `MundlerETAL2025CFGDiffusion` | 5 | 2025 |  | 2508.10111 |
-| `muendler2025constrained` | 5 | 2025 | arXiv preprint arXiv:2508.10111 |  |
-| `mundler2025constraineddiffusion` | 4 | 2025 | arXiv preprint arXiv:2508.10111 |  |
-| `MundlerETAL2026CFG` | 4 | 2026 | International Conference on Learning R | 2508.10111 |
-| `cfgcd2025` | 3 |  | arXiv preprint arXiv:2508.10111, year= |  |
-| `MuendlerETAL2025ConstrainedDLLM` | 3 | 2025 | NeurIPS |  |
-| `MundlerETAL25CFGCD` | 2 | 2025 | arXiv:2508.10111v1 |  |
-
-### DreamOn: Diffusion Language Models for Code Infilling Beyond Fixed-Size Canvas
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `wu2026dreamon` | 11 | 2026 | ICLR | 2602.01326 |
-| `WuETAL2026DreamOn` | 9 | 2026 | ICLR |  |
-| `dreamon2026` | 4 |  | arXiv preprint arXiv:2602.01326, year= |  |
-| `Dreamon2025` | 2 | 2025 |  |  |
-
-### CodeFusion: A Pre-trained Diffusion Model for Code Generation
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `SinghETAL2023CodeFusion` | 13 | 2023 | EMNLP | 10.18653/v1/2023.emnlp-main. |
-| `singh2023codefusion` | 5 | 2023 | EMNLP | 2310.17680 |
-| `codefusion2023` | 2 |  | Proceedings of the 2023 Conference on  |  |
-
-### Simple and Effective Masked Diffusion Language Models
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `sahoo2024simple` | 10 | 2024 | Advances in Neural Information Process |  |
-| `sahoo2024mdlm` | 7 | 2024 | Advances in Neural Information Process |  |
-| `mdlm2024` | 2 |  | arXiv preprint arXiv:2406.07524, year= |  |
-| `SahooETAL2024MDLM` | 1 | 2024 | NeurIPS | 10.48550/arXiv.2406.07524 |
-
-### Mercury: Ultra-Fast Language Models Based on Diffusion
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `khanna2025mercury` | 8 | 2025 | Industrial technical report | 2506.17298 |
-| `mercury2025` | 6 |  | arXiv preprint arXiv:2506.17298, year= |  |
-| `KhannaETAL2025Mercury` | 4 | 2025 |  | 10.48550/arXiv.2506.17298 |
-
-### Structured Denoising Diffusion Models in Discrete State-Spaces
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `austin2021d3pm` | 10 | 2021 | Advances in Neural Information Process |  |
-| `austin2021structured` | 2 | 2021 | Advances in neural information process |  |
-| `AustinETAL2021StructuredDiffusion` | 1 | 2021 | NeurIPS |  |
-| `d3pm2021` | 1 |  | Advances in Neural Information Process |  |
-| `AustinETAL2021D3PM` | 1 | 2021 | NeurIPS | 10.48550/arXiv.2107.03006 |
-
-### SWE-bench: Can Language Models Resolve Real-world GitHub Issues?
-
-Year disagreement: 2023 vs 2024. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `jimenez2024swebench` | 5 | 2023 | ICLR | 2310.06770 |
-| `swebench2023` | 5 |  | The Twelfth International Conference o |  |
-| `JimenezETAL2024SWEBench` | 2 | 2024 | ICLR |  |
-
-### TreeDiff: AST-Guided Code Generation with Diffusion LLMs
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `zeng2025treediff` | 8 | 2025 | arXiv preprint | 2508.01473 |
-| `treediff2025` | 3 |  | arXiv preprint arXiv:2508.01473, year= |  |
-
-### ReFusion: A Diffusion Large Language Model with Parallel Autoregressive Decoding
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `LiETAL2026ReFusion` | 4 | 2026 | ICLR |  |
-| `refusion2025` | 2 |  | arXiv preprint arXiv:2512.13586, year= |  |
-| `LiETAL2025ReFusion` | 2 | 2025 | arXiv |  |
-| `li2025refusion` | 1 | 2025 | arXiv preprint | 2512.13586 |
-
-### Any-Order Flexible Length Masked Diffusion
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `KimETAL2026FlexMDM` | 6 | 2026 | ICLR |  |
-| `nie2025flexmdm` | 3 | 2025 | arXiv preprint arXiv:2509.01025 |  |
-
-### Planned Diffusion
-
-Year disagreement: 2025 vs 2026. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `israel2026planneddiffusion` | 5 | 2026 | International Conference on Learning R |  |
-| `israel2026planned` | 2 | 2025 | ICLR | 2510.18087 |
-
-### Speculative Refinement: A Hybrid Autoregressive Diffusion Decoding Strategy and Its Behavior Across Benchmarks
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `GuptaETAL2026SpeculativeRefinement` | 6 | 2026 | GEM | 10.18653/v1/2026.gem-main.33 |
-| `specref2026` | 1 |  | Proceedings of the Fifth Workshop on G |  |
-
-### d1: Scaling Reasoning in Diffusion Large Language Models via Reinforcement Learning
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `ZhaoETAL2025D1` | 5 | 2025 | Advances in Neural Information Process | 2504.12216 |
-| `d12025` | 2 |  | arXiv preprint arXiv:2504.12216, year= |  |
-
-### Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `lou2024sedd` | 4 | 2024 | International Conference on Machine Le |  |
-| `sedd2023` | 2 |  | arXiv preprint arXiv:2310.16834, year= |  |
-| `LouETAL2024SEDD` | 1 | 2024 | ICML | 10.48550/arXiv.2310.16834 |
-
-### RepoCoder: Repository-Level Code Completion Through Iterative Retrieval and Generation
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `repocoder2023` | 3 |  | Proceedings of the 2023 Conference on  |  |
-| `zhang2023repocoder` | 1 | 2023 | EMNLP | 2303.12570 |
-| `ZhangETAL2023RepoCoder` | 1 | 2023 | EMNLP | 10.18653/v1/2023.emnlp-main. |
-| `Zhang2023RepoCoderRC` | 1 | 2023 | Conference on Empirical Methods in Nat |  |
-
-### BigCodeBench: Benchmarking Code Generation with Diverse Function Calls and Complex Instructions
-
-Year disagreement: 2024 vs 2025. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `zhuo2024bigcodebench` | 4 | 2024 | ICLR | 2406.15877 |
-| `ZhuoETAL2025BigCodeBench` | 2 | 2025 | ICLR |  |
-
-### RustAssistant: Using LLMs to Fix Compilation Errors in Rust Code
-
-Year disagreement: 2023 vs 2025. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `DeligiannisETAL2023RustAssistant` | 3 | 2025 | ICSE | 2308.05177 |
-| `deligiannis2025rustassistant` | 2 | 2023 | ICSE | 2308.05177 |
-
-### We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs
-
-Year disagreement: 2024 vs 2025. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `spracklen2024package` | 2 | 2024 | USENIX | 2406.10279 |
-| `spracklen2024packagehallucinations` | 2 | 2024 | arXiv preprint arXiv:2406.10279 |  |
-| `SpracklenETAL2025PackageHallucinations` | 1 | 2025 | 34th USENIX Security Symposium (USENIX | 2406.10279 |
-
-### Autoregressive Diffusion Models
-
-Year disagreement: 2021 vs 2022. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `hoogeboom2022ardm` | 4 | 2022 | arXiv preprint arXiv:2110.02037 |  |
-| `hoogeboom2021autoregressive` | 0 | 2021 | arXiv preprint arXiv:2110.02037 |  |
-
-### Scaling Diffusion Language Models via Adaptation from Autoregressive Models
-
-Year disagreement: 2024 vs 2025. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `gong2025diffullama` | 3 | 2024 | ICLR | 2410.17891 |
-| `GongETAL2025DiffuLLaMA` | 1 | 2025 | ICLR | 10.48550/arXiv.2410.17891 |
-
-### CrossCodeEval: A Diverse and Multilingual Benchmark for Cross-File Code Completion
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `ding2023crosscodeeval` | 3 | 2023 | NeurIPS | 2310.11248 |
-| `crosscodeeval2023` | 1 |  | Thirty-seventh Conference on Neural In |  |
-
-### Quantifying Contamination in Evaluating Code Generation Capabilities of Language Models
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `riddell2024quantifying` | 3 | 2024 | ACL | 2403.04811 |
-| `contamination2024` | 1 |  | Findings of the Association for Comput |  |
-
-### Beyond Next-Token Prediction: A Performance Characterization of Diffusion versus Autoregressive Language Models
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `kim2025beyond` | 2 | 2025 | arXiv preprint | 2510.04146 |
-| `kim2025performance` | 1 |  | arXiv preprint arXiv:2510.04146, year= |  |
-
-### CodeBERT: A Pre-Trained Model for Programming and Natural Languages
-
-Year disagreement: 2020 vs 2020, pages=1536--1547, publisher=Association for Computational Linguistics. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `codebert2020` | 1 | 2020, pages=1536--1547, publisher=Association for Computational Linguistics | Findings of the Association for Comput | 10.18653/v1/2020.findings-em |
-| `Feng2020CodeBERT` | 1 | 2020 | Findings of the Association for Comput |  |
-| `FengETAL2020CodeBERT` | 0 | 2020 | EMNLP Findings | 10.18653/v1/2020.findings-em |
-
-### CodeT5: Identifier-aware Unified Pre-trained Encoder-Decoder Models for Code Understanding and Generation
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `codet52021` | 1 |  | Proceedings of the 2021 Conference on  |  |
-| `Wang2021CodeT5` | 1 | 2021 | Proceedings of the 2021 Conference on  |  |
-| `WangETAL2021CodeT5` | 0 | 2021 | EMNLP | 10.18653/v1/2021.emnlp-main. |
-
-### SWE-Bench+: Enhanced Coding Benchmark for LLMs
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `swebenchplus2024` | 1 |  | arXiv preprint arXiv:2410.06992, year= |  |
-| `aleithan2024swebench` | 1 | 2024 | arXiv preprint | 2410.06992 |
-
-### Teaching Large Language Models to Self-Debug
-
-Year disagreement: 2023 vs 2024. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `ChenETAL2024SelfDebug` | 1 | 2024 | ICLR | 2304.05128 |
-| `chen2023selfdebug` | 1 | 2023 | arXiv preprint arXiv:2304.05128 |  |
-
-### RepairAgent: An Autonomous, LLM-Based Agent for Program Repair
-
-Year disagreement: 2024 vs 2025. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `bouzenia2025repairagent` | 1 | 2025 | Proceedings of the 47th International  | 2403.17134 |
-| `BouzeniaETAL2024RepairAgent` | 0 | 2024 |  | 2403.17134 |
-
-### SSD-LM: Semi-autoregressive Simplex-based Diffusion Language Model for Text Generation and Modular Control
-
-Year disagreement: 2022 vs 2023. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `HanETAL2022SSDLM` | 1 | 2022 | arXiv |  |
-| `han2023ssd` | 0 | 2023 | Proceedings of the 61st Annual Meeting |  |
-
-### Analog bits: Generating discrete data using diffusion models with self-conditioning
-
-Year disagreement: 2022 vs 2023. Resolve against the source.
-
-| key | cites | year | venue | eprint / doi |
-|---|---:|---|---|---|
-| `chen2023analogbits` | 1 | 2023 | The Eleventh International Conference  |  |
-| `chen2022analog` | 0 | 2022 | arXiv preprint arXiv:2208.04202 |  |
-
+# Bibliography verification
+
+Generated by `reproducibility/../bib_report.py` from `bib_verify2.json`.
+
+Every entry was checked against an authoritative metadata source: Crossref by
+DOI, DataCite for arXiv DOIs, the arXiv API by identifier, or OpenAlex by title.
+The source consulted is recorded per entry so a reader can repeat the check.
+
+## Coverage of the check
+
+| | count |
+|---|---:|
+| Entries in `main.bib` | 357 |
+| Checked against a source | 200 |
+| Resolved and title-matched | 181 |
+| Resolved but title differs | 8 |
+| Not resolvable at any source | 11 |
+| **Not yet checked** | **157** |
+
+The unchecked entries are not a finding; the verification run was interrupted
+by API rate limiting and they simply have not been looked at. They must not be
+reported as verified.
+
+## 1. Year disagreements (32)
+
+The bibliography year differs from the source. Most are a preprint cited by its
+arXiv year that has since appeared at a venue. Each needs the published version
+substituted, or the preprint year confirmed as deliberate.
+
+| key | bib | source | source venue |
+|---|---|---|---|
+| `ChenETAL2023CodeT` | 2023 | 2022 | arXiv |
+| `ChenETAL2024SelfDebug` | 2024 | 2023 | arXiv |
+| `ChengETAL2025SDAR` | 2025 | 2026 | Findings of the Association for Computational Linguistics: A |
+| `DouETAL2024WrongCode` | 2024 | 2026 | Science China Information Sciences |
+| `Dreamon2025` | 2025 | 2026 | International Conference on Learning Representations |
+| `GongETAL2025DiffuLLaMA` | 2025 | 2024 | arXiv |
+| `HanETAL2022SSDLM` | 2022 | 2023 | Proceedings of the 61st Annual Meeting of the Association fo |
+| `HuangETAL2024SelfCorrect` | 2024 | 2023 | arXiv |
+| `HuangETAL2026TyFlow` | 2026 | 2025 | arXiv |
+| `JeungETAL2026A2D` | 2026 | 2025 | arXiv preprint |
+| `LiETAL2025ReFusion` | 2025 | 2026 | International Conference on Learning Representations |
+| `LiETAL2026DiffuGuard` | 2026 | 2025 | arXiv preprint |
+| `LouETAL2024SEDD` | 2024 | 2023 | arXiv |
+| `MattsonETAL2020MLPerf` | 2020 | 2019 | arXiv |
+| `MundlerETAL2026CFG` | 2026 | 2025 | arXiv preprint |
+| `PapineniETAL2002BLEU` | 2002 | 2001 | Proceedings of the 40th Annual Meeting on Association for Co |
+| `PineauETAL2021Reproducibility` | 2021 | 2020 | arXiv |
+| `RojasETAL2026GDPO` | 2026 | 2025 | arXiv |
+| `SchiffETAL2025Guidance` | 2025 | 2024 | arXiv |
+| `SpracklenETAL2025PackageHallucinations` | 2025 | 2024 | arXiv preprint |
+| `TangETAL2026WD1` | 2026 | 2025 | arXiv |
+| `WanETAL2025FMTI` | 2025 | 2026 | SuperIntelligence - Robotics - Safety &amp; Alignment |
+| `WangETAL2025D2F` | 2025 | 2026 | International Conference on Learning Representations |
+| `WangETAL2026D2` | 2026 | 2025 | arXiv |
+| `WangETAL2026SPG` | 2026 | 2025 | arXiv |
+| `WangETAL2026TraceRL` | 2026 | 2025 | arXiv |
+| `WenETAL2026DIJA` | 2026 | 2025 | arXiv preprint |
+| `allamanis2017learning` | 2018 | 2017 | arXiv preprint |
+| `bouzenia2025repairagent` | 2025 | 2024 | arXiv preprint |
+| `chen2022analog` | 2022 | 2023 | International Conference on Learning Representations |
+| `chen2023selfdebug` | 2023 | 2024 | International Conference on Learning Representations |
+| `deligiannis2025rustassistant` | 2023 | 2025 | 2025 IEEE/ACM 47th International Conference on Software Engi |
+
+## 2. Title disagreements (8)
+
+The resolved record has a materially different title. Either the identifier is
+wrong, or the work was retitled between versions. Each must be opened and checked.
+
+- **`HuangETAL2026TyFlow`** (similarity 0.25, via datacite:10.48550/arXiv.2510.10216)
+  - bibliography: {TyFlow}: A Type-Aware Approach to Neural Code Models
+  - source: Learning to Guarantee Type Correctness in Code Generation through Type-Guided Program Synthesis
+- **`OuyangETAL2026StaticRewards`** (similarity 0.23, via datacite:10.48550/arXiv.2605.17174)
+  - bibliography: Beyond Execution: Static-Analysis Rewards and Hint-Conditioned Diffusion {RL} for Code Generation
+  - source: A Study of Reinforcement Learning Reward for Code Generation
+- **`PapineniETAL2002BLEU`** (similarity 0.11, via crossref:10.3115/1073083.1073135)
+  - bibliography: {BLEU}: A Method for Automatic Evaluation of Machine Translation
+  - source: BLEU
+- **`ShaoETAL2026CDC`** (similarity 0.71, via arxiv:2605.16829)
+  - bibliography: Constrained Code Generation with Discrete Diffusion
+  - source: Constrained Code Generation with Diffusion Language Models
+- **`ShaoETAL26CDC`** (similarity 0.71, via arxiv:2605.16829)
+  - bibliography: {Constrained Code Generation with Discrete Diffusion}
+  - source: Constrained Code Generation with Diffusion Language Models
+- **`WeiETAL2026LFPO`** (similarity 0.50, via datacite:10.48550/arXiv.2603.01563)
+  - bibliography: {LFPO}: Likelihood-Free Policy Optimization for Masked Diffusion Models
+  - source: Efficient Token-Level Policy Optimization for Masked Diffusion Models via Velocity Alignment
+- **`beyondautoregression2025`** (similarity 0.54, via arxiv:2509.11252)
+  - bibliography: Beyond Autoregression: An Empirical Study of Diffusion Large Language Models for Code Generation
+  - source: Exploring the Potential of Diffusion Large Language Models in Code Generation
+- **`cdc2026`** (similarity 0.71, via arxiv:2605.16829)
+  - bibliography: Constrained Code Generation with Discrete Diffusion
+  - source: Constrained Code Generation with Diffusion Language Models
+
+## 3. Author check: not validly performed
+
+This check is excluded from the report. The collector compared bibliography
+surnames against the last whitespace token of each source author string, but
+Crossref and DataCite return names as "Family, Given", so that token is the
+given name. Every comparison was therefore made against the wrong half of the
+name and the 44 mismatches the first run reported are artifacts. The raw author
+lists were not retained, so the check cannot be repaired from the stored data
+and has to be re-run. Author names in this bibliography are consequently
+**unverified**: treat them as unchecked, not as checked and correct.
+
+
+## 4. Entries typed `@inproceedings` with no published venue at the source (12)
+
+These are cited as conference papers but the source shows only a preprint. This is
+the specific failure Section 2.5 describes, where a venue is asserted in metadata
+rather than in the document. Either supply proceedings details or retype to
+`@misc`/`@article` with the arXiv identifier.
+
+- `HeETAL2024SafeCoder` — Proceedings of the 41st International Conference on Machine Learning (
+- `LiETAL2026DiffuGuard` — International Conference on Learning Representations (ICLR)
+- `MundlerETAL2026CFG` — International Conference on Learning Representations (ICLR)
+- `SpracklenETAL2025PackageHallucinations` — 34th USENIX Security Symposium (USENIX Security)
+- `WenETAL2026DIJA` — International Conference on Learning Representations (ICLR)
+- `allamanis2017learning` — International Conference on Learning Representations
+- `arriola2025block` — ICLR
+- `badertdinov2025swerebench` — NeurIPS
+- `badertdinov2026swerebenchv2` — ICML
+- `bouzenia2025repairagent` — Proceedings of the 47th International Conference on Software Engineeri
+- `ding2023crosscodeeval` — NeurIPS
+- `duan2024membership` — COLM
+
+## 5. Not resolvable at any source (11)
+
+No DOI, arXiv identifier or title match was found. Each needs a manual check that
+the work exists and is cited correctly.
+
+- `ArriolaETAL2025BlockDiffusion` — Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Mod (2025)
+- `KitchenhamChartersETAL2007SLRGuidelines` — Guidelines for Performing Systematic Literature Reviews in Software Engineering (2007)
+- `LuETAL2025AdaBlock` — {AdaBlock-dLLM}: Semantic-Aware Diffusion {LLM} Inference via Adaptive Block Siz (2025)
+- `MaETAL2025InferenceScaling` — Inference-Time Scaling for Diffusion Models beyond Scaling Denoising Steps (2025)
+- `MuendlerETAL2025ConstrainedDLLM` — Constrained Decoding of Diffusion {LLM}s with Context-Free Grammars (2025)
+- `Shao2026CDC` — Constrained Code Generation with Discrete Diffusion (2026)
+- `YangETAL2025DLLMVariableLength` — Diffusion {LLM} with Native Variable Generation Lengths: Let [{EOS}] Lead the Wa (2025)
+- `arriola2025bd3lm` — Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Mod (2025)
+- `blockdiffusion2025` — Block Diffusion: Interpolating between Autoregressive and Diffusion Language Mod (2025)
+- `chen2023fast` — Fast sampling via de-randomization for discrete diffusion models (2023)
+- `chowdhury2024swebenchverified` — Introducing {SWE-bench} Verified (2024)
+
+## 6. Not yet checked (157)
+
+```
+  elkishky2025competitive             engels2026diffusiongemma            fang2026locally                     feng2025theoretical               
+  flexmdm2024                         fried2023incoder                    frkovic2026remasking                garg2025savingswebench            
+  gautam2024supercoder                golubev2025training                 gong2024astt5                       gong2025diffucoder                
+  gong2025diffullama                  goodfellow2016deep                  graphcodebert2020                   gunasekar2023textbooks            
+  guo2024deepseekcoder                han2023ssd                          han2026s2d2                         han2026sweskillsbench             
+  he2023sven                          hoogeboom2021argmax                 hoogeboom2021autoregressive         hoogeboom2022ardm                 
+  hou2026rethinking                   howefficientdlms2025                hu2025flashdlm                      hui2024qwen25coder                
+  inception2025mercury                islam2024mapcoder                   israel2025adaptive                  israel2026planned                 
+  israel2026planneddiffusion          jain2024livecodebench               jiang2023selfplanning               jimenez2024swebench               
+  jin2025pasta                        just2014defects4j                   kapoor2025holistic                  khanna2025mercury                 
+  kim2025beyond                       kim2025performance                  kim2025trainworst                   kim2026confidence                 
+  kocyigit2026posttraining            krishna2025importing                kumarappan2026devbench              lai2022ds1000                     
+  lee2026effective                    li2022alphacode                     li2023bird                          li2023starcoder                   
+  li2025diffuspec                     li2025refusion                      li2026causaltracing                 li2026codd                        
+  liang2025rustevo                    lin2017quixbugs                     liu2024hallucode                    liu2024repobench                  
+  liu2026packmonitor                  liu2026racebench                    llada2025                           lou2024sedd                       
+  lu2021codexglue                     ma2026fluid                         mathews2024tdd                      mdlm2024                          
+  menet2026testdriven                 meng2022rome                        mercury2025                         muendler2025constrained           
+  mundler2025constraineddiffusion     nie2025flexmdm                      nie2025llada                        nie2026illada                     
+  nie2026large                        ning2024skeleton                    olausson2024selfrepair              ou2025radd                        
+  progaml2020                         r2c2coder2024                       ramesh2025test                      realsecbench2025                  
+  refusion2025                        ren2026medlm                        repocoder2023                       riddell2024quantifying            
+  ridnik2024alphacodium               ringel2026demask                    rout2025anchored                    roziere2023codellama              
+  s2d2code2024                        saber2025                           sahoo2024mdlm                       sahoo2024simple                   
+  scalinglawscode2024                 scholak2021picard                   secodegen2024                       sedd2023                          
+  sela2026memorization                shah2026care                        shao2026constrained                 shen2026ordertoken                
+  shi2024masked                       shi2024simplified                   singh2023codefusion                 song2020denoising                 
+  specref2026                         spracklen2024package                spracklen2024packagehallucinations  stsauver2026thinkfirst            
+  sun2026psd                          suresh2025dingo                     swebench2023                        swebenchplus2024                  
+  tian2026swebenchmobile              treediff2025                        treegen2019                         typegen2023                       
+  wang2024plansearch                  wang2026blockwise                   wei2024coeditor                     wei2024magicoder                  
+  wei2025swerl                        wendlinger2026scscode               whydiffusionparallel2026            wu2026dreamon                     
+  xi2026losa                          xia2023chatrepair                   xia2023practicalapr                 xia2024agentless                  
+  xiang2026rustswebench               xie2025dreamcoder                   xiong2025schema                     xue2026ancoder                    
+  yang2023rethinking                  yang2024execrepobench               yang2024sweagent                    yang2025diffutester               
+  yang2025generate                    yang2026programbench                ye2025dream                         yu2025utboost                     
+  zan2025multiswebench                zeng2025treediff                    zhang2023planning                   zhang2023repocoder                
+  zhang2024autocoderover              zhang2025swebenchlive               zhang2026order                      zhang2026repozero                 
+  zhang2026sgagent                    zhao2024commit0                     zheng2024reparameterizeddiscretediffusionmodel  zheng2026crates                   
+  zhuo2024bigcodebench              
+```

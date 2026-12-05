@@ -38,6 +38,7 @@
 \usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
 \usepackage{placeins}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{array}
 \usepackage{tabularx}
 \usepackage{multirow}
@@ -7229,11 +7230,71 @@ where a checker intervenes --- not from expressive power the paradigm does not
 have.
 
 
-\subsubsection*{Author Contributions}
-% Add only after acceptance and de-anonymization.
+\section*{CRediT authorship contribution statement}
 
-\subsubsection*{Acknowledgments}
-% Add only after acceptance and de-anonymization.
+\textcolor{red}{\textbf{[TO BE CONFIRMED BY EACH AUTHOR BEFORE SUBMISSION.]}}
+The roles below were assigned from the measured record of contributions to the
+manuscript and must be checked and corrected by each named author; CRediT
+requires that contributors agree their own roles.
+
+\textbf{Writing -- original draft:} all authors, in proportion to the sections
+they led. \textbf{Conceptualization and Methodology:} the leads of
+Sections~\ref{sec:methodology}, \ref{sec:taxonomy} and \ref{sec:evaluation},
+who defined the research questions, the taxonomy axes and the comparability
+criteria. \textbf{Investigation and Data curation:} the bibliography and
+extraction effort. \textbf{Software, Formal analysis and Validation:} the
+re-analysis in Section~\ref{sec:verification} and the quantitative synthesis in
+Section~\ref{sec:meta_analysis}. \textbf{Visualization:} the contributors of
+Figures~\ref{fig:taxonomy_overview} and~\ref{fig:meta_forest} and the
+comparison tables. \textbf{Writing -- review and editing, Supervision, Project
+administration:} the corresponding author.
+
+\section*{Declaration of competing interest}
+
+\textcolor{red}{\textbf{[REQUIRES HUMAN CONFIRMATION.]}} The authors declare
+that they have no known competing financial interests or personal relationships
+that could have appeared to influence the work reported in this paper. Each
+author must confirm this individually, or declare an interest, before
+submission. Authors affiliated with, funded by, or holding an interest in any
+organisation developing the systems surveyed here must declare it.
+
+\section*{Funding}
+
+\textcolor{red}{\textbf{[REQUIRES HUMAN CONFIRMATION.]}} This research received
+no specific grant from any funding agency in the public, commercial or
+not-for-profit sectors. Any author supported by a grant relevant to this work
+must supply the funder and grant number.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+
+\textcolor{red}{\textbf{[REQUIRES HUMAN CONFIRMATION AND COMPLETION.]}}
+Elsevier policy requires disclosure where generative AI or AI-assisted
+technologies were used in the writing process. A large language model was used
+during preparation of this manuscript to draft and revise prose, to normalise
+terminology, to assemble the comparison inventory underlying
+Section~\ref{sec:meta_analysis} from values already extracted by the authors,
+and to carry out bibliographic metadata checks. All scientific claims,
+extraction decisions, comparability classifications and conclusions were
+reviewed by the authors, who take full responsibility for the content of the
+publication. No AI system is listed as an author. The authors must verify the
+accuracy and completeness of this statement, including the extent of such use
+by each contributor, and amend it to match what was actually done before
+submission.
+
+\section*{Data availability}
+
+The data underlying this review are contained in the manuscript and its
+appendices. The analysis scripts, the extracted comparison dataset with
+per-value provenance, and the re-analysis of previously released generations
+are provided in the \texttt{reproducibility/} directory of the accompanying
+repository. Appendix~\ref{app:repro_checklist} states exactly which artifacts
+exist and which do not. \textcolor{red}{\textbf{[Supply the repository URL or
+archive DOI before submission.]}}
+
+\section*{Acknowledgments}
+
+\textcolor{red}{\textbf{[Complete before submission; omit if the journal is
+reviewing this double-blind.]}}
 
 \bibliographystyle{elsarticle-num}
 \bibliography{main}
@@ -7243,7 +7304,151 @@ have.
 \section{Detailed Literature Search Protocol}
 \label{app:search_protocol}
 \assignment{Sumaiya Sinha}{Anika Islam, Arushi Waddepalli}
-Provide complete search strings, databases, dates, screening decisions, and a flow diagram.
+
+This appendix records the search as it was carried out, the parts of it that
+were not recorded at the time, and an independent coverage audit run against the
+finished corpus. The three are kept apart deliberately. A protocol appendix is
+only useful if a reader can tell which of its contents is a log and which is a
+reconstruction, and in this review the distinction is material.
+
+\subsection*{A.1\quad Status of this record}
+
+The search was conducted over the review period without a contemporaneous
+search log. What is recoverable is the set of sources used, the concept
+families the queries were built from, the routes by which papers entered the
+corpus, and the counts at each route. What is not recoverable is the exact
+query string issued on a given date, the number of records each query returned,
+and the number excluded at title-and-abstract screening. Those were not
+retained. We therefore do not present a \textsc{prisma} flow diagram: a diagram
+with invented per-stage counts would be worse than none, and the stages we can
+report are given in Table~\ref{tab:prisma_status} instead.
+
+The query specification in Section~A.3 is consequently a specification rather
+than a transcript. It states the queries that express the search as conducted,
+in a form that can be executed; it is not a claim that these exact strings were
+issued at the time. We executed them against the finished corpus as an audit,
+and Section~A.4 reports what that found, including where it fell short.
+
+\subsection*{A.2\quad Sources}
+
+Searches reached arXiv and the open web. Semantic Scholar and Google Scholar
+were unreachable from our working environment throughout the review period, so
+neither their search interfaces nor their citation graphs contributed. We hold
+no record of searches against Scopus, Web of Science, IEEE Xplore or the ACM
+Digital Library, and the review should be read as not having used them.
+Supplementary retrieval covered the project pages and repositories of core
+systems, the repositories and leaderboards of the benchmarks used to evaluate
+them, and the programmes of workshops on code generation and on diffusion
+language models.
+
+The audit in Section~A.4 used OpenAlex, which indexes arXiv preprints and
+peer-reviewed venues together. arXiv's own full-text search endpoint was not
+reachable from our environment at audit time, although its identifier lookup
+was; this is why the audit resolves individual records through arXiv but
+discovers them through OpenAlex.
+
+\subsection*{A.3\quad Query specification}
+
+Queries combine three concept families. Family~A names the generative
+mechanism, family~B the artifact and task, and family~C supplies qualifiers.
+The productive form is $A \wedge B$; family~C was applied to widen or narrow a
+result set.
+
+\begin{description}[leftmargin=1.4em,itemsep=2pt,topsep=3pt]
+\item[A] \texttt{diffusion}, \texttt{"discrete diffusion"},
+  \texttt{"masked diffusion"}, \texttt{"absorbing state"},
+  \texttt{non-autoregressive}, \texttt{"iterative refinement"},
+  \texttt{denoising}, \texttt{"any-order"}
+\item[B] \texttt{code}, \texttt{"source code"}, \texttt{program},
+  \texttt{"program synthesis"}, \texttt{"code generation"},
+  \texttt{completion}, \texttt{infilling}, \texttt{repair}
+\item[C] \texttt{"language model"}, \texttt{benchmark}, \texttt{evaluation},
+  and the names of specific models and benchmarks met during screening
+\end{description}
+
+Mechanism terms are enumerated rather than stemmed because the field has no
+settled name for its own object; a query on any single one of them misses a
+large part of the corpus. The seven query families executed in the audit are
+listed verbatim in
+\texttt{reproducibility/section\_10\_6/../coverage\_openalex.py}, together with
+the date bounds applied, so the audit can be repeated exactly.
+
+\subsection*{A.4\quad Coverage audit}
+
+The audit was executed on 5 December 2026, bounded to records published from
+1~January 2021, against the corpus as it then stood. It is partial. Two of the
+seven query families returned their complete result sets (1818 and 1491
+records); a third returned 800 of 1127; the remaining four returned nothing,
+because the shared-address daily request budget for unauthenticated OpenAlex
+access was exhausted. Completing the audit requires an API key, which we did
+not obtain. The figures below therefore describe two and a half query families
+out of seven and place a lower bound on what a complete audit would surface.
+
+Of 3715 distinct records retrieved, 3613 did not match the corpus on identifier
+or title. Almost all are irrelevant: the queries match on title and abstract and
+the union is dominated by diffusion work in vision, audio, molecular design and
+other domains. Restricting to records whose \emph{title} contains both a
+code-related and a discrete-diffusion-related term leaves 14 candidates, of
+which most concern unrelated senses of ``code'' --- QR codes, quantum
+error-correcting codes, integer programming. Four are genuinely in scope, and
+two of these were confirmed to exist by resolving their identifiers directly
+against arXiv: \emph{How Should Diffusion Language Models Edit Code?}
+(arXiv:2609.38257) and \emph{Plan-and-Patch: Diffusion Language Models for
+Agentic Planning} (arXiv:2610.10786). Both postdate the bulk of the review's
+reading, and the first bears directly on
+Section~\ref{subsec:infilling-editing}. Neither has been incorporated into the
+synthesis: doing so responsibly means reading them in full and extracting them
+under the schema of Appendix~\ref{app:extraction_schema}, not appending a
+citation. They are recorded here as a known, dated gap.
+
+The audit's own limitation should be read alongside the review's. A title-level
+filter is crude, and the two confirmed items were found by it only because
+their titles are explicit. Records whose titles do not name both concepts would
+not survive the filter, and four of seven query families did not run at all.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Correspondence with \textsc{prisma} reporting stages
+\citep{PageETAL2021PRISMA}. ``Reportable'' means a count exists in the review's
+own record; stages marked otherwise were not logged while the review was
+conducted and are not reconstructed here.}
+\label{tab:prisma_status}
+\begin{tabular}{@{}llp{0.46\textwidth}@{}}
+\toprule
+Stage & Status & Value or reason \\
+\midrule
+Records identified by database search & Not reportable & No per-query return counts were retained \\
+Records identified by other routes & Reportable & 51 from related work noted during screening; 21 from follow-up searches \\
+Duplicates removed & Not reportable & Deduplication was applied continuously rather than as a stage \\
+Records screened on title and abstract & Not reportable & Screening decisions were not logged \\
+Records excluded at screening & Not reportable & As above \\
+Full-text articles assessed & Reportable & 152 \\
+Full-text articles excluded & Not reportable & Exclusions were applied during screening, not after retrieval \\
+Studies included in synthesis & Reportable & 152, of which 80 arrived through the keyword searches \\
+Publication status of included studies & Reportable & 55 peer reviewed, 93 preprints or technical reports, 4 unclassifiable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{A.5\quad Screening, deduplication and versioning}
+
+Records were screened against the criteria of
+Section~\ref{sec:inclusion_exclusion}, first on title and abstract and then on
+full text. Multiple reports of one work --- successive arXiv versions, a
+preprint and its later proceedings version --- were consolidated into a single
+record, extracted from the most complete technical version available, with
+publication status recorded as a separate field rather than inferred from a
+venue string. Where a later version changed a reported number, the version
+extracted from is named at the point of use.
+
+Screening and extraction were performed by a single reviewer per paper, with no
+duplicate extraction of a sampled subset and therefore no inter-rater agreement
+statistic. Section~\ref{sec:methodology} states what this does and does not
+control for, and Appendix~\ref{app:claim_ledger} exists so that individual
+claims can be checked against their sources without relying on the reviewer's
+judgement.
+
 
 \section{Paper Extraction Schema}
 \label{app:extraction_schema}
@@ -7781,12 +7986,489 @@ model--step--seed configurations with named step budgets and seeds &
 \section{Benchmark Catalogue}
 \label{app:benchmark_catalogue}
 \assignment{Anika Islam}{Naol Taye Dibaba, Daksh Kumar, Yi Wei}
-Document benchmark task, language, version, metric, test visibility, contamination concerns, and known limitations.
+
+Twenty-nine evaluations carry the benchmark evidence in this survey. Every
+correctness figure quoted in Section~\ref{sec:evaluation}, and every claim made
+about what this literature does and does not measure, is measured on one of
+them, and Table~\ref{tab:benchmark_catalogue} records for each what it asks a
+model to produce, in which languages, at what size, under which metric, whether
+a held-out or contamination-aware variant of it exists, and whether any
+diffusion system in this survey's evidence base reports a result on it. The
+selection rule follows the one Section~\ref{sec:methodology} applies to
+benchmark references, tightened for a catalogue: an evaluation enters when the
+survey either quotes a number measured on it or uses it to anchor a statement
+about coverage. This is not the same set as the 35 code-generation benchmarks
+screened for the contamination analysis in Section~\ref{sec:evaluation}, which
+covers benchmarks examined for reporting practice but never quoted while
+omitting evaluations quoted here under the name a reporting paper gives them;
+the two counts are not interchangeable.
+
+Three limits apply to every cell. Sizes, language counts and dates are as the
+benchmark's own authors state them, taken either from a statement already in
+this manuscript or from the abstract of the defining paper; no artefact was
+downloaded and re-counted, so a cell records a reported property rather than a
+verified one, and a frozen benchmark revised after publication may no longer
+match the figure its abstract gives. Where neither source supplies a value the
+cell reads \unreported{}, which here means unavailable from those two sources
+and not that the benchmark lacks the property. Finally, five rows have no
+defining reference in this survey's bibliography; they appear under the name
+the reporting paper uses, are cited to that paper, and carry weaker provenance
+than rows with a primary citation.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Catalogue of the code-generation benchmarks from which this survey
+quotes evidence. Sizes are as reported by the benchmark's own authors, either
+in a statement already made in this manuscript or in the abstract of the
+defining paper; \unreported{} marks a value neither source supplies, not an
+absent property. ``None recorded'' in the variant column means this survey's
+extraction found no held-out, time-sliced or contamination-aware release, which
+is weaker than establishing that none exists. The final column reports whether
+any diffusion system in this survey's evidence base reports a result on the
+benchmark; rows marked ``no'' are evaluations the survey relies on for coverage
+or validity arguments rather than for diffusion numbers. Benchmarks with no
+primary citation are named as the reporting paper names them.}
+\label{tab:benchmark_catalogue}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{0.17\textwidth}p{0.19\textwidth}p{0.14\textwidth}p{0.22\textwidth}p{0.18\textwidth}p{0.23\textwidth}p{0.19\textwidth}@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Task} & \textbf{Languages} & \textbf{Size} &
+\textbf{Metric} & \textbf{Held-out or contamination-aware variant} &
+\textbf{Reported on by a diffusion system} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Function-level synthesis}} \\
+\HumanEval{} \citep{ChenETAL2021Codex} & Synthesis from a docstring &
+Python & 164 problems & \passk{k} against unit tests &
+\EvalPlus{} augmentation; rephrased-item exposure measured
+\citep{yang2023rethinking} & Yes, the dominant benchmark throughout
+Sections~\ref{sec:evaluation} and~\ref{sec:synthesis} \\
+\EvalPlus{} \citep{LiuETAL2023EvalPlus} & Synthesis under strengthened test
+suites & Python & Tests expanded by a factor of 80 over \HumanEval{} &
+\passplus{k} & Is itself the augmentation; revised without a version
+identifier & Yes \citep{GongETAL2025DiffuCoder} \\
+\MBPP{} \citep{austin2021program} & Short natural-language-to-code synthesis &
+Python & 974 tasks & \passk{k} against unit tests & \MBPP{}+ via
+\EvalPlus{}; authors measure corpus overlap & Yes \\
+\HumanEvalX{} (C++) & Synthesis, translated from \HumanEval{} & C++ &
+164 tasks & \passk{1}; compile success & None recorded & Yes
+\citep{ShaoETAL2026CDC,MundlerETAL2025CFGDiffusion} \\
+\MBPP{}-C++ & Synthesis, translated from \MBPP{} & C++ & 397 tasks &
+\passk{1}; compile success & None recorded & Yes
+\citep{ShaoETAL2026CDC,MundlerETAL2025CFGDiffusion} \\
+MultiPL-E \citep{cassano2022multiple} & \HumanEval{} and \MBPP{} translated
+for multi-language evaluation & 18 languages beyond Python &
+18 translated variants of \HumanEval{} and \MBPP{}; problem counts
+\unreported{} & \passk{k} & Tests withheld from the prompt & No \\
+\BigCodeBench{} \citep{zhuo2024bigcodebench} & Synthesis with diverse library
+calls and complex instructions & Python & 1,140 tasks drawing on 139 libraries
+across seven domains & \passk{1}; Full and Hard splits & Carries a version
+string; authors measure corpus overlap; tests withheld from the prompt & Yes
+\citep{GongETAL2025DiffuCoder} \\
+DS-1000 \citep{lai2022ds1000} & Data-science completion against library APIs &
+Python & 1,000 problems over seven Python libraries & Test execution plus
+surface-form API constraints & Item perturbation, which blocks a memorised
+answer without testing exposure & No \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Reasoning-intensive and competitive programming}} \\
+APPS \citep{HendrycksETAL2021APPS} & Competitive-programming synthesis from a
+problem statement & Python & \unreported{} & Execution against unit or hidden
+tests & None recorded & No \\
+CodeContests \citep{li2022alphacode} & Competitive-programming synthesis with
+candidate filtering & \unreported{} & \unreported{} & \unreported{} &
+Authors measure corpus overlap & No \\
+LiveCodeBench \citep{jain2024livecodebench} & Contest problems released after a
+stated date & \unreported{} & 400 problems published between May 2023 and
+May 2024 in the defining release & \passk{1} within a date window &
+Time-sliced by construction; numbered releases, of which v6 is quoted in
+Section~\ref{sec:planning} & Yes
+\citep{XieETAL2025DreamCoder,GongETAL2025DiffuCoder} \\
+VeriContest \citep{XieETAL26VeriContest} & Competitive programming with a
+machine-checked proof obligation & Rust and Verus & 1,006 problems from
+LeetCode and Codeforces & Specification, code and proof generation, scored
+separately and end to end & None recorded & No; ten models evaluated, none of
+them diffusion models \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Completion and infilling}} \\
+\HumanEvalInfill{} \citep{BavarianETAL2022FIM} & Single-line, multi-line and
+random-span infilling & Python & \unreported{} & \passk{1} per infilling
+setting & None recorded & Yes \citep{wu2026dreamon,cheng2026lrdllm} \\
+CrossCodeEval \citep{ding2023crosscodeeval} & Completion requiring cross-file
+context & Python, Java, TypeScript, C\# & \unreported{} & \unreported{} &
+Authors measure corpus overlap; revised without a version identifier & No \\
+Delulu \citep{ErfanianETAL2026Delulu} & Detection of hallucinated identifiers
+in \FIM{} completions & Seven languages & 1,951 \FIM{} samples over four
+hallucination types & \passk{1} and edit similarity & None recorded & No;
+evaluates autoregressive models only \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Repair and editing}} \\
+\DefectsFJ{} \citep{just2014defects4j} & Repair of reproduced real faults &
+Java & \unreported{} & Plausible against correct patch rate, with reference
+fixes supplied & None recorded & No \\
+\QuixBugs{} \citep{lin2017quixbugs} & Repair of single-line defects &
+\unreported{} & \unreported{} & Plausible against correct patch rate & None
+recorded & No \\
+FeedbackEval \citep{DaiETAL2025FeedbackEval} & Iterative repair under five
+feedback types & \unreported{} & \unreported{} & Repair success per feedback
+type and per round & Items drawn in part from SWE-bench Verified & No \\
+CanItEdit & Instructional editing of a given function & Python &
+\unreported{} & \passk{1} & None recorded & Yes
+\citep{FanETAL2026StableDiffCoder} \\
+Aider & Longer-context editing of existing files & \unreported{} &
+\unreported{} & \unreported{} & None recorded & Yes
+\citep{FanETAL2026StableDiffCoder} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Repository- and class-level generation}} \\
+\SWEbench{} \citep{jimenez2024swebench} & Resolving a real issue against its
+repository and test suite & Python & 2,294 instances across 12 repositories &
+Resolve rate on fail-to-pass tests & Verified, +, Pro, Live, rebench,
+Multi-\SWEbench{} and Mobile releases
+\citep{chowdhury2024swebenchverified,aleithan2024swebench,deng2025swebenchpro,zhang2025swebenchlive,badertdinov2025swerebench,zan2025multiswebench,tian2026swebenchmobile}
+& No; no diffusion system in this evidence base has been evaluated on it \\
+RepoBench \citep{liu2024repobench} & Repository-level auto-completion under
+retrieved context & Python and Java & \unreported{} &
+\unreported{}; retrieval, completion and pipeline subtasks & None recorded & No \\
+ExecRepoBench \citep{yang2024execrepobench} & Executable multi-level
+repository completion & Python & 1.2K samples from active repositories &
+Execution-based completion & None recorded & No \\
+Commit0 \citep{zhao2024commit0} & Generating a library from specification and
+tests & \unreported{} & \unreported{} & Unit-test pass rate & Authors measure
+corpus overlap & No \\
+ClassEval & Class-level generation & Python & \unreported{} & \unreported{};
+quoted only for wall-clock speedup & None recorded & Yes, for latency only
+\citep{s2d2code2024} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Reliability and security}} \\
+CWEval \citep{PengETAL2025CWEval} & Joint functionality and security
+evaluation & \unreported{} & \unreported{} & Functional-security success,
+reported as fs@1 & None recorded & Yes \citep{ShaoETAL2026CDC} \\
+RealSec-bench \citep{realsecbench2025} & Secure generation inside real
+repositories & Java & 105 repositories spanning 19 CWE types &
+SecurePass@$k$, scoring correctness and security jointly & None recorded &
+No \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Multi-task and database-grounded}} \\
+\CodeXGLUE{} \citep{lu2021codexglue} & Multiple code understanding and
+generation tasks & \unreported{} & \unreported{} & \unreported{};
+task-specific & None recorded & No \\
+BIRD \citep{li2023bird} & Text-to-SQL over large, value-rich databases &
+SQL over 95 databases & 12,751 text-to-SQL pairs across 37 professional
+domains & Execution accuracy & Evaluation set not publicly released, which
+removes leakage and external audit together & No \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The distribution of rows across tasks is the catalogue's most informative
+feature, and it is severely uneven. Eight rows evaluate function-level
+synthesis, and six rows across the whole catalogue are built from the same 164
+problems: \HumanEval{} itself, its \EvalPlus{} augmentation, its C++
+translation, its MultiPL-E translations, its infilling derivative, and part of
+FeedbackEval's item pool.
+Twelve rows carry a diffusion result at all, and six of those twelve are
+function-level synthesis or a direct translation of it, with one reasoning
+benchmark, one infilling benchmark, two instructional-editing benchmarks, one
+class-level benchmark and one security benchmark making up the remainder. The
+seventeen rows with no diffusion result are not idle: the survey relies on them
+for coverage and validity arguments, which is precisely why their emptiness in
+the final column matters. A reader should take from this that the diffusion
+code-generation literature is measured almost entirely on one task family, and
+that the survey's broader claims about repair, repository-scale work and
+security rest on autoregressive evidence carried across an untested boundary.
+
+The metric column is narrower than the task column, in a way that bears on
+Section~\ref{sec:evaluation}'s case against surface-form measures. Most rows
+are scored by executing the candidate against tests, which is the regime that
+case endorses, and the exceptions sit where it predicts difficulty. Delulu
+scores edit similarity alongside \passk{1} \citep{ErfanianETAL2026Delulu};
+CrossCodeEval and RepoBench leave the metric \unreported{} in both sources this
+appendix admits \citep{ding2023crosscodeeval,liu2024repobench}; \CodeXGLUE{} is
+a collection of per-task metrics the survey never states; and ClassEval enters
+the survey carrying a wall-clock figure rather than a correctness one
+\citep{s2d2code2024}. Completion and cross-file work are therefore the task
+families on which this catalogue is least able to say what was measured, and
+they are also the families diffusion decoding is most often argued to suit,
+which makes the gap consequential rather than cosmetic.
+
+The manuscript's contention that repository-level and editing evaluation is
+thin is supported by the catalogue, with one qualification that should be
+reconciled before submission. Four rows are genuinely repository-level, and
+none of them carries a diffusion result; the editing rows number five, of which
+two carry a diffusion result and both come from the same system
+\citep{FanETAL2026StableDiffCoder}, so the entire diffusion editing evidence
+base in this survey is one paper on two benchmarks. The qualification is
+ClassEval, on which S2D2 reports a wall-clock speedup
+\citep{s2d2code2024}: that is a latency measurement rather than a correctness
+result at class scale, and S2D2 is not among the sixteen papers counted as
+diffusion systems in Section~\ref{sec:open_problems}, but the row is
+nevertheless an evaluation above function scope with a diffusion number
+attached to it, and the two statements should be made consistent.
+
+One task type named in Section~\ref{sec:evaluation}'s own organization of
+benchmarks has no row at all. Translation and transformation between
+general-purpose languages is represented in this manuscript only by TransCoder
+and Spider figures quoted from an autoregressive self-repair study
+\citep{chen2023selfdebug}; neither evaluation has a defining reference in the
+bibliography, neither has a size or metric this catalogue could record, and no
+diffusion system reports on either. Translation is therefore a task the survey
+organizes its benchmark discussion around while holding no first-hand benchmark
+evidence for it, and the multilingual rows here do not substitute for it, since
+they measure synthesis in another language rather than transformation of an
+existing program. A second gap is of a different kind and is visible only in
+what the catalogue excludes: the reasoning evidence most often quoted for
+diffusion systems is measured on GSM8K and MATH500, which are not code
+benchmarks and so fall outside the selection rule, leaving the catalogue's four
+reasoning rows thinly populated with diffusion results.
+Section~\ref{sec:planning} flags individual instances of this substitution; the
+catalogue indicates it is systematic rather than incidental.
+
+\paragraph{Contamination and versioning status.}
+Table~\ref{tab:benchmark_versioning} inverts Section~\ref{sec:evaluation}'s
+organization of this material. That subsection groups the evidence by control
+type and argues that the controls in common use answer weaker questions than
+they appear to; the register below instead asks, benchmark by benchmark, what a
+paper citing it by name in 2026 can actually pin down. The columns are
+deliberately narrow: whether the release carries an identifier a later paper
+could quote, whether the evaluation tests are visible to the model, to the
+public, or to neither, and what contamination control the benchmark's own
+authors report. The register should be read with Section~\ref{sec:evaluation}'s
+conclusion in force, namely that a reported control bounds exposure rather than
+measuring it.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Versioning and contamination register for the catalogued benchmarks on
+which this survey records a status, organized by benchmark rather than by
+control type as in Section~\ref{sec:evaluation}. ``None recorded'' means this
+survey's extraction found no such control, which is weaker than establishing
+its absence.}
+\label{tab:benchmark_versioning}
+\begin{tabular}{@{}p{0.21\linewidth}p{0.20\linewidth}p{0.23\linewidth}p{0.28\linewidth}@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Quotable version identifier} &
+\textbf{Test visibility} & \textbf{Contamination control reported} \\
+\midrule
+\HumanEval{} & None & Public & None by its authors; exposure measured
+externally \citep{yang2023rethinking,riddell2024quantifying} \\
+\EvalPlus{} & None; revised in place & Public & None recorded \\
+\MBPP{} & None & Public & Corpus overlap measured by its authors \\
+MultiPL-E & None & Withheld from the prompt & None recorded \\
+\BigCodeBench{} & Yes & Withheld from the prompt & Corpus overlap measured by
+its authors \\
+DS-1000 & None & Public & Item perturbation \\
+CodeContests & None & Public & Corpus overlap measured by its authors \\
+LiveCodeBench & Numbered releases & Public within a date window & Time slicing
+by release date \\
+CrossCodeEval & None; revised in place & Public & Corpus overlap measured by
+its authors \\
+Commit0 & None & Public & Corpus overlap measured by its authors \\
+BIRD & None & Not publicly released & None recorded; the closed test set blocks
+external audit as well as leakage \\
+\SWEbench{} & None on the original release & Hidden from the model, public to
+inspectors & None by its authors; later releases add time slicing and mutation
+\citep{zhang2025swebenchlive,badertdinov2025swerebench,garg2025savingswebench} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Read as a register, the versioning picture is worse than the contamination
+picture. Two of the twenty-nine rows carry an identifier a later paper could
+quote, \BigCodeBench{} and LiveCodeBench's numbered releases, which sits
+beside the count of one version string among the 35 benchmarks screened in
+Section~\ref{sec:evaluation}; the two counts are over different sets and the
+section integrator should confirm they are meant to differ. Two further rows are
+frozen artefacts revised in place, so the names \EvalPlus{} and CrossCodeEval do
+not reliably denote the same problems across papers that both cite them. The
+multilingual translations of \HumanEval{} make this concrete inside this
+survey: the same C++ translation is
+quoted as \HumanEvalX{} C++ by two constrained-decoding papers
+\citep{ShaoETAL2026CDC,MundlerETAL2025CFGDiffusion} and as HumanEval-CPP by a
+third \citep{ZhangETAL2026LAVE}, with no identifier establishing that the
+problem sets or test suites coincide, which is why the comparability labels in
+Section~\ref{sec:evaluation} treat such rows as \compPartial{} rather than
+\compDirect{}. Only LiveCodeBench, among the benchmarks diffusion systems
+actually report on, is both time-sliced and numbered, and even there a quoted
+figure is uninterpretable without its date window.
+
+What would make this catalogue more informative sits mostly outside the
+survey's control. Fourteen of the twenty-nine rows carry an
+\unreported{} size and a fifteenth reports its language count but not its
+problem count, almost always because the defining paper is not on arXiv and the
+manuscript never had cause to state a count; a benchmark released with a
+version tag, a problem count and, where it is time-sliced, a date window would
+close most of those cells at no cost to its authors. Within the survey's
+control is the narrower recommendation Section~\ref{sec:evaluation} already
+makes, that a diffusion result name the benchmark release it was measured on,
+since on the present evidence a diffusion code-generation paper can cite a
+handful of these benchmarks by name and still leave a reader unable to
+determine which problems it attempted.
+
 
 \section{Claim Ledger}
 \label{app:claim_ledger}
 \assignment{Muhammad Hassan}{Tanishka Randive, Amirkia Rafiei Oskooei}
-List major survey claims, supporting and contradicting evidence, and confidence levels.
+
+\subsection*{E.1\quad What this ledger is, and what it is not}
+
+The ledger lists the substantive claims the survey makes, the evidence behind
+each, the evidence that limits or contradicts it, and an evidence-confidence
+level on the scale defined in Appendix~\ref{app:extraction_schema}. Its purpose
+is to let a reader check a claim against its sources without taking the
+review's word for it, and to make visible the claims whose support is thinner
+than the surrounding prose might suggest.
+
+Its provenance must be stated plainly, because a ledger of this kind is
+sometimes the record of a dual-review process and this one is not. It was
+compiled from the manuscript's own evidence markings --- the comparability
+classifications, the \unreported{} entries, the explicit hedges in the
+synthesis subsections --- by a single reviewer, after those sections were
+written. It is a derived index of the survey's commitments, not a log of
+independent adjudication. No claim here was assessed by a second reviewer, no
+inter-rater agreement statistic exists for it, and
+Section~\ref{sec:methodology} states the consequences. A reader should treat
+the confidence column as the reviewer's declared reading of reporting
+completeness, open to challenge on the evidence cited in the same row.
+
+The levels follow Appendix~\ref{app:extraction_schema} and grade the record,
+not the research: \emph{High} where the supporting papers state the
+experimental setting for every result the claim uses, name comparators and
+their configuration, identify benchmark versions and release the artifacts
+needed to recompute the number; \emph{Moderate} where the setting is stated for
+the headline results but one required condition is missing, ambiguous or given
+for only one side; \emph{Low} where the configuration behind the number is
+substantially unreported or the comparison is \compNon{}.
+
+\subsection*{E.2\quad The ledger}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{0.235\textwidth}p{0.052\textwidth}p{0.26\textwidth}p{0.26\textwidth}p{0.06\textwidth}@{}}
+\caption{Claim ledger. ``Where'' gives the section that makes the claim.
+Confidence grades reporting completeness, not the quality of the underlying
+work, on the scale of Appendix~\ref{app:extraction_schema}.}
+\label{tab:claim_ledger}\\
+\toprule
+Claim & Where & Supporting evidence & Limiting or contradicting evidence & Conf. \\
+\midrule
+\endfirsthead
+\toprule
+Claim & Where & Supporting evidence & Limiting or contradicting evidence & Conf. \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r@{}}{\emph{continued overleaf}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+
+A substantial fraction of published diffusion--autoregressive comparisons cannot isolate the decoding paradigm
+& \S\ref{sec:meta_analysis}
+& Of 13 cross-paradigm comparisons in the inventory, 5 are not \compDirect{}; of 17 margins measurable against a stated benchmark size, 10 fall inside the conservative sampling bound
+& The inventory covers the comparisons the survey cites, not a census of the literature; the comparability classification is a single reviewer's judgement
+& High \\
+
+There is no paradigm-level accuracy effect, only conditional ones
+& \S\ref{sec:meta_analysis}, \S\ref{subsec:where-diffusion-helps}
+& Across the 8 \compDirect{} cross-paradigm comparisons the difference in \passk{1} has median $-1.0$ and mean $+0.4$\,\ppt against a range of 17.3
+& Eight comparisons is a small base; they are concentrated on two benchmarks
+& High \\
+
+The sign of the diffusion--autoregressive difference is unstable within single studies
+& \S\ref{sec:meta_analysis}
+& 2 of the 4 studies contributing more than one cross-paradigm comparison flip sign: SDAR across scale and benchmark \citep{ChengETAL2025SDAR}, ReFusion across benchmark \citep{LiETAL2025ReFusion}
+& Four studies is a small base for the claim; neither paper reports dispersion, so some of the flip may be noise
+& Moderate \\
+
+The fixed generation canvas is a genuine liability for code
+& \S\ref{subsec:fixed-canvas}, \S\ref{subsec:infilling-editing}
+& DreamOn raises single-line infilling from 55.5 to 92.1 by adding expand and delete states to the same model \citep{wu2026dreamon}; LR-DLLM reports a comparable within-model gain \citep{cheng2026lrdllm}
+& Both results come from the same base model and benchmark family; neither isolates length control from the other changes each method makes
+& Moderate \\
+
+Bidirectional conditioning is attainable through autoregressive training alone
+& \S\ref{subsec:ar-codegen}, \S\ref{subsec:infilling-editing}
+& \FIM{} training yields suffix conditioning in a left-to-right model \citep{BavarianETAL2022FIM}; InCoder reaches it by causal masking \citep{fried2023incoder}; Qwen2.5-Coder-7B matches DreamOn at 92.6 against 92.1 \citep{wu2026dreamon}
+& The comparison is on one benchmark at one scale; \FIM{} serves only hole patterns its training transformation anticipated
+& High \\
+
+Reported throughput advantages are measured under system conditions that are not matched to their baselines
+& \S\ref{sec:evaluation}, \S\ref{subsec:core-tradeoffs}
+& Mercury's figures come from a third party on unreleased prompts with batch size, concurrency and device count unreported \citep{khanna2025mercury}; two independent studies find autoregressive decoding retains the throughput advantage at deployment scale \citep{howefficientdlms2025,kim2025performance}
+& D2F reports large within-model throughput gains under a fixed stack \citep{WangETAL2025D2F}, so the claim concerns cross-paper comparability rather than the absence of any real gain
+& High \\
+
+Nominal denoising steps do not determine compute
+& \S\ref{sec:evaluation}
+& A compute-aware audit finds a nominal 256-step budget consuming between 128 and 513 forward passes across remasking rules on one checkpoint \citep{shah2026care}
+& Measured for a set of remasking rules on open checkpoints; the spread need not transfer to every system
+& High \\
+
+Constrained decoding raises syntactic validity far more than functional correctness
+& \S\ref{subsec:verification-grammar}, \S\ref{sec:verification}
+& CFG-CD moves grammar acceptance by $+58.9$\,\ppt and \passk{1} by $+2.9$ \citep{MundlerETAL25CFGCD}; our re-analysis finds over 99\% grammar validity but 16.8--38.2\% compiling and 5.2--14.8\% passing
+& The grammar metric is evaluated by machinery shared with the method; CFG-CD's constrained condition includes grammar-sampled completion of aborted outputs
+& High \\
+
+Diffusion exceeds a matched autoregressive counterpart on instructional code editing
+& \S\ref{subsec:infilling-editing}
+& Stable-DiffCoder-8B-Instruct reaches 60.0 against 50.5 for Seed-Coder-8B-Instruct, which shares its architecture, data and training pipeline \citep{FanETAL2026StableDiffCoder}
+& One benchmark, one model pair, one laboratory; the diffusion continual-pretraining stage adds compute that is not charged against the baseline
+& Moderate \\
+
+No matched-compute scaling study exists for diffusion code models
+& \S\ref{subsec:inconclusive}, \S\ref{sec:open_problems}
+& No study in the corpus reports a scaling curve for a code diffusion model against an autoregressive model at matched training compute
+& A claim of absence, bounded by the review's own coverage, which Appendix~A shows is not complete
+& Moderate \\
+
+No controlled comparison of uniform against absorbing-state corruption exists on a code benchmark
+& \S\ref{sec:foundations}
+& The controlled comparisons available are on LM1B, text8 and LAMBADA \citep{austin2021d3pm,lou2024sedd}; Table~\ref{tab:corruption} records the absence explicitly
+& As above, a claim of absence bounded by coverage
+& High \\
+
+Repository-scale and multi-round editing are effectively unevaluated for diffusion
+& \S\ref{subsec:eval-tasks}, Appendix~\ref{app:benchmark_catalogue}
+& The benchmark catalogue finds repository-level rows carrying no diffusion result; no diffusion resolve rate on \SWEbench{} appears in the corpus
+& One system reports a wall-clock speedup on a class-level benchmark, which is above function scope; the claim should be read as concerning correctness evidence
+& Moderate \\
+
+Reporting of uncertainty is near-absent in this literature
+& \S\ref{sec:evaluation}, \S\ref{sec:meta_analysis}
+& Four of the extracted papers report dispersion across repeated runs or seeds; 1 of the 46 comparisons in the inventory carries an interval, and that one is computed by this survey
+& Counted over the papers the extraction covers, not the whole corpus
+& High \\
+
+Licensing information is unreported across the surveyed systems
+& Appendix~\ref{app:extended_tables}, \S\ref{sec:broader_impact}
+& The licence field is \unreported{} for all 13 systems tabulated in Appendix~\ref{app:extended_tables}
+& Absence in the paper; several systems carry a licence in their repository that the paper does not state
+& High \\
+
+Converted models retain largely left-to-right decoding behaviour
+& \S\ref{sec:observed_order}
+& The one paper measuring left-to-rightness directly reports it high for a converted code model \citep{gong2025diffucoder}
+& A single measurement on a single model family; a separate analysis finds that \emph{forcing} left-to-right order costs accuracy, which complicates the reading
+& Low \\
+
+\end{longtable}
+\endgroup
+
+\subsection*{E.3\quad Claims deliberately not made}
+
+Three conclusions a reader might expect are absent, and their absence is a
+finding rather than an omission. The survey does not rank diffusion against
+autoregressive code generation on accuracy, because
+Section~\ref{sec:meta_analysis} shows the evidence does not support a ranking.
+It does not state a speed-up factor for diffusion decoding, because
+\S\ref{sec:evaluation} shows that nominal step budgets do not compose across
+papers. It does not attribute the gains of converted models to the diffusion
+objective, because no study in the corpus separates that objective from the
+autoregressive pretraining the converted model inherits.
+
 
 \section{Reproducibility Checklist}
 \label{app:repro_checklist}
