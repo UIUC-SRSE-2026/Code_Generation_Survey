@@ -143,6 +143,50 @@ complete the technical sections are.
 Their author lines are commented out in `main.tex` and should be restored as
 each section lands.
 
+## Named as section support but not in the author list
+
+Eighteen people are named in the manuscript's own `\assignment` coordination
+lines, or in an integrator note, but do not appear in the author block:
+
+Ahtashamul Haque, Ashank Kumar, Beg&uuml;m Atay, Derya Atasoy, Grace Theresa,
+Hardik Iyer, Hridya Jain, Jyot Bhuptani, Kaustubh Neemkar, Kriish Chheda,
+Naman Jha, Naol Taye Dibaba, Paolo Hadaie, Sadif Ahmed, Sheikh Rahat Mahmud,
+Umang Aggarwal, Xiangyu Peng, and "Pierre Francis" (the same person as the
+listed author Pierre Ramez Francis; not a separate individual).
+
+None of the other seventeen has a single commit anywhere in the repository,
+across any branch. On the measurement used in this file, which is surviving
+prose attributed by `git blame`, their contribution is therefore zero.
+
+That measurement is the wrong instrument for this question and should not be
+used to settle it. A systematic review's labour is not all committed to git:
+screening, reading papers in full, and filling the extraction schema leave no
+trace in the repository, and Section 2.5 records that 152 papers were read in
+full, which is far more reading than the commit history can account for. If
+some of these people did that reading, they have a substantive claim to
+authorship that this file cannot see.
+
+One case is flagged explicitly inside the manuscript. Section 10.5 carries a
+coordination note, visible only while `\showassignmentstrue` is set, recording
+Paolo Hadaie as an additional support writer who contributed to that subsection
+during drafting and was not on its assignment list. That note was written for
+an integrator to act on and has not been acted on. It is reproduced here so it
+is not lost when the coordination markers are switched off before submission.
+
+**This is a decision for the team, not a measurement.** Before submission,
+someone must ask each of these seventeen people what they contributed, and
+apply the authorship criteria the group has agreed. Elsevier requires that
+every listed author approve the submission and their CRediT roles, and
+equally that nobody who meets the authorship criteria is omitted. Omitting a
+contributor who did a share of the screening and extraction would be the more
+serious error of the two, and it is the one the current list risks.
+
+## A git identity not yet reconciled
+
+`slz2003` appears as a commit author and is not mapped in the table above. It
+is most likely Lize Shao, but this has not been confirmed. Confirm it before
+the contribution figures are quoted anywhere.
+
 ## CRediT statement
 
 Elsevier journals expect a CRediT contributor-roles statement. The measurement

@@ -3381,7 +3381,6 @@ The distinction we draw from this is narrower, and we think more answerable, tha
 \subsection{Reasoning and Test-Time Computation}
 \label{sec:reasoning_test_time}
 \assignment{Gayatri Sharma}{Evani Menon, Hridya Jain, Amirkia Rafiei Oskooei}
-Discuss chain-of-thought-like reasoning, latent planning, self-refinement, search, and adaptive denoising steps.
 
 A central challenge in discrete diffusion for code generation is balancing execution accuracy against inference latency. Unlike natural language, source code features rigid formal syntax and non-local semantics, where errors in high-entropy decision points---such as variable scoping, control flow, and API invocations---directly compromise program compilation and execution. Consequently, uniform sampling schedules and static unmasking trajectories introduce substantial compute inefficiencies. Allocating test-time computation dynamically through non-linear schedules, confidence-guided token selection, and speculative verification establishes a Pareto-optimal trade-off between execution pass rates and wall-clock execution speed.
 
@@ -5021,7 +5020,6 @@ Overall, the available evidence supports a conditional conclusion rather than a 
   section integrator to fold into the author records.}}
   \par\vspace{0.25em}
 \fi
-Discuss benchmark leakage, evolving test sets, hidden tests, proprietary systems, unavailable checkpoints, and incomplete reporting.
 
 % --- 10.5 begin ---
 The earlier parts of Section~\ref{sec:evaluation} fix the tasks and the metrics,
